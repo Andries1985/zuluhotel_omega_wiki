@@ -408,8 +408,17 @@ legend {
     overflow: hidden !important;
     display: block !important;
 }
-.uo-card-canvas {
-    background: #080706 !important;
+
+/* STATE HOOK: If the page contains the Uncategorized category tag class, light up the whole card border red */
+.page-Category_Uncategorized .uo-profile-card {
+    border: 2px solid var(--red-link-color) !important;
+    box-shadow: 0 0 12px rgba(242, 87, 73, 0.3) !important;
+}
+
+/* Isolate the visual canvas frame */
+.uo-profile-card .uo-card-canvas {
+    background: transparent !important;
+    background-color: transparent !important;
     padding: 25px !important;
     display: flex !important;
     justify-content: center !important;
@@ -417,11 +426,45 @@ legend {
     border-bottom: 1px solid #241e17 !important;
     min-height: 180px !important;
 }
-.uo-card-canvas img {
-    max-width: 100% !important;
-    height: auto !important;
-    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.85)) !important;
+
+/* Strip structural wrapper layers entirely */
+.uo-profile-card .tabber__panel,
+.uo-profile-card .tabber {
+    background: transparent !important;
+    background-color: transparent !important;
 }
+
+/* Clean transparent resets for standard MediaWiki pre/code tags inside canvas block */
+.uo-profile-card .uo-card-canvas pre,
+.uo-profile-card .uo-card-canvas code,
+.uo-profile-card .tabber__panel pre,
+.uo-profile-card .tabber__panel code {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+}
+
+/* Enforce clear rendering on images */
+.uo-profile-card .uo-card-canvas img,
+.uo-profile-card .tabber__panel img,
+.uo-profile-card .tabber img {
+    width: auto !important;
+    height: auto !important;
+    max-width: 100% !important;
+    max-height: 250px !important;
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.85)) !important;
+    display: inline-block !important;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
 .uo-card-title {
     margin: 0 !important;
     padding: 14px !important;
@@ -507,7 +550,7 @@ legend {
     common_exec = (
         "sudo docker exec -u www-data -i zuluhotelomega-wiki bash -c '"
         "php /var/www/html/maintenance/run.php edit.php --user \"Nagash\" "
-        "--summary \"DevOps System Sync: Fixed chevrons, forms, and custom tree bullet indicators\" "
+        "--summary \"DevOps System Sync: Transferred uncategorized red border handler to complete root card wrapper structure\" "
         "\"MediaWiki:Common.css\" < /var/www/html/maintenance/wiki_import/Common.txt'"
     )
     run_command(common_exec)
