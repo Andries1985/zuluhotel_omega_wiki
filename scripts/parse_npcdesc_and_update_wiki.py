@@ -25,8 +25,9 @@ def clean_name(name_str):
 
 def clean_category(cat_str):
     cat_str = cat_str.strip('"\'')
-    if cat_str.lower().endswith("boss's"):
-        cat_str = cat_str[:-2]
+    # Enhanced robust cleaning to capture trailing possessives or plurals gracefully
+    cat_str = re.sub(r"boss['’]s$", "Boss", cat_str, flags=re.IGNORECASE)
+    cat_str = re.sub(r"bosses$", "Boss", cat_str, flags=re.IGNORECASE)
     return ' '.join(cat_str.split()).strip().title()
 
 def clean_cprop_value(val):
