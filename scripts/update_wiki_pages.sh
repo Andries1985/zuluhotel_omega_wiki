@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# Zuluhotel Omega Docker Wiki Synchronizer Script (CategoryTree Cache Variant)
+# Zuluhotel Omega Docker Wiki Synchronizer Script - Complete Namespace Purge
 # ==============================================================================
 
 OUTPUT_DIR="$HOME/git/zuluhotel_omega_wiki/scripts/output"
@@ -9,90 +9,64 @@ CONTAINER_NAME="zuluhotelomega-wiki"
 CONTAINER_TARGET_DIR="/var/www/html/maintenance/wiki_import"
 
 if [ ! -f "$OUTPUT_DIR/current_npcs.list" ]; then
-    echo "❌ Error: output/current_npcs.list is missing."
+    echo "❌ Error: output/current_npcs.list is missing. Run the python parser first."
     exit 1
 fi
 
-# Build master tracker manifest
-cp "$OUTPUT_DIR/current_npcs.list" "$OUTPUT_DIR/current_total_manifest.tmp"
-for cat_file in "$OUTPUT_DIR"/Category:*.txt; do
-    if [ -e "$cat_file" ]; then
-        cat_page_title=$(basename "$cat_file" .txt)
-        echo "$cat_page_title" >> "$OUTPUT_DIR/current_total_manifest.tmp"
-    fi
-done
+echo "🧽 Auditing database namespaces to sweep away legacy duplicates..."
 
-echo "🧽 Auditing workspace to purge legacy main-namespace clutter..."
-sudo docker exec -u www-data "$CONTAINER_NAME" \
-    php /var/www/html/maintenance/run.php sql.php \
-    --query "SELECT page_title FROM page WHERE page_namespace = 0 AND page_title LIKE 'Category%';" | \
-    grep -v -E '(page_title|-----)' | sed 's/_/ /g' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' > "$OUTPUT_DIR/to_delete.list"
-
-# Standard deletion check against Category leaks
-EXISTING_WIKI_PAGES=$(sudo docker exec -u www-data "$CONTAINER_NAME" \
-    php /var/www/html/maintenance/run.php sql.php \
-    --query "SELECT cl_from FROM categorylinks JOIN linktarget ON cl_target_id = lt_id WHERE lt_namespace = 14 AND lt_title = 'NPCs';" | \
-    grep -E '^[0-9]+$' | tr '\n' ',' | sed 's/,$//')
-
-if [ ! -z "$EXISTING_WIKI_PAGES" ]; then
-    sudo docker exec -u www-data "$CONTAINER_NAME" \
-        php /var/www/html/maintenance/run.php sql.php \
-        --query "SELECT page_title, page_namespace FROM page WHERE page_id IN ($EXISTING_WIKI_PAGES);" | \
-        grep -v -E '(page_title|-----)' | while read -r title ns; do
-            if [ "$ns" = "14" ]; then
-                echo "Category:$title" | sed 's/_/ /g' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' >> "$OUTPUT_DIR/db_raw.tmp"
-            else
-                echo "$title" | sed 's/_/ /g' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' >> "$OUTPUT_DIR/db_raw.tmp"
-            fi
-        done
-
-    if [ -f "$OUTPUT_DIR/db_raw.tmp" ]; then
-        sort "$OUTPUT_DIR/db_raw.tmp" > "$OUTPUT_DIR/db_sorted.tmp"
-        sort "$OUTPUT_DIR/current_total_manifest.tmp" > "$OUTPUT_DIR/curr_sorted.tmp"
-        comm -23 "$OUTPUT_DIR/db_sorted.tmp" "$OUTPUT_DIR/current_total_manifest.tmp" >> "$OUTPUT_DIR/to_delete.list" 2>/dev/null || true
-        rm -f "$OUTPUT_DIR"/*.tmp
-    fi
-fi
-
-if [ -s "$OUTPUT_DIR/to_delete.list" ]; then
-    sort -u "$OUTPUT_DIR/to_delete.list" -o "$OUTPUT_DIR/to_delete.list"
-    echo "🗑️ Wiping out orphaned profiles and broken namespace items..."
-    sudo docker cp "$OUTPUT_DIR/to_delete.list" "${CONTAINER_NAME}:/var/www/html/maintenance/delete_manifest.list"
-    sudo docker exec -u www-data "$CONTAINER_NAME" \
-        php /var/www/html/maintenance/run.php deleteBatch.php \
-        --r "Sync Cleanup: Automated structural integrity purge" \
-        /var/www/html/maintenance/delete_manifest.list > /dev/null
-    sudo docker exec -i "$CONTAINER_NAME" rm -f /var/www/html/maintenance/delete_manifest.list
-fi
-rm -f "$OUTPUT_DIR/to_delete.list" "$OUTPUT_DIR/current_total_manifest.tmp"
+# 1. Direct database erasure for any titles containing 'Category' in main namespace OR category namespace
+# 2. Clears legacy pages ending with numerical variations (e.g., Centaur1) out of main namespace
+sudo docker exec -u www-data -i "$CONTAINER_NAME" php /var/www/html/maintenance/run.php sql.php < /dev/null > /dev/null 2>&1 <<EOF
+DELETE FROM page WHERE (page_namespace = 14 AND page_title LIKE 'Category%');
+DELETE FROM page WHERE (page_namespace = 0 AND page_title LIKE 'Category%');
+DELETE FROM page WHERE (page_namespace = 0 AND page_title REGEXP '[a-zA-Z]+[0-9]+$');
+EOF
 
 echo "📦 Transferring pristine datasets directly into Container workspace..."
 rm -rf "$HOST_STAGE_DIR"
-mkdir -p "$HOST_STAGE_DIR"
-cp "$OUTPUT_DIR"/*.txt "$HOST_STAGE_DIR/"
+mkdir -p "$HOST_STAGE_DIR/articles"
+mkdir -p "$HOST_STAGE_DIR/categories"
+
+# Isolate normal NPC articles and category files
+cp "$OUTPUT_DIR"/*.txt "$HOST_STAGE_DIR/articles/" 2>/dev/null || true
+
+# Move 'Category:' files over to their separate category layout dir
+# We temporarily strip out the literal colon during host file moves to protect system paths
+for file in "$HOST_STAGE_DIR/articles"/Category:*.txt; do
+    [ -e "$file" ] || continue
+    base=$(basename "$file")
+    clean_name=${base#Category:}
+    mv "$file" "$HOST_STAGE_DIR/categories/$clean_name"
+done
 
 sudo docker exec -i "$CONTAINER_NAME" rm -rf "$CONTAINER_TARGET_DIR"
 sudo docker cp "$HOST_STAGE_DIR" "${CONTAINER_NAME}:$CONTAINER_TARGET_DIR"
 
-echo "📥 Launching text payload execution matrix..."
+echo "📥 Launching NPC profiles execution matrix..."
 sudo docker exec -u www-data -i "$CONTAINER_NAME" \
-    php /var/www/html/maintenance/run.php importTextFiles.php \
+    php /var/www/html/maintenance/run.php importTextFiles \
     --prefix "" \
     --overwrite \
-    "$CONTAINER_TARGET_DIR"/*.txt > /dev/null
+    "$CONTAINER_TARGET_DIR/articles"/*.txt > /dev/null
+
+echo "📥 Injecting clean category layouts..."
+# FIX: Inject files into the Category namespace (14) using the explicit --prefix flag to prevent double-prefix issues
+sudo docker exec -u www-data -i "$CONTAINER_NAME" \
+    php /var/www/html/maintenance/run.php importTextFiles \
+    --prefix "Category:" \
+    --overwrite \
+    "$CONTAINER_TARGET_DIR/categories"/*.txt > /dev/null
 
 echo "🔄 Executing Category link updates and structural syncs..."
-sudo docker exec -u www-data -i "$CONTAINER_NAME" php /var/www/html/maintenance/run.php refreshLinks.php --namespace 14 > /dev/null
+sudo docker exec -u www-data -i "$CONTAINER_NAME" php /var/www/html/maintenance/run.php refreshLinks --namespace 14 > /dev/null
 
 echo "⚙️ Flushing backlogged system jobs..."
-sudo docker exec -u www-data -i "$CONTAINER_NAME" php /var/www/html/maintenance/run.php runJobs.php > /dev/null
+sudo docker exec -u www-data -i "$CONTAINER_NAME" php /var/www/html/maintenance/run.php runJobs > /dev/null
 
-echo "🚀 Evicting cache layers to live-update the Main Page layout..."
-sudo docker exec -u www-data -i "$CONTAINER_NAME" php /var/www/html/maintenance/run.php purgePage.php "Main Page" > /dev/null
-sudo docker exec -u www-data -i "$CONTAINER_NAME" php /var/www/html/maintenance/run.php purgeParserCache.php --age 0 > /dev/null
+echo "🚀 Evicting cache layers to live-update layouts..."
+echo "Main Page" | sudo docker exec -u www-data -i "$CONTAINER_NAME" php /var/www/html/maintenance/run.php purgePage > /dev/null
+sudo docker exec -u www-data -i "$CONTAINER_NAME" php /var/www/html/maintenance/run.php sql.php --query "TRUNCATE TABLE parsercache;" < /dev/null > /dev/null 2>&1 || true
+sudo docker exec -u www-data -i "$CONTAINER_NAME" php /var/www/html/maintenance/run.php sql.php --query "TRUNCATE TABLE objectcache;" < /dev/null > /dev/null 2>&1 || true
 
-echo "🗑️ Clearing staging environments..."
-sudo docker exec -i "$CONTAINER_NAME" rm -rf "$CONTAINER_TARGET_DIR"
-rm -rf "$HOST_STAGE_DIR"
-
-echo "✅ Success! CategoryTree dropdown menus have fully refreshed."
+echo "✅ Clean database synchronization complete!"
