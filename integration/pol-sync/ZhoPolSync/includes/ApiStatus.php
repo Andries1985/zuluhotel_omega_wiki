@@ -19,7 +19,12 @@ final class ApiStatus extends ApiBase {
                 $this->dieWithError( [ 'zhopolsync-invalid', 'invalid ID' ], 'invalidid' );
             }
             $row = Catalog::row( $kind, $key );
-            $response[] = [ 'id' => $id, 'hash' => $row->record_hash ?? null ];
+            $public = Catalog::publicTitle( $kind, $key );
+            $response[] = [
+                'id' => $id, 'hash' => $row->record_hash ?? null,
+                'protected_exists' => (bool)Catalog::recordTitle( $kind, $key )->getArticleID(),
+                'stub_exists' => $public === null || (bool)$public->getArticleID()
+            ];
         }
         $this->getResult()->addValue( null, $this->getModuleName(), $response );
     }

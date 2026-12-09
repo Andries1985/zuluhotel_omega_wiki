@@ -88,7 +88,18 @@ class Wiki:
             raise RuntimeError("The bot account cannot import POL records")
         self.csrf = self.request(action="query", meta="tokens")["query"]["tokens"]["csrftoken"]
 
-    def import_batch(self, items):
+    def index_status(self, items):
+        response = self.request(action="zhostatus", ids="|".join(key for key, _ in items))["zhostatus"]
+        statuses = {row["id"]: row for row in response}
+        if statuses.keys() != {key for key, _ in items}:
+            raise RuntimeError("The wiki did not report every requested Cargo status")
+        return statuses
+
+    @staticmethod
+    def indexed(row, status):
+        return status["hash"] == row["hash"] and (not row["active"] or status["stub_exists"])
+
+    def write(self, items):
         records = [row for _, row in items]
         encoded = json_bytes(records).decode("utf-8")
         for attempt in range(2):
@@ -104,12 +115,49 @@ class Wiki:
             raise RuntimeError("The wiki did not acknowledge the whole batch")
         if any("failed" in (entry["record"], entry["stub"]) for entry in reply):
             raise RuntimeError("A protected record or public stub failed to save")
-        for attempt in range(12):
-            statuses = self.request(action="zhostatus", ids="|".join(expected))["zhostatus"]
-            if {status["id"]: status["hash"] for status in statuses} == expected:
-                return Counter(entry["record"] for entry in reply), Counter(entry["stub"] for entry in reply)
-            time.sleep(2)
-        raise RuntimeError("Cargo did not index every record in the batch")
+        return Counter(entry["record"] for entry in reply), Counter(entry["stub"] for entry in reply)
+
+    def import_batch(self, items):
+        current = self.index_status(items)
+        pending = [entry for entry in items if not self.indexed(entry[1], current[entry[0]])]
+        records = Counter({"unchanged": len(items) - len(pending)})
+        stubs = Counter()
+        if not pending:
+            return records, stubs
+
+        # Cargo can recover a stale page reliably in its own request and transaction.
+        new = [entry for entry in pending if not current[entry[0]]["protected_exists"]]
+        repairs = [entry for entry in pending if current[entry[0]]["protected_exists"]]
+        if new:
+            try:
+                written, stub_result = self.write(new)
+                records.update(written)
+                stubs.update(stub_result)
+            except APIError as error:
+                if "DBQueryError" not in error.code:
+                    raise
+            now = self.index_status(new)
+            repairs.extend(entry for entry in new if not self.indexed(entry[1], now[entry[0]]))
+        for entry in repairs:
+            for attempt in range(3):
+                try:
+                    written, stub_result = self.write([entry])
+                    records.update(written)
+                    stubs.update(stub_result)
+                except APIError as error:
+                    if "DBQueryError" not in error.code or attempt == 2:
+                        raise
+                if self.indexed(entry[1], self.index_status([entry])[entry[0]]):
+                    break
+                time.sleep(2 ** attempt)
+            else:
+                raise RuntimeError(f"Cargo could not index {entry[0]}")
+
+        verified = self.index_status(items)
+        missing = [key for key, row in items if not self.indexed(row, verified[key])]
+        if missing:
+            raise RuntimeError("Cargo could not verify: " + ", ".join(missing))
+        return records, stubs
 
 
 def git(repo, *args):
