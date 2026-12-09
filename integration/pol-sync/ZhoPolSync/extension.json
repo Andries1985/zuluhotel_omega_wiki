@@ -1,0 +1,48 @@
+{
+  "name": "ZhoPolSync",
+  "version": "0.1.0",
+  "type": "other",
+  "requires": {
+    "MediaWiki": ">= 1.47.0",
+    "extensions": { "Cargo": ">= 3.9.6" }
+  },
+  "AutoloadNamespaces": {
+    "MediaWiki\\Extension\\ZhoPolSync\\": "includes/"
+  },
+  "MessagesDirs": { "ZhoPolSync": ["i18n"] },
+  "ExtensionMessagesFiles": { "ZhoPolSyncMagic": "Magic.php" },
+  "AvailableRights": ["pol-sync", "pol-data-write"],
+  "GroupPermissions": { "zho-pol-sync": { "pol-sync": true } },
+  "callback": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::register",
+  "namespaces": [
+    { "id": 3200, "constant": "NS_ZHO_NPC", "name": "NPC", "content": true, "capitallinkoverride": false },
+    { "id": 3201, "constant": "NS_ZHO_NPC_TALK", "name": "NPC_talk" },
+    { "id": 3202, "constant": "NS_ZHO_ITEM", "name": "Item", "content": true, "capitallinkoverride": false },
+    { "id": 3203, "constant": "NS_ZHO_ITEM_TALK", "name": "Item_talk" },
+    { "id": 3204, "constant": "NS_ZHO_SPAWN", "name": "Spawn", "content": true, "capitallinkoverride": false },
+    { "id": 3205, "constant": "NS_ZHO_SPAWN_TALK", "name": "Spawn_talk" },
+    { "id": 3206, "constant": "NS_ZHO_CLASS", "name": "Class", "content": true, "capitallinkoverride": false },
+    { "id": 3207, "constant": "NS_ZHO_CLASS_TALK", "name": "Class_talk" },
+    { "id": 3208, "constant": "NS_ZHO_RECIPE", "name": "Recipe", "content": true, "capitallinkoverride": false },
+    { "id": 3209, "constant": "NS_ZHO_RECIPE_TALK", "name": "Recipe_talk" },
+    { "id": 3210, "constant": "NS_ZHO_SKILL", "name": "Skill", "content": true, "capitallinkoverride": false },
+    { "id": 3211, "constant": "NS_ZHO_SKILL_TALK", "name": "Skill_talk" },
+    { "id": 3290, "constant": "NS_ZHO_POL_DATA", "name": "POLData", "capitallinkoverride": false, "protection": ["pol-data-write"] },
+    { "id": 3291, "constant": "NS_ZHO_POL_DATA_TALK", "name": "POLData_talk" }
+  ],
+  "Hooks": {
+    "ParserFirstCallInit": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::parser",
+    "ArticleViewHeader": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::article",
+    "MovePageIsValidMove": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::noMoves",
+    "SidebarBeforeOutput": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::sidebar"
+  },
+  "APIModules": {
+    "zhoimport": "MediaWiki\\Extension\\ZhoPolSync\\ApiImport",
+    "zhostatus": "MediaWiki\\Extension\\ZhoPolSync\\ApiStatus"
+  },
+  "SpecialPages": { "PolCatalog": "MediaWiki\\Extension\\ZhoPolSync\\SpecialCatalog" },
+  "ResourceModules": {
+    "ext.zhopolsync.styles": { "styles": ["resources/catalog.css"] }
+  },
+  "manifest_version": 2
+}

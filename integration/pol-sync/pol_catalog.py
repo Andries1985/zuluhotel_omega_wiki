@@ -1,0 +1,328 @@
+"""Convert the shard's tracked POL definitions to versioned wiki records."""
+
+import hashlib
+import json
+import re
+import subprocess
+from pathlib import Path, PurePosixPath
+
+
+RECIPE_FILES = {
+    "pkg/std/alchemy/alchemymenu.cfg": "alchemy",
+    "pkg/std/blacksmithy/blacksmithy.cfg": "blacksmithy",
+    "pkg/std/bowcraft/bowcraft.cfg": "bowcraft",
+    "pkg/std/carpentry/carpentry.cfg": "carpentry",
+    "pkg/std/cooking/cooking.cfg": "cooking",
+    "pkg/std/inscription/inscription.cfg": "inscription",
+    "pkg/std/tailoring/tailoring.cfg": "tailoring",
+    "pkg/std/tinkering/tinker.cfg": "tinkering",
+}
+SPAWN_FILES = {
+    "pkg/opt/spawnpoint/config/groups.cfg": "npc-group",
+    "pkg/opt/spawnpoint/config/itemgroups.cfg": "item-group",
+    "pkg/opt/areaspawner/config/areagroups.cfg": "area-group",
+    "pkg/opt/champspawns/config/spawns.cfg": "champion",
+}
+CLASSES = "scripts/include/classes.inc"
+SKILLS = "pkg/systems/attributes/config/skillsdef.cfg"
+NPC_INPUT = "config/npcdesc.cfg"
+ITEM_INPUT = "config/itemdesc.cfg"
+ITEM_TYPES = {"item", "container", "spellbook", "door", "house", "boat", "map", "weapon", "armor"}
+COMMENT_OR_TEXT = re.compile(r'"(?:\\.|[^"\\])*"|\x27(?:\\.|[^\x27\\])*\x27|(?<!\S)(?://|#).*|/\*.*?\*/')
+CLASS_ID = re.compile(r'^\s*const\s+(CLASSEID_[A-Z_]+)\s*:=\s*"([^"]+)"', re.M)
+CLASS_SKILLS = re.compile(r"(CLASSEID_[A-Z_]+):\s*return\s*\{([^}]+)};", re.S)
+PRIVATE_FIELD = re.compile(r"password|passwd|(?:api|access|private)[_-]?key|credential|client[_-]?secret", re.I)
+INDEX_VERSION = 2
+
+
+def json_bytes(data):
+    return json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
+def digest(data):
+    return hashlib.sha256(json_bytes(data)).hexdigest()
+
+
+def number(text):
+    if not text:
+        return None
+    try:
+        token = text.split()[0]
+        return int(token, 16 if token.lower().lstrip("+-").startswith("0x") else 10)
+    except ValueError:
+        return None
+
+
+def component(value):
+    value = value.strip().lower()
+    if re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,62}", value):
+        return value
+    return "key-" + digest(value)[:24]
+
+
+def object_key(n):
+    return f"0x{n:04x}"
+
+
+def strip_comments(line):
+    line = re.sub(r"^([{}])\s*(?://|#).*", r"\1", line)
+    return COMMENT_OR_TEXT.sub(lambda match: match[0] if match[0][0] in ('"', "'") else "", line).strip()
+
+
+def parse_blocks(text, path):
+    """Keep ordered, repeated properties. Preserve quoted and per-property values."""
+    header = None
+    fields = None
+    in_comment = False
+    blocks = []
+    for line_no, raw in enumerate(text.splitlines(), 1):
+        stripped = raw.lstrip()
+        if in_comment:
+            if "*/" not in stripped:
+                continue
+            stripped = stripped.split("*/", 1)[1]
+            in_comment = False
+        if stripped.startswith("/*") and "*/" not in stripped:
+            in_comment = True
+            continue
+        line = strip_comments(stripped)
+        if not line:
+            continue
+        if fields is None:
+            if line.endswith("{"):
+                opening = line[:-1].strip()
+                if opening:
+                    if header is not None:
+                        raise ValueError(f"{path}:{line_no}: lost block before {opening}")
+                    header = opening
+                if header is None:
+                    raise ValueError(f"{path}:{line_no}: opening brace without a block name")
+                fields = []
+            elif header is None:
+                header = line
+            else:
+                raise ValueError(f"{path}:{line_no}: expected an opening brace before {line}")
+        elif line == "}":
+            parts = header.split(None, 1)
+            if len(parts) != 2:
+                raise ValueError(f"{path}:{line_no}: expected a block name and ID")
+            blocks.append([parts[0], parts[1], fields])
+            header = None
+            fields = None
+        else:
+            parts = line.split(None, 1)
+            fields.append([parts[0], parts[1] if len(parts) == 2 else ""])
+    if header is not None:
+        raise ValueError(f"{path}: unfinished block {header}")
+    return blocks
+
+
+def unquote(text):
+    return text[1:-1] if len(text) > 1 and text[0] == text[-1] and text[0] in ('"', "'") else text
+
+
+def fields_of(entries):
+    return {name.lower(): unquote(value) for name, value in entries if name.lower() != "cprop"}
+
+
+def details(entries):
+    # POL setting names are case-insensitive, while CProp identifiers are not.
+    props, ordered = [], []
+    for name, value in entries:
+        if name.lower() == "cprop":
+            bits = value.split(None, 1)
+            if bits:
+                if not PRIVATE_FIELD.search(bits[0]):
+                    props.append([bits[0], bits[1] if len(bits) == 2 else ""])
+        elif not PRIVATE_FIELD.search(name):
+            ordered.append([name, unquote(value)])
+    return {"properties": ordered, "cprops": props}
+
+
+def unpack_point(text):
+    """Read the POL packed array used in tracked decoration spawn definitions."""
+    offset = 0
+
+    def token(depth):
+        nonlocal offset
+        if depth > 12 or offset >= len(text):
+            raise ValueError("Invalid packed spawn value")
+        kind = text[offset]
+        offset += 1
+        match = re.match(r"-?\d+", text[offset:])
+        if kind == "u":
+            return None
+        if not match:
+            raise ValueError("Invalid packed spawn value")
+        value = int(match[0])
+        offset += len(match[0])
+        if kind == "i":
+            return value
+        if kind not in {"S", "a"} or value < 0 or value > 10000 or text[offset:offset + 1] != ":":
+            raise ValueError("Unsupported packed spawn value")
+        offset += 1
+        if kind == "a":
+            return [token(depth + 1) for _ in range(value)]
+        end = offset + value
+        if end > len(text):
+            raise ValueError("Truncated packed spawn string")
+        result = text[offset:end]
+        offset = end
+        return result
+
+    result = token(0)
+    if offset != len(text) or not isinstance(result, list):
+        raise ValueError("Invalid packed spawn array")
+    return result
+
+
+def selected_path(path):
+    lower = path.lower()
+    return path in SPAWN_FILES or path in RECIPE_FILES or path in {CLASSES, SKILLS} or (
+        lower in {NPC_INPUT, ITEM_INPUT}
+        or lower.startswith("pkg/") and lower.endswith(("/npcdesc.cfg", "/itemdesc.cfg"))
+        or lower.startswith("pkg/opt/decoratefacets/decorations/") and lower.endswith("/spawnpoints.cfg")
+    )
+
+
+def tracked_inputs(repo, commit):
+    listing = subprocess.check_output(["git", "-C", str(repo), "ls-tree", "-r", "-z", commit])
+    for entry in listing.split(b"\0"):
+        if entry:
+            meta, name = entry.split(b"\t", 1)
+            path = name.decode("utf-8", errors="surrogateescape")
+            if selected_path(path):
+                mode, kind, oid = meta.decode().split()
+                if kind != "blob" or mode == "120000":
+                    raise ValueError(f"Unexpected source mode in {path}")
+                yield path, oid
+
+
+def input_blocks(repo, commit, cache):
+    cache.mkdir(parents=True, exist_ok=True)
+    for path, oid in tracked_inputs(repo, commit):
+        key = cache / f"{INDEX_VERSION}-{oid}-{int(path == CLASSES)}.json"
+        if key.exists():
+            blocks = json.loads(key.read_bytes())
+        else:
+            raw = subprocess.check_output(["git", "-C", str(repo), "cat-file", "blob", oid])
+            try:
+                text = raw.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                text = raw.decode("cp1252")
+            if path == CLASSES:
+                section = text.split("function GetClasseSkills(", 1)[-1].split("endfunction", 1)[0]
+                skills = {
+                    symbol: re.findall(r"\bSKILLID_([A-Z0-9_]+)\b", source)
+                    for symbol, source in CLASS_SKILLS.findall(section)
+                }
+                blocks = [["Class", value, [["Class skill", name.replace("_", " ")]
+                                           for name in skills.get(symbol, [])]]
+                          for symbol, value in CLASS_ID.findall(text)]
+            else:
+                blocks = parse_blocks(text, path)
+            temp = key.with_suffix(".tmp")
+            temp.write_bytes(json_bytes(blocks))
+            temp.replace(key)
+        yield path, blocks
+
+
+def make_catalog(inputs):
+    rows = {}
+    items = {}
+    source_paths = set()
+
+    def add(kind, key, label, source, data, **extra):
+        row = dict(kind=kind, key=key, label=label, source=source, data=data, active=True, **extra)
+        uid = kind + "/" + key
+        if uid in rows:
+            raise ValueError(f"Duplicate record {uid} in {source}")
+        rows[uid] = row
+
+    for path, blocks in inputs:
+        source_paths.add(path)
+        basename = PurePosixPath(path).name.lower()
+        package = "core" if path == NPC_INPUT else component(path.split("/")[-3 if "/config/" in path else -2])
+        for kind, raw_key, entries in blocks:
+            kind = kind.lower()
+            fields = fields_of(entries)
+            data = details(entries)
+            label = fields.get("label") or fields.get("name") or raw_key
+            if basename == "npcdesc.cfg" and kind == "npctemplate":
+                key = f"{package}/{component(raw_key)}"
+                props = dict(data["cprops"])
+                add("npc", key, label.removeprefix("<random>").strip() or raw_key, path, data,
+                    body_id=number(fields.get("objtype")), alignment=fields.get("alignment"),
+                    slayer=props.get("Type", "").removeprefix("s") or None,
+                    loot_group=number(fields.get("lootgroup") or props.get("lootgroup", "").removeprefix("i")))
+            elif basename == "itemdesc.cfg" and kind in ITEM_TYPES:
+                objtype = number(raw_key)
+                if objtype is None or objtype < 0:
+                    raise ValueError(f"Invalid item objtype {raw_key} in {path}")
+                items.setdefault(objtype, []).append((path, fields, data, kind, label))
+            elif path == SKILLS and kind == "skill":
+                add("skill", component(raw_key), label, path, data, skill_id=number(raw_key))
+            elif path == CLASSES:
+                name = raw_key.removeprefix("Is")
+                add("class", component(name), name, path, {**data, "identifier": raw_key})
+            elif path in RECIPE_FILES and number(raw_key) is not None and ("skill" in fields or "material" in fields):
+                profession = RECIPE_FILES[path]
+                item_id = number(fields.get("makedeed")) or number(raw_key)
+                key = f"{profession}/{object_key(number(raw_key))}"
+                add("recipe", key, label, path, data, profession=profession, item_id=item_id,
+                    skill_min=number(fields.get("skill")))
+                for position, (material_key, amount_key) in enumerate(
+                    (("materialtype", "material"), ("comaterialtype", "comaterial")), 1
+                ):
+                    if amount_key in fields:
+                        material = fields.get(material_key, "as defined by the crafting script")
+                        ingredient = {"recipe_key": key, "material": material, "quantity_raw": fields[amount_key]}
+                        add("ingredient", f"{key}/{position}", material, path, ingredient,
+                            parent_key=key, amount=number(fields[amount_key]), ordinal=position)
+            elif path in SPAWN_FILES and kind in {"spawn", "group"} or (
+                path.endswith("/spawnpoints.cfg") and kind == "decor"
+            ):
+                source_kind = SPAWN_FILES.get(path, "placement")
+                realm = fields.get("realm")
+                source_id = f"{source_kind}/{component(realm)}" if realm and source_kind == "placement" else source_kind
+                key = f"{source_id}/{component(raw_key)}"
+                add("spawn", key, label, path, data, spawn_type=source_kind, realm=realm,
+                    x=number(fields.get("x")), y=number(fields.get("y")), z=number(fields.get("z")),
+                    concurrency=number(fields.get("concurrency")), credits=number(fields.get("credits")))
+                members = []
+                for name, value in entries:
+                    prop = name.lower()
+                    if prop in {"spawn", "champion"} or re.fullmatch(r"level\d+", prop):
+                        members.append(("item" if source_kind == "item-group" else "npc", value, prop))
+                if "pointdata" in fields:
+                    try:
+                        point = unpack_point(fields["pointdata"])
+                        data["point_data"] = point
+                        if len(point) >= 2 and isinstance(point[0], str) and point[0].lower() in {"npc", "item", "group"}:
+                            members.append((point[0].lower(), str(point[1]), "placement"))
+                    except ValueError as exc:
+                        data["point_data_error"] = str(exc)
+                for position, (target_kind, name, wave) in enumerate(members, 1):
+                    target_id = object_key(number(name)) if target_kind == "item" and number(name) is not None else name
+                    add("member", f"{key}/{position}", name, path,
+                        {"source_reference": name}, parent_key=key,
+                        target_kind=target_kind, target_key=target_id, wave=wave, ordinal=position)
+
+    for objtype, variants in items.items():
+        variants.sort(key=lambda variant: (variant[0] != ITEM_INPUT, variant[0]))
+        path, fields, data, kind, label = variants[0]
+        if len(variants) > 1:
+            data["alternate_definitions"] = [
+                {"source": other, "class": type_name, "fields": definition}
+                for other, _, definition, type_name, _ in variants[1:]
+            ]
+        add("item", object_key(objtype), fields.get("desc") or label, path, data,
+            objtype=objtype, graphic=number(fields.get("graphic")), item_class=kind,
+            weight=fields.get("weight"), armor=number(fields.get("ar")))
+    missing = {NPC_INPUT, ITEM_INPUT, *SPAWN_FILES} - source_paths
+    if missing:
+        raise ValueError(f"Required source files missing: {', '.join(sorted(missing))}")
+    for required in ("npc/", "item/", "spawn/"):
+        if not any(key.startswith(required) for key in rows):
+            raise ValueError(f"No records parsed for {required}. Refusing a partial snapshot.")
+    return rows
