@@ -2,6 +2,7 @@
 
 namespace MediaWiki\Extension\ZhoPolSync;
 
+use CargoPopulateTableJob;
 use MediaWiki\Api\ApiBase;
 use Wikimedia\ParamValidator\ParamValidator;
 
@@ -31,9 +32,18 @@ final class ApiImport extends ApiBase {
             $key = $record['key'];
             $type = Catalog::TYPES[$kind];
             $authority = $this->getAuthority();
-            $saved = PageWriter::save( Catalog::recordTitle( $kind, $key ),
+            $recordTitle = Catalog::recordTitle( $kind, $key );
+            $saved = PageWriter::save( $recordTitle,
                 '{{' . $type[2] . 'Record|payload=' . Catalog::encode( $record ) . '}}',
                 $authority, false );
+            if ( $saved === 'unchanged' && ( Catalog::row( $kind, $key )->record_hash ?? null ) !== $record['hash'] ) {
+                $job = new CargoPopulateTableJob( $recordTitle, [
+                    'dbTableName' => $type[2], 'replaceOldRows' => true
+                ] );
+                if ( !$job->run() ) {
+                    $saved = 'failed';
+                }
+            }
             $stub = 'skipped';
             $title = Catalog::publicTitle( $kind, $key );
             if ( $title && $record['active'] && $saved !== 'failed' ) {

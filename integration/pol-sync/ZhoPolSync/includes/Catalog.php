@@ -134,6 +134,10 @@ final class Catalog {
         ];
         foreach ( self::TYPES[$record['kind']][3] as $field => $type ) {
             if ( isset( $record[$field] ) ) {
+                if ( $type === 'Integer' && ( $record[$field] > 2147483647 || $record[$field] < -2147483648 ) ) {
+                    // Cargo's SQL Integer is signed. The hexadecimal entity key preserves the full POL objtype.
+                    continue;
+                }
                 $fields[$field] = (string)$record[$field];
             }
         }

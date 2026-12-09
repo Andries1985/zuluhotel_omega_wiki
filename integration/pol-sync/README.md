@@ -22,3 +22,5 @@ Use the systemd units under `systemd/` and the Python 3.12 venv. The dedicated s
 The script verifies the indexed hash of each batch before updating its checkpoint. On retry it reuses atomically cached parsed files and reconciles the partially published batch. Source deletes are represented by inactive records. For a dry run, invoke `sync.py` with the checkout and state directory plus `--preview`. For a repair pass, use `--reconcile` with the normal service credentials.
 
 Source placements that cannot be decoded retain the coordinates and original configuration in the record. Their spawn-member lists remain empty until the source encoding is corrected. The catalog documents tracked configuration. The live world’s runtime-only placements require a separate source export.
+
+The canonical item ID is its hexadecimal entity key. Cargo’s signed `objtype` Integer is populated where representable. Values above its range remain available through the hexadecimal key and protected source record. A repeat import reindexes a protected record if its revision is current and its Cargo row is missing or stale, without creating another wiki revision.

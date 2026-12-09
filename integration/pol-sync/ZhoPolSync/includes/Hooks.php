@@ -67,9 +67,10 @@ final class Hooks {
         $output->addModuleStyles( 'ext.zhopolsync.styles' );
         $info = '';
         foreach ( Catalog::TYPES[$kind][3] as $field => $type ) {
-            if ( $row->$field !== null && $row->$field !== '' ) {
+            $value = $field === 'objtype' ? $row->entity_key : $row->$field;
+            if ( $value !== null && $value !== '' ) {
                 $info .= Html::element( 'dt', [], ucfirst( str_replace( '_', ' ', $field ) ) ) .
-                    Html::element( 'dd', [], (string)$row->$field );
+                    Html::element( 'dd', [], (string)$value );
             }
         }
         $html = Html::element( 'h2', [], $row->label );
