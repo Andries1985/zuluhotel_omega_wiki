@@ -23,7 +23,9 @@ install -m 755 "$stage/code/run-sync.sh" /opt/zho-pol-sync/run-sync.sh
 install -m 600 "$stage/github_ed25519" /etc/zho-pol-sync/github_ed25519
 install -m 600 "$stage/github_known_hosts" /etc/zho-pol-sync/github_known_hosts
 install -m 600 "$stage/production/bot-password" /etc/zho-pol-sync/bot-password
-python3.12 -m venv --without-pip /opt/zho-pol-sync/venv
+(umask 022; python3.12 -m venv --without-pip /opt/zho-pol-sync/venv)
+chmod 755 /opt/zho-pol-sync/venv /opt/zho-pol-sync/venv/bin
+chmod 644 /opt/zho-pol-sync/venv/pyvenv.cfg
 for unit in zho-pol-sync.service zho-pol-sync.timer; do
     install -m 644 "$stage/code/systemd/$unit" "/etc/systemd/system/$unit"
 done
