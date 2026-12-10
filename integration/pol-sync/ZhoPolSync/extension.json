@@ -31,6 +31,7 @@
     { "id": 3291, "constant": "NS_ZHO_POL_DATA_TALK", "name": "POLData_talk" }
   ],
   "Hooks": {
+    "MediaWikiServices": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::moderation",
     "ParserFirstCallInit": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::parser",
     "ArticleViewHeader": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::article",
     "MovePageIsValidMove": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::noMoves",
@@ -42,7 +43,11 @@
   },
   "SpecialPages": { "PolCatalog": "MediaWiki\\Extension\\ZhoPolSync\\SpecialCatalog" },
   "ResourceModules": {
-    "ext.zhopolsync.styles": { "styles": ["resources/catalog.css"] }
+    "ext.zhopolsync.styles": { "styles": ["resources/catalog.css"] },
+    "ext.zhopolsync.legacyNpc": {
+      "scripts": ["resources/legacyNpc.js"],
+      "dependencies": ["mediawiki.base"]
+    }
   },
   "manifest_version": 2
 }

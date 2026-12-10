@@ -3,7 +3,9 @@
 namespace MediaWiki\Extension\ZhoPolSync;
 
 use CargoStore;
+use MediaWiki\Config\ServiceOptions;
 use MediaWiki\Html\Html;
+use MediaWiki\Moderation\ModerationCanSkip;
 use MediaWiki\SpecialPage\SpecialPage;
 
 final class Hooks {
@@ -18,6 +20,17 @@ final class Hooks {
     public static function parser( $parser ): void {
         // A MagicWord registration maps the public parser-function name.
         $parser->setFunctionHook( 'zhopol_store', [ self::class, 'store' ] );
+    }
+
+    public static function moderation( $services ): void {
+        if ( $services->hasService( 'Moderation.CanSkip' ) ) {
+            $services->addServiceManipulator( 'Moderation.CanSkip',
+                static fn ( $original, $services ) => new CatalogModeration(
+                    new ServiceOptions( ModerationCanSkip::CONSTRUCTOR_OPTIONS, $services->getMainConfig() ),
+                    $services->getService( 'Moderation.ApproveHook' )
+                )
+            );
+        }
     }
 
     public static function store( $parser, string $payload = '' ): string {
@@ -55,6 +68,9 @@ final class Hooks {
         $title = $article->getTitle();
         $identity = Catalog::keyFromTitle( $title );
         if ( !$identity ) {
+            if ( $title->getNamespace() === NS_MAIN ) {
+                self::legacyNpc( $article );
+            }
             return;
         }
         [ $kind, $key ] = $identity;
@@ -65,6 +81,11 @@ final class Hooks {
         $output = $article->getContext()->getOutput();
         $output->enableClientCache( false );
         $output->addModuleStyles( 'ext.zhopolsync.styles' );
+        if ( $kind === 'npc' ) {
+            $output->addHTML( self::npcCard( $row ) .
+                Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
+            return;
+        }
         $info = '';
         foreach ( Catalog::TYPES[$kind][3] as $field => $type ) {
             $value = $field === 'objtype' ? $row->entity_key : $row->$field;
@@ -105,10 +126,54 @@ final class Hooks {
             $html .= Html::rawElement( 'details', [],
                 Html::element( 'summary', [], 'POL properties' ) . Html::rawElement( 'dl', [], $properties ) );
         }
-        $url = 'https://github.com/Andries1985/zuluhotel_omega_3/blob/' . rawurlencode( $row->source_commit ) .
-            '/' . implode( '/', array_map( 'rawurlencode', explode( '/', $row->source_path ) ) );
-        $html .= Html::element( 'a', [ 'href' => $url ], 'Source at ' . substr( $row->source_commit, 0, 8 ) );
+        $html .= self::sourceLink( $row );
         $output->addHTML( Html::rawElement( 'section', [ 'class' => 'zho-pol-record' ], $html ) .
             Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
+    }
+
+    private static function npcCard( object $row ): string {
+        return Html::rawElement( 'section', [ 'class' => 'zho-pol-record zho-pol-npc' ],
+            NpcCard::render( $row ) . self::sourceLink( $row ) );
+    }
+
+    private static function sourceLink( object $row ): string {
+        $url = 'https://github.com/Andries1985/zuluhotel_omega_3/blob/' . rawurlencode( $row->source_commit ) .
+            '/' . implode( '/', array_map( 'rawurlencode', explode( '/', $row->source_path ) ) );
+        return Html::element( 'a', [ 'href' => $url ], 'Source at ' . substr( $row->source_commit, 0, 8 ) );
+    }
+
+    private static function legacyNpc( $article ): void {
+        $content = $article->getPage()->getContent();
+        if ( !$content instanceof \MediaWiki\Content\WikitextContent ||
+            !str_contains( $content->getText(), 'class="uo-profile-card"' )
+        ) {
+            return;
+        }
+        preg_match_all( '/\[\[File:([a-z0-9][a-z0-9_-]*)\.png(?=[|\]])/i', $content->getText(), $files );
+        $rows = [];
+        foreach ( array_slice( array_unique( array_map( 'strtolower', $files[1] ) ), 0, 30 ) as $file ) {
+            $key = 'core/' . $file;
+            $row = Catalog::row( 'npc', $key );
+            if ( $row && (int)$row->is_active ) {
+                $rows[$key] = $row;
+            }
+        }
+        $output = $article->getContext()->getOutput();
+        $output->addModuleStyles( 'ext.zhopolsync.styles' );
+        if ( !$rows ) {
+            return;
+        }
+        $output->enableClientCache( false );
+        $output->addModules( 'ext.zhopolsync.legacyNpc' );
+        $lead = reset( $rows );
+        $links = '';
+        foreach ( $rows as $key => $row ) {
+            $link = Catalog::publicTitle( 'npc', $key )->getLocalURL();
+            $label = count( $rows ) > 1 ? $row->label . ' · ' . basename( $key ) : 'NPC data and notes';
+            $links .= Html::element( 'a', [ 'href' => $link ], $label );
+        }
+        $output->addHTML( self::npcCard( $lead ) . Html::rawElement( 'nav', [
+            'class' => 'zho-pol-nav zho-pol-legacy-links', 'aria-label' => 'NPC data and variants'
+        ], $links ) );
     }
 }

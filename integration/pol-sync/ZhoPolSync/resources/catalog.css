@@ -14,3 +14,61 @@
 .zho-pol-directory { list-style: none; margin-inline-start: 0; }
 .zho-pol-directory li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; border-bottom: 1px solid var(--border-color-subtle, #a2a9b1); padding: .5rem 0; }
 .zho-pol-directory small { color: var(--color-subtle, #54595d); }
+
+.zho-pol-npc {
+    box-sizing: border-box;
+    inline-size: 100%;
+    background: var(--background-color-base, #fff);
+    border-radius: .35rem;
+}
+.zho-pol-npc h2 { padding-block: 0 .65rem; }
+.zho-npc-image { margin-block: 0 1rem; text-align: center; }
+.zho-npc-image img { max-inline-size: 100%; block-size: auto; }
+.zho-npc-sections {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: .85rem;
+    align-items: start;
+    margin-block: .5rem 1rem;
+}
+.zho-npc-section {
+    border: 1px solid var(--border-color-subtle, #a2a9b1);
+    border-radius: .25rem;
+    min-width: 0;
+}
+.zho-npc-section h3 {
+    margin: 0;
+    padding: .5rem .7rem;
+    font: inherit;
+    font-weight: 700;
+    background: var(--background-color-neutral-subtle, #f8f9fa);
+}
+.zho-pol-npc .zho-npc-section dl {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: .35rem .65rem;
+    margin: 0;
+    padding: .65rem .7rem;
+}
+.zho-npc-section dd { text-align: end; font-weight: 600; }
+.zho-pol-npc details summary, .zho-pol-legacy-profile summary { cursor: pointer; }
+.zho-pol-npc details .zho-npc-section { margin-block-start: .5rem; }
+.zho-pol-legacy-profile { margin-block: 1rem; }
+.mw-parser-output .uo-profile-card { max-width: 100% !important; }
+
+@media (min-width: 1100px) {
+    :is(.skin-vector-2022, .skin-vector):has(.zho-pol-npc, .uo-profile-card) .mw-page-container {
+        max-width: 100rem;
+    }
+    .skin-vector-2022.vector-feature-main-menu-pinned-enabled:has(.zho-pol-npc, .uo-profile-card)
+        .mw-page-container-inner {
+        grid-template-columns: minmax(10rem, 12rem) minmax(0, 1fr);
+        column-gap: 1.25rem;
+    }
+    .skin-vector-2022:has(.zho-pol-npc, .uo-profile-card) .mw-content-container {
+        max-width: none;
+        min-width: 0;
+    }
+    .skin-vector-2022.vector-feature-page-tools-pinned-enabled:has(.zho-pol-npc, .uo-profile-card) .mw-body {
+        grid-template-columns: minmax(0, 1fr) min-content;
+    }
+}
