@@ -164,7 +164,6 @@ final class Hooks {
             return;
         }
         $output->enableClientCache( false );
-        $output->addModules( 'ext.zhopolsync.legacyNpc' );
         $lead = reset( $rows );
         $links = '';
         foreach ( $rows as $key => $row ) {
@@ -174,6 +173,8 @@ final class Hooks {
         }
         $output->addHTML( self::npcCard( $lead ) . Html::rawElement( 'nav', [
             'class' => 'zho-pol-nav zho-pol-legacy-links', 'aria-label' => 'NPC data and variants'
-        ], $links ) );
+        ], $links ) . Html::rawElement( 'label', [ 'class' => 'zho-pol-legacy-toggle' ],
+            Html::element( 'input', [ 'type' => 'checkbox', 'id' => 'zho-pol-show-previous' ] ) .
+            Html::element( 'span', [], 'Show previous NPC profile' ) ) );
     }
 }

@@ -50,10 +50,25 @@
     padding: .65rem .7rem;
 }
 .zho-npc-section dd { text-align: end; font-weight: 600; }
-.zho-pol-npc details summary, .zho-pol-legacy-profile summary { cursor: pointer; }
+.zho-pol-npc details summary { cursor: pointer; }
 .zho-pol-npc details .zho-npc-section { margin-block-start: .5rem; }
-.zho-pol-legacy-profile { margin-block: 1rem; }
 .mw-parser-output .uo-profile-card { max-width: 100% !important; }
+.zho-pol-legacy-toggle { display: none; }
+
+@supports selector(body:has(*)) {
+    .zho-pol-legacy-toggle {
+        display: flex;
+        align-items: center;
+        gap: .45rem;
+        inline-size: fit-content;
+        margin-block: .75rem 1rem;
+        cursor: pointer;
+    }
+    body:has(#zho-pol-show-previous:not(:checked)) .mw-parser-output .uo-profile-card {
+        /* Common.css gives legacy profile cards an important display rule. */
+        display: none !important;
+    }
+}
 
 @media (min-width: 1100px) {
     :is(.skin-vector-2022, .skin-vector):has(.zho-pol-npc, .uo-profile-card) .mw-page-container {
