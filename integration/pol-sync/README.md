@@ -22,7 +22,7 @@ done
 
 Create the dedicated account `ZhoPolSync`, assign it to the `zho-pol-sync` group, and issue its BotPassword with app ID `pol-sync` and grants `basic,zhopolsync`. Human edits go to Moderation. The named sync bot can publish directly. The named catalog installer and MediaWiki’s maintenance actor run from CLI.
 
-The protected `POLData:` namespace owns the machine records, Cargo indexes them, and the extension renders a card above the public page body. The body contains human notes. The importer creates public pages only when they are missing and marks removed records retired. `Special:PolCatalog` lists active records and searches by name or entity key from the sidebar. NPC cards show applicable gameplay fields, link to local skill articles, and slide between variants without reloading. Each variant keeps its own notes link. Source commits are retained for audit in the catalog records.
+The protected `POLData:` namespace owns the machine records, Cargo indexes them, and the extension renders a card above the public page body. The body contains human notes. The importer creates public pages only when they are missing and marks removed records retired. `Special:PolCatalog` lists active records and searches by name or entity key from the sidebar. The wiki's full-text search also lists matching active NPCs, including those published only under template IDs. For example, search for `Elder Ratman` or `elderratman1`. NPC cards show applicable gameplay fields, link to local skill articles, and slide between variants without reloading. Each variant keeps its own notes link. Source commits are retained for audit in the catalog records.
 
 | Source | Output |
 |---|---|

@@ -132,7 +132,7 @@ final class NpcCard {
                 $extra[$label] = implode( ', ', array_unique( $values ) );
             }
         }
-        $html = Html::element( 'h2', [], $row->label ) . self::image( $row->entity_key );
+        $html = Html::element( 'h2', [], Catalog::npcLabel( $row->label ) ) . self::image( $row->entity_key );
         if ( !(int)$row->is_active ) {
             $html .= Html::element( 'p', [ 'class' => 'zho-pol-retired' ], 'Retired from the current source.' );
         }

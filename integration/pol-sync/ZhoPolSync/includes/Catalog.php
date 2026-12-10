@@ -5,6 +5,7 @@ namespace MediaWiki\Extension\ZhoPolSync;
 use CargoUtils;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
+use Wikimedia\Rdbms\IDatabase;
 
 final class Catalog {
     public const DATA_NS = 3290;
@@ -84,6 +85,30 @@ final class Catalog {
             ->from( self::TYPES[$kind][2] )
             ->select( array_merge( array_keys( self::schema( $kind ) ), [ '_pageID' ] ) )
             ->where( $where + [ '_pageNamespace' => self::DATA_NS ] );
+    }
+
+    public static function search( string $kind, string $search ) {
+        $query = self::query( $kind, [ 'is_active' => 1 ] );
+        $db = CargoUtils::getDB();
+        $terms = preg_split( '/[\s_]+/u', $search, -1, PREG_SPLIT_NO_EMPTY ) ?: [];
+        $orderedTerms = [ $db->anyString() ];
+        foreach ( $terms as $term ) {
+            $pattern = $db->buildLike( $db->anyString(), $term, $db->anyString() );
+            $query->andWhere( $db->makeList( [ "label $pattern", "entity_key $pattern" ], IDatabase::LIST_OR ) );
+            $orderedTerms[] = $term;
+            $orderedTerms[] = $db->anyString();
+        }
+        $order = [ 'label', 'entity_key' ];
+        if ( $kind === 'npc' && count( $terms ) > 1 ) {
+            $phrase = $db->buildLike( ...$orderedTerms );
+            array_unshift( $order, "CASE WHEN label $phrase THEN 0 ELSE 1 END" );
+        }
+        return $query->orderBy( $order );
+    }
+
+    public static function npcLabel( string $label ): string {
+        $clean = trim( preg_replace( '/\s*<random>(?:\s+the\b)?\s*/iu', ' ', $label ) ?? $label );
+        return $clean === '' ? $label : $clean;
     }
 
     public static function encode( array $record ): string {

@@ -2,10 +2,10 @@
 
 namespace MediaWiki\Extension\ZhoPolSync;
 
-use CargoUtils;
 use MediaWiki\Html\Html;
+use MediaWiki\Linker\LinkRenderer;
+use MediaWiki\MediaWikiServices;
 use MediaWiki\SpecialPage\SpecialPage;
-use Wikimedia\Rdbms\IDatabase;
 
 final class SpecialCatalog extends SpecialPage {
     public function __construct() {
@@ -31,13 +31,7 @@ final class SpecialCatalog extends SpecialPage {
                 ], $label );
             }
         }
-        $query = Catalog::query( $kind, [ 'is_active' => 1 ] );
-        if ( $search !== '' ) {
-            $db = CargoUtils::getDB();
-            $pattern = $db->buildLike( $db->anyString(), $search, $db->anyString() );
-            $query->andWhere( $db->makeList( [ "label $pattern", "entity_key $pattern" ], IDatabase::LIST_OR ) );
-        }
-        $result = $query->orderBy( [ 'label', 'entity_key' ] )->offset( $offset )->limit( 51 )
+        $result = Catalog::search( $kind, $search )->offset( $offset )->limit( 51 )
             ->caller( __METHOD__ )->fetchResultSet();
         $items = '';
         $index = 0;
@@ -45,10 +39,7 @@ final class SpecialCatalog extends SpecialPage {
             if ( $index++ === 50 ) {
                 break;
             }
-            $title = Catalog::publicTitle( $kind, $row->entity_key );
-            $items .= Html::rawElement( 'li', [],
-                $this->getLinkRenderer()->makeKnownLink( $title, $row->label ) .
-                Html::element( 'small', [], $row->entity_key ) );
+            $items .= self::resultItem( $this->getLinkRenderer(), $kind, $row );
         }
         $pages = '';
         foreach ( [ 'Previous' => $offset - 50, 'Next' => $offset + 50 ] as $label => $next ) {
@@ -70,5 +61,35 @@ final class SpecialCatalog extends SpecialPage {
                 'No records have been imported in this section.' : 'No records match your search.' ) :
                 Html::rawElement( 'ul', [ 'class' => 'zho-pol-directory' ], $items ) ) .
             Html::rawElement( 'nav', [ 'class' => 'zho-pol-nav' ], $pages ) );
+    }
+
+    public static function prependNpcResults( $specialSearch, $output, string $term ): void {
+        $term = preg_replace( '/^NPC:/i', '', trim( $term ) );
+        if ( $specialSearch->getRequest()->getInt( 'offset' ) > 0 ||
+            !preg_match( "/^[\pL\pN][\pL\pN\s._\/'-]{1,99}$/uD", $term )
+        ) {
+            return;
+        }
+        $matches = Catalog::search( 'npc', $term )
+            ->limit( 8 )->caller( __METHOD__ )->fetchResultSet();
+        $renderer = MediaWikiServices::getInstance()->getLinkRenderer();
+        $items = '';
+        foreach ( $matches as $row ) {
+            $items .= self::resultItem( $renderer, 'npc', $row );
+        }
+        if ( $items !== '' ) {
+            $url = SpecialPage::getTitleFor( 'PolCatalog' )->getLocalURL( [ 'q' => $term ] );
+            $output->addHTML( Html::rawElement( 'section', [ 'class' => 'zho-pol-search-matches' ],
+                Html::element( 'h2', [], 'NPC catalog matches' ) .
+                Html::rawElement( 'ul', [ 'class' => 'zho-pol-directory' ], $items ) .
+                Html::element( 'a', [ 'href' => $url ], 'See matches in the Shard catalog' ) ) );
+        }
+    }
+
+    private static function resultItem( LinkRenderer $renderer, string $kind, object $row ): string {
+        $title = Catalog::publicTitle( $kind, $row->entity_key );
+        $label = $kind === 'npc' ? Catalog::npcLabel( $row->label ) : $row->label;
+        return Html::rawElement( 'li', [],
+            $renderer->makeKnownLink( $title, $label ) . Html::element( 'small', [], $row->entity_key ) );
     }
 }
