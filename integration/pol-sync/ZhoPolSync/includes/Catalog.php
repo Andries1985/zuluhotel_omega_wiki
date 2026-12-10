@@ -8,6 +8,9 @@ use MediaWiki\Title\Title;
 use Wikimedia\Rdbms\IDatabase;
 
 final class Catalog {
+    private const NPC_RANDOM_NAME = '[[:space:]]*<random>(?:[[:space:]]+the\b)?[[:space:]]*';
+    private const NPC_LEADING_ARTICLE = '^(?:an?|the)[[:space:]]+';
+
     public const DATA_NS = 3290;
     public const TYPES = [
         'npc' => [ 3200, 'NPC', 'ZhoNPCs', [
@@ -98,7 +101,14 @@ final class Catalog {
             $orderedTerms[] = $term;
             $orderedTerms[] = $db->anyString();
         }
-        $order = [ 'label', 'entity_key' ];
+        $sortLabel = 'label';
+        if ( $kind === 'npc' ) {
+            $random = $db->addQuotes( '(?i)' . self::NPC_RANDOM_NAME );
+            $article = $db->addQuotes( '(?i)' . self::NPC_LEADING_ARTICLE );
+            $label = "TRIM(REGEXP_REPLACE(label, $random, ' '))";
+            $sortLabel = "COALESCE(NULLIF(REGEXP_REPLACE($label, $article, ''), ''), label)";
+        }
+        $order = [ $sortLabel, 'entity_key' ];
         if ( $kind === 'npc' && count( $terms ) > 1 ) {
             $phrase = $db->buildLike( ...$orderedTerms );
             array_unshift( $order, "CASE WHEN label $phrase THEN 0 ELSE 1 END" );
@@ -107,7 +117,8 @@ final class Catalog {
     }
 
     public static function npcLabel( string $label ): string {
-        $clean = trim( preg_replace( '/\s*<random>(?:\s+the\b)?\s*/iu', ' ', $label ) ?? $label );
+        $clean = trim( preg_replace( '/' . self::NPC_RANDOM_NAME . '/iu', ' ', $label ) ?? $label );
+        $clean = preg_replace( '/' . self::NPC_LEADING_ARTICLE . '/iu', '', $clean ) ?? $clean;
         return $clean === '' ? $label : $clean;
     }
 

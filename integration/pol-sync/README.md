@@ -48,6 +48,8 @@ Run this from `integration/pol-sync/` using the shard checkout and selected sour
 
 Each category lists one page per NPC variant group. A group shares a display label, source file, package and source family. The category reuses an existing legacy profile when it links to the group and is already listed there. Otherwise it uses the oldest eligible catalog record. A variant with a category of its own remains discoverable there. Both types of profile use the same variant grouping, and each variant retains its stable article URL and notes.
 
+NPC display names and sort keys omit leading `a`, `an`, and `the`. The catalog keeps the original labels for source records and variant matching.
+
 ## Verify NPC coverage and navigation
 
 - Compare the selected source's template IDs with the canonical `NPC:` pages and active Cargo records. The 10 December 2026 audit of `Patch-3.1.8` at `3dbc515b72ba` found 1,527 current templates, zero missing pages, and zero stale records.

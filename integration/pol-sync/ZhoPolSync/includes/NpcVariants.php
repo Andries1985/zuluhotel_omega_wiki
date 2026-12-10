@@ -20,8 +20,7 @@ final class NpcVariants {
     }
 
     public static function legacyTitle( string $label ): ?Title {
-        $name = preg_replace( '/^(?:an?|the)\s+/iu', '', Catalog::npcLabel( $label ) );
-        return Title::makeTitleSafe( NS_MAIN, mb_convert_case( trim( $name ), MB_CASE_TITLE, 'UTF-8' ) );
+        return Title::makeTitleSafe( NS_MAIN, mb_convert_case( Catalog::npcLabel( $label ), MB_CASE_TITLE, 'UTF-8' ) );
     }
 
     public static function legacyKeys( string $text ): array {

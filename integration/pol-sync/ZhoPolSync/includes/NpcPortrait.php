@@ -23,7 +23,7 @@ final class NpcPortrait {
         $candidates = [];
         foreach ( $rows as $row ) {
             $keyStem = ucfirst( basename( $row->entity_key ) );
-            $label = preg_replace( '/^(?:an?|the)\s+/iu', '', Catalog::npcLabel( $row->label ) );
+            $label = Catalog::npcLabel( $row->label );
             $labelStem = ucfirst( strtolower( preg_replace( '/[^a-z0-9]/i', '', $label ) ) );
             $stems = [ $keyStem => false ];
             if ( (int)$row->body_id > 0 ) {
