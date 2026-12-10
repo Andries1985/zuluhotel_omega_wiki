@@ -4,6 +4,8 @@ namespace MediaWiki\Extension\ZhoPolSync;
 
 use CargoPopulateTableJob;
 use MediaWiki\Api\ApiBase;
+use MediaWiki\JobQueue\Jobs\RefreshLinksJob;
+use MediaWiki\MediaWikiServices;
 use Wikimedia\ParamValidator\ParamValidator;
 
 final class ApiImport extends ApiBase {
@@ -27,12 +29,14 @@ final class ApiImport extends ApiBase {
             $seen[$identity] = true;
         }
         $response = [];
+        $refresh = [];
         foreach ( $records as $record ) {
             $kind = $record['kind'];
             $key = $record['key'];
             $type = Catalog::TYPES[$kind];
             $authority = $this->getAuthority();
             $recordTitle = Catalog::recordTitle( $kind, $key );
+            $previous = $kind === 'npc' ? Catalog::row( $kind, $key ) : null;
             $saved = PageWriter::save( $recordTitle,
                 '{{' . $type[2] . 'Record|payload=' . Catalog::encode( $record ) . '}}',
                 $authority, false );
@@ -50,7 +54,24 @@ final class ApiImport extends ApiBase {
                 // EDIT_NEW plus the parent revision guard keeps this create-only during races.
                 $stub = PageWriter::save( $title, '', $authority, true );
             }
+            if ( $previous && $saved === 'saved' && $record['active'] &&
+                ( !(int)$previous->is_active || $previous->label !== $record['label'] ||
+                    $previous->source_path !== $record['source'] ||
+                    $previous->slayer !== ( $record['slayer'] ?? null ) )
+            ) {
+                // Old group members already depend on this record. New group members
+                // need a refresh if the returning or renamed NPC is an older variant.
+                $siblings = NpcVariants::members( $key, $record['label'], $record['source'], $record['slayer'] ?? null );
+                foreach ( array_keys( $siblings ) as $siblingKey ) {
+                    $refresh[$siblingKey] = new RefreshLinksJob( Catalog::publicTitle( 'npc', $siblingKey ), [
+                        'causeAction' => 'zho-npc-variant-regroup'
+                    ] );
+                }
+            }
             $response[] = [ 'id' => $kind . '/' . $key, 'record' => $saved, 'stub' => $stub ];
+        }
+        if ( $refresh ) {
+            MediaWikiServices::getInstance()->getJobQueueGroup()->lazyPush( array_values( $refresh ) );
         }
         $this->getResult()->addValue( null, $this->getModuleName(), $response );
     }

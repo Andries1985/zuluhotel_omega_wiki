@@ -4,7 +4,9 @@ namespace MediaWiki\Extension\ZhoPolSync;
 
 use MediaWiki\Content\WikitextContent;
 use MediaWiki\MediaWikiServices;
+use MediaWiki\Parser\ParserOutput;
 use MediaWiki\Revision\SlotRecord;
+use MediaWiki\Title\Title;
 
 final class NpcCategories {
     private const FAMILY_CATEGORIES = [
@@ -75,9 +77,55 @@ final class NpcCategories {
             return;
         }
         $record = Catalog::decode( $match[1] );
-        foreach ( self::names( $record ?? [] ) as $category ) {
+        $categories = self::names( $record ?? [] );
+        if ( !$categories ) {
+            return;
+        }
+        $siblings = NpcVariants::members( $record['key'], $record['label'], $record['source'], $record['slayer'] ?? null );
+        $keys = array_keys( $siblings + [ $record['key'] => true ] );
+        $categories = array_diff( $categories, self::legacyMemberships( $output, $record['label'], $keys ) );
+        foreach ( $siblings as $key => $sibling ) {
+            if ( $key === $record['key'] ) {
+                continue;
+            }
+            $siblingTitle = Catalog::recordTitle( 'npc', $key );
+            $output->addTemplate( $siblingTitle, (int)$sibling->_pageID, $siblingTitle->getLatestRevID() );
+            if ( (int)$sibling->_pageID < $page->getId() ) {
+                $categories = array_diff( $categories, self::names( [
+                    'active' => true, 'key' => $key, 'slayer' => $sibling->slayer,
+                    'data' => json_decode( $sibling->detail, true ),
+                ] ) );
+            }
+        }
+        foreach ( $categories as $category ) {
             $output->addCategory( str_replace( ' ', '_', $category ), Catalog::npcLabel( $record['label'] ) );
         }
+    }
+
+    private static function legacyMemberships( ParserOutput $output, string $label, array $keys ): array {
+        $title = NpcVariants::legacyTitle( $label );
+        if ( !$title ) {
+            return [];
+        }
+        $page = Catalog::page( $title );
+        $revision = $page->getRevisionRecord();
+        $output->addTemplate( $title, $page->getId(), $revision?->getId() ?? 0 );
+        $content = $revision?->getContent( SlotRecord::MAIN );
+        if ( !$content instanceof WikitextContent ||
+            !array_intersect( $keys, NpcVariants::legacyKeys( $content->getText() ) )
+        ) {
+            return [];
+        }
+        preg_match_all( '/^\s*\[\[Category:\s*([^|\]\r\n]+)(?:\|[^\]\r\n]*)?\]\]/im',
+            $content->getText(), $matches );
+        $names = [];
+        foreach ( $matches[1] as $name ) {
+            $category = Title::makeTitleSafe( NS_CATEGORY, trim( $name ) );
+            if ( $category ) {
+                $names[] = $category->getText();
+            }
+        }
+        return $names;
     }
 
     public static function categoryLink( $context, $type, $page, $html, &$link ): void {
@@ -85,7 +133,6 @@ final class NpcCategories {
             return;
         }
         static $labels = null;
-        static $counts = [];
         if ( $labels === null ) {
             $labels = [];
             $matches = Catalog::query( 'npc', [ 'is_active' => 1 ], [ 'entity_key', 'label' ] )
@@ -93,14 +140,10 @@ final class NpcCategories {
             foreach ( $matches as $row ) {
                 $labels[$row->entity_key] = Catalog::npcLabel( $row->label );
             }
-            $counts = array_count_values( $labels );
         }
         $key = $page->getDBkey();
         $label = $labels[$key] ?? null;
         if ( $label !== null ) {
-            if ( $counts[$label] > 1 ) {
-                $label .= ' (' . basename( $key ) . ')';
-            }
             $link = MediaWikiServices::getInstance()->getLinkRenderer()->makeKnownLink( $page, $label );
         }
     }

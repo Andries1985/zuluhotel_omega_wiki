@@ -91,15 +91,7 @@ final class Hooks {
         if ( $kind === 'npc' ) {
             $variants = [ $key => $row ];
             if ( (int)$row->is_active ) {
-                $matches = Catalog::query( 'npc', [
-                    'label' => $row->label, 'source_path' => $row->source_path, 'is_active' => 1
-                ] )->orderBy( 'entity_key' )->limit( 50 )->caller( __METHOD__ )->fetchResultSet();
-                foreach ( $matches as $match ) {
-                    if ( dirname( $match->entity_key ) === dirname( $key ) ) {
-                        $variants[$match->entity_key] = $match;
-                    }
-                }
-                uksort( $variants, 'strnatcasecmp' );
+                $variants = NpcVariants::members( $key, $row->label, $row->source_path, $row->slayer ) ?: $variants;
             }
             if ( count( $variants ) > 1 ) {
                 $output->addModules( 'ext.zhopolsync.variants' );
@@ -197,19 +189,18 @@ final class Hooks {
 
     private static function legacyNpc( $article ): void {
         $content = $article->getPage()->getContent();
-        if ( !$content instanceof \MediaWiki\Content\WikitextContent ||
-            !str_contains( $content->getText(), 'class="uo-profile-card"' )
-        ) {
+        if ( !$content instanceof \MediaWiki\Content\WikitextContent ) {
             return;
         }
-        preg_match_all( '/\[\[File:([a-z0-9][a-z0-9_-]*)\.(?:png|webp|gif|jpe?g)(?=[|\]])/i',
-            $content->getText(), $files );
         $rows = [];
-        foreach ( array_slice( array_unique( array_map( 'strtolower', $files[1] ) ), 0, 30 ) as $file ) {
-            $key = 'core/' . $file;
+        foreach ( array_slice( NpcVariants::legacyKeys( $content->getText() ), 0, 30 ) as $key ) {
+            if ( isset( $rows[$key] ) ) {
+                continue;
+            }
             $row = Catalog::row( 'npc', $key );
             if ( $row && (int)$row->is_active ) {
                 $rows[$key] = $row;
+                $rows += NpcVariants::members( $key, $row->label, $row->source_path, $row->slayer );
             }
         }
         $output = $article->getContext()->getOutput();
