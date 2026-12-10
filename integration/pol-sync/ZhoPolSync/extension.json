@@ -34,6 +34,7 @@
     "MediaWikiServices": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::moderation",
     "ParserFirstCallInit": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::parser",
     "ArticleViewHeader": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::article",
+    "BeforePageDisplay": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::display",
     "MovePageIsValidMove": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::noMoves",
     "SidebarBeforeOutput": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::sidebar"
   },
@@ -44,7 +45,8 @@
   "SpecialPages": { "PolCatalog": "MediaWiki\\Extension\\ZhoPolSync\\SpecialCatalog" },
   "ResourceFileModulePaths": { "localBasePath": "", "remoteExtPath": "ZhoPolSync" },
   "ResourceModules": {
-    "ext.zhopolsync.styles": { "styles": ["resources/catalog.css"] }
+    "ext.zhopolsync.styles": { "styles": ["resources/catalog.css"] },
+    "ext.zhopolsync.cargo": { "scripts": ["resources/cargo.js"] }
   },
   "manifest_version": 2
 }

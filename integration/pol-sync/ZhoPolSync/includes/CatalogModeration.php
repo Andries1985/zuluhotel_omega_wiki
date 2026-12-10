@@ -12,7 +12,9 @@ final class CatalogModeration extends ModerationCanSkip {
         }
         return !$this->options->get( 'ModerationEnable' ) ||
             $this->approveHook->isApprovingNow() ||
-            ( in_array( $user->getName(), [ 'ZhoPolSync', 'Zho catalog installer' ], true ) &&
+            ( PHP_SAPI === 'cli' && $user->getName() === User::MAINTENANCE_SCRIPT_USER ) ||
+            ( ( $user->getName() === 'ZhoPolSync' ||
+                ( PHP_SAPI === 'cli' && $user->getName() === 'Zho catalog installer' ) ) &&
                 $user->isAllowed( 'pol-sync' ) && $user->isAllowed( 'skip-moderation' ) ) ||
             $this->canSkipInAllNamespaces( $affectedNamespaces );
     }

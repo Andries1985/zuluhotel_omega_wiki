@@ -549,7 +549,7 @@ legend {
     print("[*] Overwriting MediaWiki:Common.css page asset...")
     common_exec = (
         "sudo docker exec -u www-data -i zuluhotelomega-wiki bash -c '"
-        "php /var/www/html/maintenance/run.php edit.php --user \"Nagash\" "
+        "php /var/www/html/maintenance/run.php edit.php --user \"Zho catalog installer\" "
         "--summary \"DevOps System Sync: Transferred uncategorized red border handler to complete root card wrapper structure\" "
         "\"MediaWiki:Common.css\" < /var/www/html/maintenance/wiki_import/Common.txt'"
     )

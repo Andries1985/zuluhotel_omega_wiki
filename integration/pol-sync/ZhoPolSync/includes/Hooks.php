@@ -7,6 +7,7 @@ use MediaWiki\Config\ServiceOptions;
 use MediaWiki\Html\Html;
 use MediaWiki\Moderation\ModerationCanSkip;
 use MediaWiki\SpecialPage\SpecialPage;
+use MediaWiki\Title\Title;
 
 final class Hooks {
     public static function register(): void {
@@ -64,6 +65,13 @@ final class Hooks {
         ];
     }
 
+    public static function display( $output, $skin ): void {
+        $output->addModuleStyles( 'ext.zhopolsync.styles' );
+        if ( $output->getTitle()?->isSpecial( 'CargoTables' ) ) {
+            $output->addModules( 'ext.zhopolsync.cargo' );
+        }
+    }
+
     public static function article( &$article, &$outputDone, &$pcache ): void {
         $title = $article->getTitle();
         $identity = Catalog::keyFromTitle( $title );
@@ -80,9 +88,20 @@ final class Hooks {
         }
         $output = $article->getContext()->getOutput();
         $output->enableClientCache( false );
-        $output->addModuleStyles( 'ext.zhopolsync.styles' );
         if ( $kind === 'npc' ) {
-            $output->addHTML( self::npcCard( $row ) .
+            $variants = [ $key => $row ];
+            if ( (int)$row->is_active ) {
+                $matches = Catalog::query( 'npc', [
+                    'label' => $row->label, 'source_path' => $row->source_path, 'is_active' => 1
+                ] )->orderBy( 'entity_key' )->limit( 50 )->caller( __METHOD__ )->fetchResultSet();
+                foreach ( $matches as $match ) {
+                    if ( dirname( $match->entity_key ) === dirname( $key ) ) {
+                        $variants[$match->entity_key] = $match;
+                    }
+                }
+                uksort( $variants, 'strnatcasecmp' );
+            }
+            $output->addHTML( self::npcCard( $row, $variants ) .
                 Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
             return;
         }
@@ -131,9 +150,29 @@ final class Hooks {
             Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
     }
 
-    private static function npcCard( object $row ): string {
-        return Html::rawElement( 'section', [ 'class' => 'zho-pol-record zho-pol-npc' ],
-            NpcCard::render( $row ) . self::sourceLink( $row ) );
+    private static function npcCard( object $row, array $variants, ?Title $legacyTitle = null ): string {
+        $variantNav = '';
+        if ( count( $variants ) > 1 ) {
+            $keys = array_keys( $variants );
+            $selected = array_search( $row->entity_key, $keys, true );
+            $total = count( $keys );
+            $links = [];
+            foreach ( $keys as $index => $key ) {
+                $url = $legacyTitle ? $legacyTitle->getLocalURL( [ 'npcvariant' => $key ] ) :
+                    Catalog::publicTitle( 'npc', $key )->getLocalURL();
+                $links[$index] = $url . '#zho-npc-card';
+            }
+            $variantNav = Html::rawElement( 'nav', [
+                'class' => 'zho-npc-variants', 'aria-label' => 'NPC variants'
+            ], Html::element( 'a', [
+                'href' => $links[( $selected + $total - 1 ) % $total], 'aria-label' => 'Previous variant'
+            ], '‹ Previous' ) . Html::element( 'span', [], 'Variant ' . ( $selected + 1 ) . ' of ' . $total ) .
+                Html::element( 'a', [
+                    'href' => $links[( $selected + 1 ) % $total], 'aria-label' => 'Next variant'
+                ], 'Next ›' ) );
+        }
+        return Html::rawElement( 'section', [ 'class' => 'zho-pol-record zho-pol-npc', 'id' => 'zho-npc-card' ],
+            NpcCard::render( $row, $variantNav ) . self::sourceLink( $row ) );
     }
 
     private static function sourceLink( object $row ): string {
@@ -159,21 +198,16 @@ final class Hooks {
             }
         }
         $output = $article->getContext()->getOutput();
-        $output->addModuleStyles( 'ext.zhopolsync.styles' );
         if ( !$rows ) {
             return;
         }
         $output->enableClientCache( false );
-        $lead = reset( $rows );
-        $links = '';
-        foreach ( $rows as $key => $row ) {
-            $link = Catalog::publicTitle( 'npc', $key )->getLocalURL();
-            $label = count( $rows ) > 1 ? $row->label . ' · ' . basename( $key ) : 'NPC data and notes';
-            $links .= Html::element( 'a', [ 'href' => $link ], $label );
-        }
-        $output->addHTML( self::npcCard( $lead ) . Html::rawElement( 'nav', [
-            'class' => 'zho-pol-nav zho-pol-legacy-links', 'aria-label' => 'NPC data and variants'
-        ], $links ) . Html::rawElement( 'label', [ 'class' => 'zho-pol-legacy-toggle' ],
+        $requested = $article->getContext()->getRequest()->getVal( 'npcvariant', '' );
+        $lead = $rows[$requested] ?? reset( $rows );
+        $link = Catalog::publicTitle( 'npc', $lead->entity_key )->getLocalURL();
+        $output->addHTML( self::npcCard( $lead, $rows, $article->getTitle() ) . Html::element( 'a', [
+            'class' => 'zho-pol-legacy-links', 'href' => $link
+        ], 'NPC data and notes' ) . Html::rawElement( 'label', [ 'class' => 'zho-pol-legacy-toggle' ],
             Html::element( 'input', [ 'type' => 'checkbox', 'id' => 'zho-pol-show-previous' ] ) .
             Html::element( 'span', [], 'Show previous NPC profile' ) ) );
     }

@@ -61,7 +61,7 @@ final class NpcCard {
             Html::element( 'h3', [], $name ) . Html::rawElement( 'dl', [], $list ) );
     }
 
-    public static function render( object $row ): string {
+    public static function render( object $row, string $variantNav ): string {
         $detail = json_decode( $row->detail ?? '', true ) ?: [];
         $properties = self::values( $detail, 'properties' );
         $cprops = self::values( $detail, 'cprops' );
@@ -120,14 +120,17 @@ final class NpcCard {
                 $extra[$label] = implode( ', ', array_unique( $values ) );
             }
         }
-        $html = Html::element( 'h2', [], $row->label ) . self::image( $row->entity_key );
+        $html = Html::element( 'h2', [], $row->label ) . $variantNav . self::image( $row->entity_key );
         if ( !(int)$row->is_active ) {
             $html .= Html::element( 'p', [ 'class' => 'zho-pol-retired' ], 'Retired from the current source.' );
         }
+        $primary = self::section( 'Summary', $summary ) . self::section( 'Attributes', $attributes ) .
+            self::section( 'Taming', $taming );
+        $secondary = self::section( 'Loot', $loot ) . self::section( 'Skills', $skills ) .
+            self::section( 'Resistances', $resistances );
         $html .= Html::rawElement( 'div', [ 'class' => 'zho-npc-sections' ],
-            self::section( 'Summary', $summary ) . self::section( 'Attributes', $attributes ) .
-            self::section( 'Skills', $skills ) . self::section( 'Resistances', $resistances ) .
-            self::section( 'Taming', $taming ) . self::section( 'Loot', $loot ) );
+            Html::rawElement( 'div', [ 'class' => 'zho-npc-column' ], $primary ) .
+            ( $secondary === '' ? '' : Html::rawElement( 'div', [ 'class' => 'zho-npc-column' ], $secondary ) ) );
         if ( $extra ) {
             $html .= Html::rawElement( 'details', [],
                 Html::element( 'summary', [], 'More gameplay details' ) . self::section( 'Additional stats', $extra ) );
@@ -138,11 +141,10 @@ final class NpcCard {
     private static function image( string $entityKey ): string {
         $title = Title::makeTitleSafe( NS_FILE, ucfirst( basename( $entityKey ) ) . '.png' );
         $file = $title ? MediaWikiServices::getInstance()->getRepoGroup()->findFile( $title ) : false;
-        if ( !$file ) {
-            return '';
-        }
-        $image = $file->transform( [ 'width' => 180 ] );
+        $image = $file ? $file->transform( [ 'width' => 180 ] ) : false;
         return $image && !$image->isError() ? Html::rawElement( 'div', [ 'class' => 'zho-npc-image' ],
-            $image->toHtml( [ 'alt' => '' ] ) ) : '';
+            $image->toHtml( [ 'alt' => '' ] ) ) : Html::element( 'p', [
+                'class' => 'zho-npc-image zho-npc-image-missing'
+            ], 'No NPC image available' );
     }
 }

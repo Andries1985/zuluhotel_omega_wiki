@@ -14,6 +14,17 @@
 .zho-pol-directory { list-style: none; margin-inline-start: 0; }
 .zho-pol-directory li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; border-bottom: 1px solid var(--border-color-subtle, #a2a9b1); padding: .5rem 0; }
 .zho-pol-directory small { color: var(--color-subtle, #54595d); }
+.zho-catalog-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .45rem;
+    margin-block-end: .75rem;
+}
+.zho-catalog-search input {
+    box-sizing: border-box;
+    inline-size: min(100%, 20rem);
+}
 
 .zho-pol-npc {
     box-sizing: border-box;
@@ -25,14 +36,41 @@
 }
 .zho-pol-npc h2 { padding-block: 0 .65rem; color: #f1d59d; }
 .zho-pol-npc a { color: #f4c96b; }
-.zho-npc-image { margin-block: 0 1rem; text-align: center; }
+.zho-npc-image { margin-block: 0 .65rem; text-align: center; }
 .zho-npc-image img { max-inline-size: 100%; block-size: auto; }
+.zho-pol-npc .zho-npc-image-missing {
+    margin: 0 auto .65rem;
+    padding: .5rem .85rem;
+    inline-size: fit-content;
+    border: 1px dashed #6b563d;
+    border-radius: .25rem;
+    color: #cbb79a;
+}
+.zho-npc-variants {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: .4rem .8rem;
+    margin-block-end: .65rem;
+}
+.zho-npc-variants a {
+    padding: .3rem .6rem;
+    border: 1px solid #6b563d;
+    border-radius: .25rem;
+    background: #282017;
+}
 .zho-npc-sections {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-    gap: .85rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: .5rem;
     align-items: start;
-    margin-block: .5rem 1rem;
+    margin-block: .5rem .7rem;
+}
+.zho-npc-column {
+    display: grid;
+    gap: .5rem;
+    min-width: 0;
 }
 .zho-npc-section {
     border: 1px solid #493927;
@@ -41,17 +79,17 @@
 }
 .zho-npc-section h3 {
     margin: 0;
-    padding: .5rem .7rem;
+    padding: .35rem .65rem;
     font: inherit;
     font-weight: 700;
     background: #282017;
     color: #f1d59d;
 }
 .zho-pol-npc .zho-npc-section dl {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: .35rem .65rem;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: .2rem .55rem;
     margin: 0;
-    padding: .65rem .7rem;
+    padding: .4rem .65rem;
 }
 .zho-npc-section dt { color: #cbb79a; }
 .zho-npc-section dd { text-align: end; font-weight: 600; }
@@ -75,20 +113,47 @@
     }
 }
 
+.zho-cargo-scroll {
+    max-inline-size: 100%;
+    overflow: auto;
+    margin-block: .75rem;
+}
+.zho-cargo-scroll table.cargoTable {
+    margin: 0;
+    background: #191511;
+    color: #f1e5ce;
+}
+.zho-cargo-scroll .cargoTable :is(th, td) {
+    padding: .35rem .55rem;
+    background: #191511;
+    color: #f1e5ce;
+    border-color: #493927;
+    vertical-align: top;
+}
+.zho-cargo-scroll .cargoTable :is(th, tr:nth-child(even) td) { background: #282017; }
+.zho-cargo-scroll .cargoTable td a { color: #f4c96b; }
+.zho-cargo-scroll .cargoTable td:nth-child(5),
+.zho-cargo-scroll .cargoTable td:nth-child(6) { overflow-wrap: anywhere; min-inline-size: 10ch; }
+
+.skin-vector-2022 #content {
+    /* Common.css adds a sidebar offset even though Vector reserves its own grid column. */
+    margin-inline-start: 0 !important;
+}
+
 @media (min-width: 1100px) {
-    :is(.skin-vector-2022, .skin-vector):has(.zho-pol-npc, .uo-profile-card) .mw-page-container {
+    .skin-vector-2022 .mw-page-container {
         max-width: 100rem;
     }
-    .skin-vector-2022.vector-feature-main-menu-pinned-enabled:has(.zho-pol-npc, .uo-profile-card)
-        .mw-page-container-inner {
+    :is(.vector-feature-main-menu-pinned-enabled, .vector-feature-toc-pinned-clientpref-1:not(.vector-toc-not-available))
+        .skin-vector-2022 .mw-page-container-inner {
         grid-template-columns: minmax(10rem, 12rem) minmax(0, 1fr);
         column-gap: 1.25rem;
     }
-    .skin-vector-2022:has(.zho-pol-npc, .uo-profile-card) .mw-content-container {
+    .skin-vector-2022 .mw-content-container {
         max-width: none;
         min-width: 0;
     }
-    .skin-vector-2022.vector-feature-page-tools-pinned-enabled:has(.zho-pol-npc, .uo-profile-card) .mw-body {
+    .skin-vector-2022 .mw-body {
         grid-template-columns: minmax(0, 1fr) min-content;
     }
 }
