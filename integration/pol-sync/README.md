@@ -43,6 +43,12 @@ Active NPCs whose source family is `Ratkin` are members of [Category:Ratmen](htt
 - Search the normal wiki search form for **Elder Ratman**. The first three NPC catalog matches should be `elderratman1`, `elderratman2`, and `elderratman3`. Searching for **elderratman1** should return the [exact article](https://wiki.zuluhotelomega.com/index.php/NPC:core/elderratman1).
 - Open [Category:Ratmen](https://wiki.zuluhotelomega.com/index.php/Category:Ratmen) and check all three Elder Ratman entries. Immediately after the backfill, the category contained 50 imported NPC articles and the four existing articles. An active NPC can have a canonical page even if its category links still need refreshing.
 
+## Portraits and dice ranges
+
+Upload an exact portrait to MediaWiki with the NPC template ID as its filename, capitalizing the first letter. For example, use `Airelemental.png` for `core/airelemental`. The catalog supports PNG, WebP, GIF, JPG and JPEG. When no exact portrait exists, it can also use an uploaded body image such as `Npc-body-13.png` or an image that matches the creature name, with a representative-image label. Cards without a matching file show a placeholder.
+
+Dice-based values show the minimum and maximum decimal result. For Air Elemental, `1d7+26` displays as **27–33** Strength and `1d39+170` displays as **171–209** Hit points. The source formula is retained in the record and shown on hover. The current card is the player view on migrated NPC pages.
+
 ## Host operation
 
 Use the systemd units under [systemd/](systemd/) and the Python 3.12 venv. The dedicated service account has no shell or Docker group membership. Put the GitHub read-only deploy key, verified GitHub host keys and bot secret outside the repository. systemd delivers them to the process via `LoadCredential` from root-owned files in `/etc/zho-pol-sync/`.

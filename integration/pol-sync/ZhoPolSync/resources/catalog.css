@@ -36,8 +36,9 @@
 }
 .zho-pol-npc h2 { padding-block: 0 .65rem; color: #f1d59d; }
 .zho-pol-npc a { color: #f4c96b; }
-.zho-npc-image { margin-block: 0 .65rem; text-align: center; }
+.zho-npc-image { margin: 0 0 .65rem; text-align: center; }
 .zho-npc-image img { max-inline-size: 100%; block-size: auto; }
+.zho-npc-image figcaption { color: #cbb79a; font-size: .85em; }
 .zho-pol-npc .zho-npc-image-missing {
     margin: 0 auto .65rem;
     padding: .5rem .85rem;
@@ -96,23 +97,6 @@
 .zho-pol-npc details summary { cursor: pointer; }
 .zho-pol-npc details .zho-npc-section { margin-block-start: .5rem; }
 .mw-parser-output .uo-profile-card { max-width: 100% !important; }
-.zho-pol-legacy-toggle { display: none; }
-
-@supports selector(body:has(*)) {
-    .zho-pol-legacy-toggle {
-        display: flex;
-        align-items: center;
-        gap: .45rem;
-        inline-size: fit-content;
-        margin-block: .75rem 1rem;
-        cursor: pointer;
-    }
-    body:has(#zho-pol-show-previous:not(:checked)) .mw-parser-output .uo-profile-card {
-        /* Common.css gives legacy profile cards an important display rule. */
-        display: none !important;
-    }
-}
-
 .zho-cargo-scroll {
     max-inline-size: 100%;
     overflow: auto;

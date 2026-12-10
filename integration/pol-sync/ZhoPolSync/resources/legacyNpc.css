@@ -1,0 +1,4 @@
+.zho-pol-hide-legacy-npc .mw-parser-output .uo-profile-card {
+    /* Common.css gives legacy cards an important display rule. */
+    display: none !important;
+}

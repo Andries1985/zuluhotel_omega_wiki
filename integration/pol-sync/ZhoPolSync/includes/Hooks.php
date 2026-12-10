@@ -158,6 +158,7 @@ final class Hooks {
         $total = count( $keys );
         $links = [];
         $slides = [];
+        $portraits = NpcPortrait::resolve( $variants );
         foreach ( array_values( $variants ) as $index => $variant ) {
             $key = $variant->entity_key;
             $publicUrl = Catalog::publicTitle( 'npc', $key )->getLocalURL();
@@ -168,7 +169,7 @@ final class Hooks {
                 'href' => ( $legacyTitle || $index !== $selected ? $publicUrl : '' ) . '#zho-pol-notes'
             ], 'Notes for this variant' ) : '';
             $slides[$index] = Html::rawElement( 'div', [ 'class' => 'zho-npc-slide' ],
-                NpcCard::render( $variant ) . $notes );
+                NpcCard::render( $variant, $portraits[$key] ?? null ) . $notes );
         }
         $html = '';
         if ( $total > 1 ) {
@@ -201,7 +202,8 @@ final class Hooks {
         ) {
             return;
         }
-        preg_match_all( '/\[\[File:([a-z0-9][a-z0-9_-]*)\.png(?=[|\]])/i', $content->getText(), $files );
+        preg_match_all( '/\[\[File:([a-z0-9][a-z0-9_-]*)\.(?:png|webp|gif|jpe?g)(?=[|\]])/i',
+            $content->getText(), $files );
         $rows = [];
         foreach ( array_slice( array_unique( array_map( 'strtolower', $files[1] ) ), 0, 30 ) as $file ) {
             $key = 'core/' . $file;
@@ -215,14 +217,13 @@ final class Hooks {
             return;
         }
         $output->enableClientCache( false );
+        $output->addBodyClasses( 'zho-pol-hide-legacy-npc' );
+        $output->addModuleStyles( 'ext.zhopolsync.legacyNpc' );
         if ( count( $rows ) > 1 ) {
             $output->addModules( 'ext.zhopolsync.variants' );
         }
         $requested = $article->getContext()->getRequest()->getVal( 'npcvariant', '' );
         $lead = $rows[$requested] ?? reset( $rows );
-        $output->addHTML( self::npcCard( $lead, $rows, $article->getTitle() ) .
-            Html::rawElement( 'label', [ 'class' => 'zho-pol-legacy-toggle' ],
-            Html::element( 'input', [ 'type' => 'checkbox', 'id' => 'zho-pol-show-previous' ] ) .
-            Html::element( 'span', [], 'Show previous NPC profile' ) ) );
+        $output->addHTML( self::npcCard( $lead, $rows, $article->getTitle() ) );
     }
 }

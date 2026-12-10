@@ -3,7 +3,6 @@
 namespace MediaWiki\Extension\ZhoPolSync;
 
 use MediaWiki\Html\Html;
-use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
 
 final class NpcCard {
@@ -66,14 +65,31 @@ final class NpcCard {
                 $term = $skill ? Html::element( 'a', [
                     'href' => Title::makeTitle( NS_MAIN, $skill )->getLocalURL()
                 ], $label ) : htmlspecialchars( $label );
-                $list .= Html::rawElement( 'dt', [], $term ) . Html::element( 'dd', [], (string)$value );
+                $value = (string)$value;
+                $display = self::diceRange( $value );
+                $list .= Html::rawElement( 'dt', [], $term ) .
+                    Html::element( 'dd', $display === $value ? [] : [ 'title' => $value ], $display );
             }
         }
         return $list === '' ? '' : Html::rawElement( 'section', [ 'class' => 'zho-npc-section' ],
             Html::element( 'h3', [], $name ) . Html::rawElement( 'dl', [], $list ) );
     }
 
-    public static function render( object $row ): string {
+    private static function diceRange( string $value ): string {
+        if ( !preg_match( '/^(\d{0,9})\s*d\s*([1-9]\d{0,8})(?:\s*([+-])\s*(\d{1,9}))?$/iD', $value, $roll ) ) {
+            return $value;
+        }
+        $dice = $roll[1] === '' ? 1 : (int)$roll[1];
+        if ( $dice < 1 ) {
+            return $value;
+        }
+        $offset = (int)( $roll[4] ?? 0 ) * ( ( $roll[3] ?? '+' ) === '-' ? -1 : 1 );
+        $min = $dice + $offset;
+        $max = $dice * (int)$roll[2] + $offset;
+        return $min === $max ? (string)$min : "{$min}–{$max}";
+    }
+
+    public static function render( object $row, ?array $portrait ): string {
         $detail = json_decode( $row->detail ?? '', true ) ?: [];
         $properties = self::values( $detail, 'properties' );
         $cprops = self::values( $detail, 'cprops' );
@@ -132,7 +148,8 @@ final class NpcCard {
                 $extra[$label] = implode( ', ', array_unique( $values ) );
             }
         }
-        $html = Html::element( 'h2', [], Catalog::npcLabel( $row->label ) ) . self::image( $row->entity_key );
+        $label = Catalog::npcLabel( $row->label );
+        $html = Html::element( 'h2', [], $label ) . self::image( $portrait, $label );
         if ( !(int)$row->is_active ) {
             $html .= Html::element( 'p', [ 'class' => 'zho-pol-retired' ], 'Retired from the current source.' );
         }
@@ -150,12 +167,17 @@ final class NpcCard {
         return $html;
     }
 
-    private static function image( string $entityKey ): string {
-        $title = Title::makeTitleSafe( NS_FILE, ucfirst( basename( $entityKey ) ) . '.png' );
-        $file = $title ? MediaWikiServices::getInstance()->getRepoGroup()->findFile( $title ) : false;
-        $image = $file ? $file->transform( [ 'width' => 180 ] ) : false;
-        return $image && !$image->isError() ? Html::rawElement( 'div', [ 'class' => 'zho-npc-image' ],
-            $image->toHtml( [ 'alt' => '' ] ) ) : Html::element( 'p', [
+    private static function image( ?array $portrait, string $label ): string {
+        if ( $portrait ) {
+            [ $file, $reference ] = $portrait;
+            $image = $file->transform( [ 'width' => 180 ] );
+            if ( $image && !$image->isError() ) {
+                $caption = $reference ? Html::element( 'figcaption', [], 'Representative creature image' ) : '';
+                return Html::rawElement( 'figure', [ 'class' => 'zho-npc-image' ],
+                    $image->toHtml( [ 'alt' => $label ] ) . $caption );
+            }
+        }
+        return Html::element( 'p', [
                 'class' => 'zho-npc-image zho-npc-image-missing'
             ], 'No NPC image available' );
     }
