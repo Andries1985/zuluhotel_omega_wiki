@@ -35,6 +35,8 @@ The protected `POLData:` namespace owns the machine records, Cargo indexes them,
 
 [source-paths](source-paths) lists the exact tracked inputs. [Catalog.php](ZhoPolSync/includes/Catalog.php) defines the table schemas.
 
+Active NPCs whose source family is `Ratkin` are members of [Category:Ratmen](https://wiki.zuluhotelomega.com/index.php/Category:Ratmen). The extension reads the protected record while parsing the public page and registers it as a dependency so later imports refresh category links. To backfill derived category links after deploying the rule on an existing wiki, run `run_wiki refreshLinks --namespace 3200` using the function above. This refreshes links without creating article revisions.
+
 ## Host operation
 
 Use the systemd units under [systemd/](systemd/) and the Python 3.12 venv. The dedicated service account has no shell or Docker group membership. Put the GitHub read-only deploy key, verified GitHub host keys and bot secret outside the repository. systemd delivers them to the process via `LoadCredential` from root-owned files in `/etc/zho-pol-sync/`.
