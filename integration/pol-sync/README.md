@@ -1,25 +1,56 @@
 # Zuluhotel Omega POL catalog
 
-The importer reads Git objects from the shard repository. It picks the remote branch tip with the newest committer timestamp and uses the selected commit as provenance. The source checkout is data. The importer never runs eScript or shard programs.
+The hourly importer reads Git objects from `Andries1985/zuluhotel_omega_3`. It fetches over SSH and selects the remote branch tip with the newest committer timestamp. It records that commit as provenance and parses the source as data.
 
 ## MediaWiki
 
-Load Cargo 3.9.6 and `ZhoPolSync` in the MediaWiki 1.47 container. Run the database updater, then `php maintenance/run.php /var/www/html/extensions/ZhoPolSync/maintenance/seedTemplates.php`. Use Cargo’s `cargoRecreateData.php --table NAME --create-missing-tables-only` for `ZhoNPCs`, `ZhoItems`, `ZhoSpawns`, `ZhoClasses`, `ZhoRecipes`, `ZhoSkills`, `ZhoSpawnMembers`, and `ZhoRecipeIngredients`. Protect the corresponding `Template:<NAME>Record` pages at sysop level.
+On a new deployment, install Cargo 3.9.6 and copy [ZhoPolSync](ZhoPolSync/) into the mounted extensions directory. Load Cargo, Moderation and ZhoPolSync in `LocalSettings.php`. Use the following after configuring the [wiki deployment](../wiki-ops/README.md). The Docker container name is the production name. Target the relevant app container when rehearsing.
 
-The importer authenticates a dedicated user in `zho-pol-sync` with a BotPassword restricted to `basic,zhopolsync`. The public page body contains human notes. The importer only creates missing public pages, the protected `POLData:` namespace owns the data, and Cargo indexes that namespace. Changes to source data do not create new revisions on existing public pages. Removed records stay available at stable titles and are marked retired.
+```bash
+run_wiki() {
+  docker exec -u www-data zuluhotelomega-wiki php /var/www/html/maintenance/run.php "$@"
+}
+run_wiki update
+run_wiki /var/www/html/extensions/ZhoPolSync/maintenance/seedTemplates.php
+for table in ZhoNPCs ZhoItems ZhoSpawns ZhoClasses ZhoRecipes ZhoSkills ZhoSpawnMembers ZhoRecipeIngredients; do
+  run_wiki /var/www/html/extensions/Cargo/maintenance/cargoRecreateData.php \
+    --table "$table" --create-missing-tables-only
+  run_wiki protect --user 'Zho catalog installer' --reason 'Protect machine-owned Cargo schema' \
+    "Template:${table}Record"
+done
+```
 
-`Special:PolCatalog` lists active records and is added to the sidebar. Public namespaces are `NPC`, `Item`, `Spawn`, `Class`, `Recipe`, and `Skill`. Generated pages link to the source commit. Vector 2022 uses the extension’s ResourceLoader styles.
+Create the dedicated account `ZhoPolSync`, assign it to the `zho-pol-sync` group, and issue its BotPassword with app ID `pol-sync` and grants `basic,zhopolsync`. Human edits go to Moderation. The named sync bot can publish directly. The named catalog installer and MediaWiki’s maintenance actor run from CLI.
+
+The protected `POLData:` namespace owns the machine records, Cargo indexes them, and the extension renders a card above the public page body. The body contains human notes. The importer creates public pages only when they are missing and marks removed records retired. `Special:PolCatalog` lists active records and searches by name or entity key from the sidebar. NPC cards show applicable gameplay fields, link to local skill articles, and slide between variants without reloading. Each variant keeps its own notes link. Source commits are retained for audit in the catalog records.
+
+| Source | Output |
+|---|---|
+| `config/npcdesc.cfg` and package NPC definitions | `NPC:`, `ZhoNPCs` |
+| `config/itemdesc.cfg` and package item definitions | `Item:`, `ZhoItems` |
+| Spawnpoint, area spawner, champion and decoration definitions | `Spawn:`, `ZhoSpawns`, `ZhoSpawnMembers` |
+| `scripts/include/classes.inc` | `Class:`, `ZhoClasses` |
+| Crafting configs | `Recipe:`, `ZhoRecipes`, `ZhoRecipeIngredients` |
+| `pkg/systems/attributes/config/skillsdef.cfg` | `Skill:`, `ZhoSkills` |
+
+[source-paths](source-paths) lists the exact tracked inputs. [Catalog.php](ZhoPolSync/includes/Catalog.php) defines the table schemas.
 
 ## Host operation
 
-Use the systemd units under `systemd/` and the Python 3.12 venv. The dedicated service account has no shell or Docker group membership. Store the GitHub read-only deploy key and bot secret with root-owned permissions. systemd delivers them to the process via `LoadCredential`.
+Use the systemd units under [systemd/](systemd/) and the Python 3.12 venv. The dedicated service account has no shell or Docker group membership. Put the GitHub read-only deploy key, verified GitHub host keys and bot secret outside the repository. systemd delivers them to the process via `LoadCredential` from root-owned files in `/etc/zho-pol-sync/`.
+
+The [host installer](install-host.sh) expects the contents of this directory under `$stage/code/`, the source repo deploy key at `$stage/github_ed25519`, verified host keys at `$stage/github_known_hosts`, and the bot password at `$stage/production/bot-password`. After the wiki and tables have passed verification and the bot is provisioned, the operator records readiness with `$stage/production/WEB_DEPLOYED`. Then run:
+
+```bash
+sudo bash "$stage/code/install-host.sh" "$stage"
+```
 
 - Check the timer with `systemctl status zho-pol-sync.timer`.
 - Check imports with `journalctl -u zho-pol-sync.service`.
 - Run an immediate refresh with `sudo systemctl start zho-pol-sync.service`.
 - Pause automation with `sudo systemctl disable --now zho-pol-sync.timer`.
 
-The script verifies the indexed hash of each batch before updating its checkpoint. On retry it reuses atomically cached parsed files and reconciles the partially published batch. Source deletes are represented by inactive records. For a dry run, invoke `sync.py` with the checkout and state directory plus `--preview`. For a repair pass, use `--reconcile` with the normal service credentials.
+The script verifies indexed hashes before updating its checkpoint. On retry it reuses atomically cached parsed files and reconciles partially published batches. For a dry run, pass a previously fetched checkout and a private state directory to `sync.py --preview --local-ref <ref>`. For a repair pass, use `--reconcile` with the normal service credentials.
 
 Source placements that cannot be decoded retain the coordinates and original configuration in the record. Their spawn-member lists remain empty until the source encoding is corrected. The catalog documents tracked configuration. The live world’s runtime-only placements require a separate source export.
 

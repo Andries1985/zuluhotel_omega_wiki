@@ -1,1 +1,9 @@
 .env
+.env.*
+!.env.example
+LocalSettings.php
+*.sql
+*.sql.gz
+bot-password
+github_ed25519
+rclone.conf
