@@ -42,6 +42,7 @@
     "zhostatus": "MediaWiki\\Extension\\ZhoPolSync\\ApiStatus"
   },
   "SpecialPages": { "PolCatalog": "MediaWiki\\Extension\\ZhoPolSync\\SpecialCatalog" },
+  "ResourceFileModulePaths": { "localBasePath": "", "remoteExtPath": "ZhoPolSync" },
   "ResourceModules": {
     "ext.zhopolsync.styles": { "styles": ["resources/catalog.css"] }
   },

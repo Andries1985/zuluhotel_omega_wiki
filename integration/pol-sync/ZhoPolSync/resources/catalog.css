@@ -18,10 +18,13 @@
 .zho-pol-npc {
     box-sizing: border-box;
     inline-size: 100%;
-    background: var(--background-color-base, #fff);
+    background: #191511;
+    color: #f1e5ce;
+    border-color: #493927;
     border-radius: .35rem;
 }
-.zho-pol-npc h2 { padding-block: 0 .65rem; }
+.zho-pol-npc h2 { padding-block: 0 .65rem; color: #f1d59d; }
+.zho-pol-npc a { color: #f4c96b; }
 .zho-npc-image { margin-block: 0 1rem; text-align: center; }
 .zho-npc-image img { max-inline-size: 100%; block-size: auto; }
 .zho-npc-sections {
@@ -32,7 +35,7 @@
     margin-block: .5rem 1rem;
 }
 .zho-npc-section {
-    border: 1px solid var(--border-color-subtle, #a2a9b1);
+    border: 1px solid #493927;
     border-radius: .25rem;
     min-width: 0;
 }
@@ -41,7 +44,8 @@
     padding: .5rem .7rem;
     font: inherit;
     font-weight: 700;
-    background: var(--background-color-neutral-subtle, #f8f9fa);
+    background: #282017;
+    color: #f1d59d;
 }
 .zho-pol-npc .zho-npc-section dl {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -49,6 +53,7 @@
     margin: 0;
     padding: .65rem .7rem;
 }
+.zho-npc-section dt { color: #cbb79a; }
 .zho-npc-section dd { text-align: end; font-weight: 600; }
 .zho-pol-npc details summary { cursor: pointer; }
 .zho-pol-npc details .zho-npc-section { margin-block-start: .5rem; }
