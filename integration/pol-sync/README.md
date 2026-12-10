@@ -37,6 +37,12 @@ The protected `POLData:` namespace owns the machine records, Cargo indexes them,
 
 Active NPCs whose source family is `Ratkin` are members of [Category:Ratmen](https://wiki.zuluhotelomega.com/index.php/Category:Ratmen). The extension reads the protected record while parsing the public page and registers it as a dependency so later imports refresh category links. To backfill derived category links after deploying the rule on an existing wiki, run `run_wiki refreshLinks --namespace 3200` using the function above. This refreshes links without creating article revisions.
 
+## Verify NPC coverage and navigation
+
+- Compare the selected source's template IDs with the canonical `NPC:` pages and active Cargo records. The 10 December 2026 audit of `Patch-3.1.8` at `3dbc515b72ba` found 1,527 current templates, zero missing pages, and zero stale records.
+- Search the normal wiki search form for **Elder Ratman**. The first three NPC catalog matches should be `elderratman1`, `elderratman2`, and `elderratman3`. Searching for **elderratman1** should return the [exact article](https://wiki.zuluhotelomega.com/index.php/NPC:core/elderratman1).
+- Open [Category:Ratmen](https://wiki.zuluhotelomega.com/index.php/Category:Ratmen) and check all three Elder Ratman entries. Immediately after the backfill, the category contained 50 imported NPC articles and the four existing articles. An active NPC can have a canonical page even if its category links still need refreshing.
+
 ## Host operation
 
 Use the systemd units under [systemd/](systemd/) and the Python 3.12 venv. The dedicated service account has no shell or Docker group membership. Put the GitHub read-only deploy key, verified GitHub host keys and bot secret outside the repository. systemd delivers them to the process via `LoadCredential` from root-owned files in `/etc/zho-pol-sync/`.

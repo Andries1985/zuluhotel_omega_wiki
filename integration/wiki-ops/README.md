@@ -46,7 +46,7 @@ systemctl is-active zho-pol-sync.timer zhowiki-koofr-backup.timer
 journalctl -u zho-pol-sync.service -u zhowiki-koofr-backup.service --since today --no-pager
 ```
 
-For browser verification, use **Next** and **Previous** on Dragon or Alligator, open the Animal Taming link, then check catalog search and an NPC notes page. Keep human edits subject to Moderation. Validate automation with the [existing scoped publisher](../pol-sync/README.md).
+For browser verification, use **Next** and **Previous** on Dragon or Alligator and open the Animal Taming link. Then check ordinary wiki search and native category membership using the [NPC verification steps](../pol-sync/README.md#verify-npc-coverage-and-navigation). Keep human edits subject to Moderation. Validate automation with the [existing scoped publisher](../pol-sync/README.md).
 
 ## Backups and upgrades
 
