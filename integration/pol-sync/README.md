@@ -1,0 +1,65 @@
+# Zuluhotel Omega POL catalog
+
+The hourly importer reads Git objects from `Andries1985/zuluhotel_omega_3`. It fetches over SSH and selects the remote branch tip with the newest committer timestamp. It records that commit as provenance and parses the source as data.
+
+## MediaWiki
+
+On a new deployment, install Cargo 3.9.6 and copy [ZhoPolSync](ZhoPolSync/) into the mounted extensions directory. Load Cargo, Moderation and ZhoPolSync in `LocalSettings.php`. Use the following after configuring the [wiki deployment](../wiki-ops/README.md). The Docker container name is the production name. Target the relevant app container when rehearsing.
+
+```bash
+run_wiki() {
+  docker exec -u www-data zuluhotelomega-wiki php /var/www/html/maintenance/run.php "$@"
+}
+run_wiki update
+run_wiki /var/www/html/extensions/ZhoPolSync/maintenance/seedTemplates.php
+for table in ZhoNPCs ZhoItems ZhoSpawns ZhoClasses ZhoRecipes ZhoSkills ZhoSpawnMembers ZhoRecipeIngredients; do
+  run_wiki /var/www/html/extensions/Cargo/maintenance/cargoRecreateData.php \
+    --table "$table" --create-missing-tables-only
+  run_wiki protect --user 'Zho catalog installer' --reason 'Protect machine-owned Cargo schema' \
+    "Template:${table}Record"
+done
+```
+
+Create the dedicated account `ZhoPolSync`, assign it to the `zho-pol-sync` group, and issue its BotPassword with app ID `pol-sync` and grants `basic,zhopolsync`. Human edits go to Moderation. The named sync bot can publish directly. The named catalog installer and MediaWiki’s maintenance actor run from CLI.
+
+The protected `POLData:` namespace owns the machine records, Cargo indexes them, and the extension renders a card above the public page body. The body contains human notes. The importer creates public pages only when they are missing and marks removed records retired. `Special:PolCatalog` lists active records and searches by name or entity key from the sidebar. The wiki's full-text search also lists matching active NPCs, including those published only under template IDs. For example, search for `Elder Ratman` or `elderratman1`. NPC cards show applicable gameplay fields, link to local skill articles, and slide between variants without reloading. Each variant keeps its own notes link. Source commits are retained for audit in the catalog records.
+
+| Source | Output |
+|---|---|
+| `config/npcdesc.cfg` and package NPC definitions | `NPC:`, `ZhoNPCs` |
+| `config/itemdesc.cfg` and package item definitions | `Item:`, `ZhoItems` |
+| Spawnpoint, area spawner, champion and decoration definitions | `Spawn:`, `ZhoSpawns`, `ZhoSpawnMembers` |
+| `scripts/include/classes.inc` | `Class:`, `ZhoClasses` |
+| Crafting configs | `Recipe:`, `ZhoRecipes`, `ZhoRecipeIngredients` |
+| `pkg/systems/attributes/config/skillsdef.cfg` | `Skill:`, `ZhoSkills` |
+
+[source-paths](source-paths) lists the exact tracked inputs. [Catalog.php](ZhoPolSync/includes/Catalog.php) defines the table schemas.
+
+Active NPCs whose source family is `Ratkin` are members of [Category:Ratmen](https://wiki.zuluhotelomega.com/index.php/Category:Ratmen). The extension reads the protected record while parsing the public page and registers it as a dependency so later imports refresh category links. To backfill derived category links after deploying the rule on an existing wiki, run `run_wiki refreshLinks --namespace 3200` using the function above. This refreshes links without creating article revisions.
+
+## Verify NPC coverage and navigation
+
+- Compare the selected source's template IDs with the canonical `NPC:` pages and active Cargo records. The 10 December 2026 audit of `Patch-3.1.8` at `3dbc515b72ba` found 1,527 current templates, zero missing pages, and zero stale records.
+- Search the normal wiki search form for **Elder Ratman**. The first three NPC catalog matches should be `elderratman1`, `elderratman2`, and `elderratman3`. Searching for **elderratman1** should return the [exact article](https://wiki.zuluhotelomega.com/index.php/NPC:core/elderratman1).
+- Open [Category:Ratmen](https://wiki.zuluhotelomega.com/index.php/Category:Ratmen) and check all three Elder Ratman entries. Immediately after the backfill, the category contained 50 imported NPC articles and the four existing articles. An active NPC can have a canonical page even if its category links still need refreshing.
+
+## Host operation
+
+Use the systemd units under [systemd/](systemd/) and the Python 3.12 venv. The dedicated service account has no shell or Docker group membership. Put the GitHub read-only deploy key, verified GitHub host keys and bot secret outside the repository. systemd delivers them to the process via `LoadCredential` from root-owned files in `/etc/zho-pol-sync/`.
+
+The [host installer](install-host.sh) expects the contents of this directory under `$stage/code/`, the source repo deploy key at `$stage/github_ed25519`, verified host keys at `$stage/github_known_hosts`, and the bot password at `$stage/production/bot-password`. After the wiki and tables have passed verification and the bot is provisioned, the operator records readiness with `$stage/production/WEB_DEPLOYED`. Then run:
+
+```bash
+sudo bash "$stage/code/install-host.sh" "$stage"
+```
+
+- Check the timer with `systemctl status zho-pol-sync.timer`.
+- Check imports with `journalctl -u zho-pol-sync.service`.
+- Run an immediate refresh with `sudo systemctl start zho-pol-sync.service`.
+- Pause automation with `sudo systemctl disable --now zho-pol-sync.timer`.
+
+The script verifies indexed hashes before updating its checkpoint. On retry it reuses atomically cached parsed files and reconciles partially published batches. For a dry run, pass a previously fetched checkout and a private state directory to `sync.py --preview --local-ref <ref>`. For a repair pass, use `--reconcile` with the normal service credentials.
+
+Source placements that cannot be decoded retain the coordinates and original configuration in the record. Their spawn-member lists remain empty until the source encoding is corrected. The catalog documents tracked configuration. The live world’s runtime-only placements require a separate source export.
+
+The canonical item ID is its hexadecimal entity key. Cargo’s signed `objtype` Integer is populated where representable. Values above its range remain available through the hexadecimal key and protected source record. A repeat import reindexes a protected record if its revision is current and its Cargo row is missing or stale, without creating another wiki revision.

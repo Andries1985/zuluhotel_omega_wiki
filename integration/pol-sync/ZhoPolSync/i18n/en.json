@@ -1,0 +1,11 @@
+{
+  "@metadata": { "authors": [] },
+  "polcatalog": "Shard catalog",
+  "right-pol-sync": "Import shard catalog records",
+  "action-pol-sync": "import shard catalog records",
+  "right-pol-data-write": "Edit machine-owned shard records",
+  "action-pol-data-write": "edit machine-owned shard records",
+  "grant-zhopolsync": "Import shard catalog records",
+  "zhopolsync-invalid": "The catalog request is invalid: $1",
+  "zhopolsync-move": "Catalog titles are stable identifiers and cannot be moved."
+}

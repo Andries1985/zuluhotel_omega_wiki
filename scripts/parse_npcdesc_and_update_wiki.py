@@ -361,11 +361,10 @@ def main():
                 f.write("</tabber>\n")
             f.write('</div>\n')
 
-    # Safe layout output using literal namespace colons valid on Linux filesystems
+    category_dir = os.path.join(output_dir, "categories")
+    os.makedirs(category_dir, exist_ok=True)
     for cat in unique_categories:
-        # FIX: Changed from Category_<Name>.txt to Category:<Name>.txt to stop double prefixing
-        cat_filename = f"Category:{cat}.txt"
-        cat_filepath = os.path.join(output_dir, cat_filename)
+        cat_filepath = os.path.join(category_dir, f"{cat}.txt")
         with open(cat_filepath, 'w', encoding='utf-8') as cf:
             cf.write("[[Category:NPCs]]\n")
 

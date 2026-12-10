@@ -15,7 +15,7 @@ sudo docker exec -i zuluhotelomega-wiki rm -rf /var/www/html/maintenance/wiki_im
 sudo docker exec -i zuluhotelomega-wiki mkdir -p /var/www/html/maintenance/wiki_import
 sudo docker cp ~/wiki_import/. zuluhotelomega-wiki:/var/www/html/maintenance/wiki_import/
 
-echo "🚀 Launching authenticated administrative deployment via Nagash..."
+echo "🚀 Launching authenticated administrative deployment via the Zho catalog installer..."
 sudo docker exec -u www-data -i zuluhotelomega-wiki bash -c '
 for file in /var/www/html/maintenance/wiki_import/*.txt; do
     [ -e "$file" ] || continue
@@ -23,7 +23,7 @@ for file in /var/www/html/maintenance/wiki_import/*.txt; do
     title=$(echo "$filename" | sed "s/ & / and /g")
 
     echo "  -> Deploying page: $title"
-    php /var/www/html/maintenance/run.php edit.php --user "Nagash" --summary "Automated Items and Resources pipeline update" "$title" < "$file"
+    php /var/www/html/maintenance/run.php edit.php --user "Zho catalog installer" --summary "Automated Items and Resources pipeline update" "$title" < "$file"
 done
 '
 

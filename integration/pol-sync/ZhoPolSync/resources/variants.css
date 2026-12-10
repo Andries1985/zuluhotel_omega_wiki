@@ -1,0 +1,9 @@
+.zho-npc-slide-window {
+    position: relative;
+    overflow: clip;
+}
+
+.zho-npc-slide-outgoing {
+    position: absolute;
+    inset: 0 0 auto;
+}

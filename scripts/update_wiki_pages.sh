@@ -61,12 +61,12 @@ for filepath in "$OUTPUT_DIR"/*.txt; do
         continue
     fi
     
-    if [[ "$filename" == Category:* ]]; then
-        clean_cat_name=${filename#Category:}
-        cp "$filepath" "$HOST_STAGE_DIR/categories/$clean_cat_name"
-    else
-        cp "$filepath" "$HOST_STAGE_DIR/articles/"
-    fi
+    cp "$filepath" "$HOST_STAGE_DIR/articles/"
+done
+
+for filepath in "$OUTPUT_DIR/categories"/*.txt; do
+    [ -e "$filepath" ] || continue
+    cp "$filepath" "$HOST_STAGE_DIR/categories/"
 done
 
 sudo docker exec -i "$CONTAINER_NAME" rm -rf "$CONTAINER_TARGET_DIR"

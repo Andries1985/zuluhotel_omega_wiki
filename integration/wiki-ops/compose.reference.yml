@@ -1,0 +1,57 @@
+name: ${WIKI_COMPOSE_PROJECT:-zuluhotelomega-wiki}
+
+services:
+  mediawiki:
+    image: ${WIKI_IMAGE:-mediawiki@sha256:88b61b3a523c170d60fd8770c632da393bf00d959c9fc4fb52ebf53bd8aaa115}
+    restart: unless-stopped
+    depends_on:
+      - database
+    ports:
+      - "${WIKI_LISTEN_ADDRESS:-127.0.0.1}:${WIKI_HTTP_PORT:-8080}:80"
+    environment:
+      WIKI_SERVER: ${WIKI_SERVER:-http://localhost:8080}
+      WIKI_DB_NAME: ${WIKI_DB_NAME:?Set the database name}
+      WIKI_DB_USER: ${WIKI_DB_USER:?Set the database account}
+      WIKI_DB_PASSWORD: ${WIKI_DB_PASSWORD:?Set the database password}
+      WIKI_SECRET_KEY: ${WIKI_SECRET_KEY:?Set the MediaWiki secret key}
+    volumes:
+      - mediawiki_images:/var/www/html/images
+      - type: bind
+        source: ${WIKI_LOCAL_SETTINGS:?Set the absolute path to LocalSettings.php}
+        target: /var/www/html/LocalSettings.php
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./site-settings.php
+        target: /var/www/html/ZhoSiteSettings.php
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${WIKI_EXTENSIONS_DIR:?Set the absolute extensions directory}
+        target: /var/www/html/extensions
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./zz-zho-ops.ini
+        target: /usr/local/etc/php/conf.d/zz-zho-ops.ini
+        read_only: true
+        bind:
+          create_host_path: false
+
+  database:
+    image: ${WIKI_DB_IMAGE:-mariadb@sha256:5a5c675881ef3fd1c1da9b0a3bfd6ee82edbe39cd9e32e06be18034c37235e0e}
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${WIKI_DB_NAME:?Set the database name}
+      MARIADB_USER: ${WIKI_DB_USER:?Set the database account}
+      MARIADB_PASSWORD: ${WIKI_DB_PASSWORD:?Set the database password}
+      MARIADB_ROOT_PASSWORD: ${WIKI_DB_ROOT_PASSWORD:?Set the database root password}
+    volumes:
+      - db_data:/var/lib/mysql
+
+volumes:
+  mediawiki_images:
+  db_data:

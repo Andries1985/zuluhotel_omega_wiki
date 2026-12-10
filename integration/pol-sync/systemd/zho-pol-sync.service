@@ -1,0 +1,21 @@
+[Unit]
+Description=Sync POL source records to the Zuluhotel Omega Wiki
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=zho-pol-sync
+Group=zho-pol-sync
+StateDirectory=zho-pol-sync
+StateDirectoryMode=0700
+LoadCredential=github_key:/etc/zho-pol-sync/github_ed25519
+LoadCredential=github_known_hosts:/etc/zho-pol-sync/github_known_hosts
+LoadCredential=wiki_bot:/etc/zho-pol-sync/bot-password
+ExecStart=/opt/zho-pol-sync/run-sync.sh
+TimeoutStartSec=2h
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

@@ -17,7 +17,6 @@ FILE_PATH=""
 for file in "$OUTPUT_DIR"/*.txt; do
     [ -e "$file" ] || continue
     base_name=$(basename "$file" .txt)
-    if [[ "$base_name" == Category:* ]]; then continue; fi
 
     clean_file=$(echo "$base_name" | tr '[:upper:]' '[:lower:]' | tr -d ' _')
     if [ "$clean_file" = "$CLEAN_ARG" ]; then
@@ -34,11 +33,12 @@ fi
 TARGET_NPC=$(basename "$FILE_PATH" .txt)
 echo "🎯 Target matching template resolved: [$TARGET_NPC]"
 
-CATEGORY_EXTRACTED=$(grep -m 1 -oP '\[\[Category:\K[^\]]+' "$FILE_PATH" | tr ' ' '_')
+CATEGORY_EXTRACTED=$(grep -m 1 -oP '\[\[Category:\K[^\]]+' "$FILE_PATH")
+CATEGORY_PATH="$OUTPUT_DIR/categories/$CATEGORY_EXTRACTED.txt"
 
 echo "🧽 Running targeted main-namespace safety scan..."
 if [ ! -z "$CATEGORY_EXTRACTED" ]; then
-    LEGACY_BAD_TITLE="Category:${CATEGORY_EXTRACTED//_/ }"
+    LEGACY_BAD_TITLE="Category:$CATEGORY_EXTRACTED"
     echo "$LEGACY_BAD_TITLE" > "$OUTPUT_DIR/single_delete.tmp"
     sudo docker cp "$OUTPUT_DIR/single_delete.tmp" "${CONTAINER_NAME}:/tmp/single_delete.tmp"
     
@@ -56,8 +56,8 @@ mkdir -p "$HOST_STAGE_DIR/articles"
 mkdir -p "$HOST_STAGE_DIR/categories"
 
 cp "$FILE_PATH" "$HOST_STAGE_DIR/articles/"
-if [ ! -z "$CATEGORY_EXTRACTED" ] && [ -f "$OUTPUT_DIR/Category:$CATEGORY_EXTRACTED.txt" ]; then
-    cp "$OUTPUT_DIR/Category:$CATEGORY_EXTRACTED.txt" "$HOST_STAGE_DIR/categories/"
+if [ -n "$CATEGORY_EXTRACTED" ] && [ -f "$CATEGORY_PATH" ]; then
+    cp "$CATEGORY_PATH" "$HOST_STAGE_DIR/categories/"
 fi
 
 sudo docker exec -i "$CONTAINER_NAME" rm -rf "$CONTAINER_TARGET_DIR"
@@ -70,13 +70,13 @@ sudo docker exec -u www-data -i "$CONTAINER_NAME" \
     --overwrite \
     "$CONTAINER_TARGET_DIR/articles/$TARGET_NPC.txt" > /dev/null
 
-if [ ! -z "$CATEGORY_EXTRACTED" ] && [ -f "$OUTPUT_DIR/Category:$CATEGORY_EXTRACTED.txt" ]; then
+if [ -n "$CATEGORY_EXTRACTED" ] && [ -f "$CATEGORY_PATH" ]; then
     echo "📥 Injecting companion index to MediaWiki Category Space..."
     sudo docker exec -u www-data -i "$CONTAINER_NAME" \
         php /var/www/html/maintenance/run.php importTextFiles \
-        --prefix "" \
+        --prefix "Category:" \
         --overwrite \
-        "$CONTAINER_TARGET_DIR/categories/Category:$CATEGORY_EXTRACTED.txt" > /dev/null
+        "$CONTAINER_TARGET_DIR/categories/$CATEGORY_EXTRACTED.txt" > /dev/null
 fi
 
 echo "🔄 Purging structural cache layouts..."
@@ -84,7 +84,7 @@ sudo docker exec -u www-data -i "$CONTAINER_NAME" php /var/www/html/maintenance/
 echo "$TARGET_NPC" | sudo docker exec -u www-data -i "$CONTAINER_NAME" php /var/www/html/maintenance/run.php purgePage > /dev/null
 
 if [ ! -z "$CATEGORY_EXTRACTED" ]; then
-    CLEAN_CAT_NAME="Category:${CATEGORY_EXTRACTED//_/ }"
+    CLEAN_CAT_NAME="Category:$CATEGORY_EXTRACTED"
     echo "$CLEAN_CAT_NAME" | sudo docker exec -u www-data -i "$CONTAINER_NAME" php /var/www/html/maintenance/run.php purgePage > /dev/null
 fi
 
