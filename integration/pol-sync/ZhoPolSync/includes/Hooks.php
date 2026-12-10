@@ -101,6 +101,9 @@ final class Hooks {
                 }
                 uksort( $variants, 'strnatcasecmp' );
             }
+            if ( count( $variants ) > 1 ) {
+                $output->addModules( 'ext.zhopolsync.variants' );
+            }
             $output->addHTML( self::npcCard( $row, $variants ) .
                 Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
             return;
@@ -145,40 +148,50 @@ final class Hooks {
             $html .= Html::rawElement( 'details', [],
                 Html::element( 'summary', [], 'POL properties' ) . Html::rawElement( 'dl', [], $properties ) );
         }
-        $html .= self::sourceLink( $row );
         $output->addHTML( Html::rawElement( 'section', [ 'class' => 'zho-pol-record' ], $html ) .
             Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
     }
 
     private static function npcCard( object $row, array $variants, ?Title $legacyTitle = null ): string {
-        $variantNav = '';
-        if ( count( $variants ) > 1 ) {
-            $keys = array_keys( $variants );
-            $selected = array_search( $row->entity_key, $keys, true );
-            $total = count( $keys );
-            $links = [];
-            foreach ( $keys as $index => $key ) {
-                $url = $legacyTitle ? $legacyTitle->getLocalURL( [ 'npcvariant' => $key ] ) :
-                    Catalog::publicTitle( 'npc', $key )->getLocalURL();
-                $links[$index] = $url . '#zho-npc-card';
-            }
-            $variantNav = Html::rawElement( 'nav', [
+        $keys = array_keys( $variants );
+        $selected = array_search( $row->entity_key, $keys, true );
+        $total = count( $keys );
+        $links = [];
+        $slides = [];
+        foreach ( array_values( $variants ) as $index => $variant ) {
+            $key = $variant->entity_key;
+            $publicUrl = Catalog::publicTitle( 'npc', $key )->getLocalURL();
+            $url = $legacyTitle ? $legacyTitle->getLocalURL( [ 'npcvariant' => $key ] ) : $publicUrl;
+            $links[$index] = $url . '#zho-npc-card';
+            $notes = $legacyTitle || $total > 1 ? Html::element( 'a', [
+                'class' => 'zho-pol-legacy-links',
+                'href' => ( $legacyTitle || $index !== $selected ? $publicUrl : '' ) . '#zho-pol-notes'
+            ], 'Notes for this variant' ) : '';
+            $slides[$index] = Html::rawElement( 'div', [ 'class' => 'zho-npc-slide' ],
+                NpcCard::render( $variant ) . $notes );
+        }
+        $html = '';
+        if ( $total > 1 ) {
+            $html = Html::rawElement( 'nav', [
                 'class' => 'zho-npc-variants', 'aria-label' => 'NPC variants'
             ], Html::element( 'a', [
-                'href' => $links[( $selected + $total - 1 ) % $total], 'aria-label' => 'Previous variant'
-            ], '‹ Previous' ) . Html::element( 'span', [], 'Variant ' . ( $selected + 1 ) . ' of ' . $total ) .
+                'href' => $links[( $selected + $total - 1 ) % $total],
+                'aria-label' => 'Previous variant', 'data-step' => '-1'
+            ], '‹ Previous' ) . Html::element( 'span', [ 'class' => 'zho-npc-variant-count', 'aria-live' => 'polite' ],
+                'Variant ' . ( $selected + 1 ) . ' of ' . $total ) .
                 Html::element( 'a', [
-                    'href' => $links[( $selected + 1 ) % $total], 'aria-label' => 'Next variant'
+                    'href' => $links[( $selected + 1 ) % $total],
+                    'aria-label' => 'Next variant', 'data-step' => '1'
                 ], 'Next ›' ) );
+            foreach ( $slides as $index => $slide ) {
+                $html .= Html::rawElement( 'template', [
+                    'class' => 'zho-npc-variant-template', 'data-href' => $links[$index]
+                ], $slide );
+            }
         }
-        return Html::rawElement( 'section', [ 'class' => 'zho-pol-record zho-pol-npc', 'id' => 'zho-npc-card' ],
-            NpcCard::render( $row, $variantNav ) . self::sourceLink( $row ) );
-    }
-
-    private static function sourceLink( object $row ): string {
-        $url = 'https://github.com/Andries1985/zuluhotel_omega_3/blob/' . rawurlencode( $row->source_commit ) .
-            '/' . implode( '/', array_map( 'rawurlencode', explode( '/', $row->source_path ) ) );
-        return Html::element( 'a', [ 'href' => $url ], 'Source at ' . substr( $row->source_commit, 0, 8 ) );
+        return Html::rawElement( 'section', [
+            'class' => 'zho-pol-record zho-pol-npc', 'id' => 'zho-npc-card', 'data-selected' => $selected
+        ], $html . Html::rawElement( 'div', [ 'class' => 'zho-npc-slide-window' ], $slides[$selected] ) );
     }
 
     private static function legacyNpc( $article ): void {
@@ -202,12 +215,13 @@ final class Hooks {
             return;
         }
         $output->enableClientCache( false );
+        if ( count( $rows ) > 1 ) {
+            $output->addModules( 'ext.zhopolsync.variants' );
+        }
         $requested = $article->getContext()->getRequest()->getVal( 'npcvariant', '' );
         $lead = $rows[$requested] ?? reset( $rows );
-        $link = Catalog::publicTitle( 'npc', $lead->entity_key )->getLocalURL();
-        $output->addHTML( self::npcCard( $lead, $rows, $article->getTitle() ) . Html::element( 'a', [
-            'class' => 'zho-pol-legacy-links', 'href' => $link
-        ], 'NPC data and notes' ) . Html::rawElement( 'label', [ 'class' => 'zho-pol-legacy-toggle' ],
+        $output->addHTML( self::npcCard( $lead, $rows, $article->getTitle() ) .
+            Html::rawElement( 'label', [ 'class' => 'zho-pol-legacy-toggle' ],
             Html::element( 'input', [ 'type' => 'checkbox', 'id' => 'zho-pol-show-previous' ] ) .
             Html::element( 'span', [], 'Show previous NPC profile' ) ) );
     }

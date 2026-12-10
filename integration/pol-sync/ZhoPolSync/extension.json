@@ -46,7 +46,11 @@
   "ResourceFileModulePaths": { "localBasePath": "", "remoteExtPath": "ZhoPolSync" },
   "ResourceModules": {
     "ext.zhopolsync.styles": { "styles": ["resources/catalog.css"] },
-    "ext.zhopolsync.cargo": { "scripts": ["resources/cargo.js"] }
+    "ext.zhopolsync.cargo": { "scripts": ["resources/cargo.js"] },
+    "ext.zhopolsync.variants": {
+      "scripts": ["resources/variants.js"],
+      "styles": ["resources/variants.css"]
+    }
   },
   "manifest_version": 2
 }

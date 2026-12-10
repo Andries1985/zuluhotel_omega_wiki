@@ -24,6 +24,14 @@ final class NpcCard {
         'PhysicalProtection' => 'Physical protection', 'PermMagicImmunity' => 'Magic immunity',
         'PermPoisonImmunity' => 'Poison immunity', 'Permmr' => 'Magic reflect'
     ];
+    private const SKILL_PAGES = [
+        'Animal Taming required' => 'Animal Taming',
+        'Blacksmithing' => 'Blacksmithy',
+        'Bowcraft' => 'Bowcraft and Fletching',
+        'Provocation required' => 'Provocation',
+        'Peacemaking required' => 'Peacemaking',
+        'Enticement required' => 'Enticement'
+    ];
 
     private static function values( array $detail, string $key ): array {
         $values = [];
@@ -47,21 +55,25 @@ final class NpcCard {
         return $rows;
     }
 
-    private static function section( string $name, array $rows ): string {
+    private static function section( string $name, array $rows, bool $linkSkills = false ): string {
         if ( !$rows ) {
             return '';
         }
         $list = '';
         foreach ( $rows as $label => $value ) {
             if ( $value !== null && $value !== '' ) {
-                $list .= Html::element( 'dt', [], $label ) . Html::element( 'dd', [], (string)$value );
+                $skill = self::SKILL_PAGES[$label] ?? ( $linkSkills ? $label : null );
+                $term = $skill ? Html::element( 'a', [
+                    'href' => Title::makeTitle( NS_MAIN, $skill )->getLocalURL()
+                ], $label ) : htmlspecialchars( $label );
+                $list .= Html::rawElement( 'dt', [], $term ) . Html::element( 'dd', [], (string)$value );
             }
         }
         return $list === '' ? '' : Html::rawElement( 'section', [ 'class' => 'zho-npc-section' ],
             Html::element( 'h3', [], $name ) . Html::rawElement( 'dl', [], $list ) );
     }
 
-    public static function render( object $row, string $variantNav ): string {
+    public static function render( object $row ): string {
         $detail = json_decode( $row->detail ?? '', true ) ?: [];
         $properties = self::values( $detail, 'properties' );
         $cprops = self::values( $detail, 'cprops' );
@@ -90,7 +102,7 @@ final class NpcCard {
         if ( ( $cprops['untamable'] ?? '' ) === 'i1' ) {
             $taming['Taming'] = 'Untameable';
         } elseif ( self::select( $properties, [ 'tameskill' => 'Animal Taming' ] ) ) {
-            $taming = self::select( $properties, [ 'tameskill' => 'Animal Taming', 'food' => 'Food' ] );
+            $taming = self::select( $properties, [ 'tameskill' => 'Animal Taming required', 'food' => 'Food' ] );
         }
         $loot = self::select( $properties, [
             'lootgroup' => 'Loot group', 'MagicItemChance' => 'Magic item chance', 'MagicItemLevel' => 'Magic item level'
@@ -120,13 +132,13 @@ final class NpcCard {
                 $extra[$label] = implode( ', ', array_unique( $values ) );
             }
         }
-        $html = Html::element( 'h2', [], $row->label ) . $variantNav . self::image( $row->entity_key );
+        $html = Html::element( 'h2', [], $row->label ) . self::image( $row->entity_key );
         if ( !(int)$row->is_active ) {
             $html .= Html::element( 'p', [ 'class' => 'zho-pol-retired' ], 'Retired from the current source.' );
         }
         $primary = self::section( 'Summary', $summary ) . self::section( 'Attributes', $attributes ) .
             self::section( 'Taming', $taming );
-        $secondary = self::section( 'Loot', $loot ) . self::section( 'Skills', $skills ) .
+        $secondary = self::section( 'Loot', $loot ) . self::section( 'Skills', $skills, true ) .
             self::section( 'Resistances', $resistances );
         $html .= Html::rawElement( 'div', [ 'class' => 'zho-npc-sections' ],
             Html::rawElement( 'div', [ 'class' => 'zho-npc-column' ], $primary ) .
