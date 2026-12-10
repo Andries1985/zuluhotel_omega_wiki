@@ -44,8 +44,8 @@ final class NpcCard {
         $rows = [];
         foreach ( $labels as $key => $label ) {
             $value = $values[$key] ?? '';
-            if ( $isCprop && preg_match( '/^i(-?\d+)$/D', $value, $match ) ) {
-                $value = $match[1];
+            if ( $isCprop && preg_match( '/^(?:i(?=-?\d+$)|s)(.+)$/D', $value, $match ) ) {
+                $value = trim( $match[1] );
             }
             if ( $value !== '' && !( is_numeric( $value ) && (float)$value === 0.0 ) ) {
                 $rows[$label] = $value;
@@ -170,11 +170,28 @@ final class NpcCard {
     private static function image( ?array $portrait, string $label ): string {
         if ( $portrait ) {
             [ $file, $reference ] = $portrait;
-            $image = $file->transform( [ 'width' => 180 ] );
-            if ( $image && !$image->isError() ) {
+            $width = (int)$file->getWidth();
+            $height = (int)$file->getHeight();
+            $imageHtml = '';
+            if ( $width > 0 && $height > 0 ) {
+                $scale = min( 1, 180 / $width, 150 / $height );
+                $displayWidth = max( 1, (int)floor( $width * $scale ) );
+                if ( $scale === 1 || NpcPortrait::isAnimated( $file ) ) {
+                    // Serve the original animation and size it in the browser so all frames survive.
+                    $imageHtml = Html::element( 'img', [
+                        'src' => $file->getUrl(), 'alt' => $label, 'width' => $displayWidth,
+                        'height' => max( 1, (int)round( $height * $displayWidth / $width ) )
+                    ] );
+                } else {
+                    $image = $file->transform( [ 'width' => $displayWidth ] );
+                    if ( $image && !$image->isError() ) {
+                        $imageHtml = $image->toHtml( [ 'alt' => $label ] );
+                    }
+                }
+            }
+            if ( $imageHtml !== '' ) {
                 $caption = $reference ? Html::element( 'figcaption', [], 'Representative creature image' ) : '';
-                return Html::rawElement( 'figure', [ 'class' => 'zho-npc-image' ],
-                    $image->toHtml( [ 'alt' => $label ] ) . $caption );
+                return Html::rawElement( 'figure', [ 'class' => 'zho-npc-image' ], $imageHtml . $caption );
             }
         }
         return Html::element( 'p', [

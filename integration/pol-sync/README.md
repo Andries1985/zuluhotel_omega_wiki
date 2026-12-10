@@ -45,9 +45,9 @@ Active NPCs whose source family is `Ratkin` are members of [Category:Ratmen](htt
 
 ## Portraits and dice ranges
 
-Upload an exact portrait to MediaWiki with the NPC template ID as its filename, capitalizing the first letter. For example, use `Airelemental.png` for `core/airelemental`. The catalog supports PNG, WebP, GIF, JPG and JPEG. When no exact portrait exists, it can also use an uploaded body image such as `Npc-body-13.png` or an image that matches the creature name, with a representative-image label. Cards without a matching file show a placeholder.
+Upload an exact portrait to MediaWiki with the NPC template ID as its filename, capitalizing the first letter. For example, use `Airelemental.gif` for `core/airelemental`. The catalog supports PNG, WebP, GIF, JPG and JPEG. An animated file takes priority over a still of the same kind of match. Animation uses the original file, and small sprites stay at their native size. When no exact portrait exists, the card can also use an uploaded body image such as `Npc-body-13.png` or an image that matches the creature name, with a representative-image label. Cards without a matching file show a placeholder.
 
-Dice-based values show the minimum and maximum decimal result. For Air Elemental, `1d7+26` displays as **27–33** Strength and `1d39+170` displays as **171–209** Hit points. The source formula is retained in the record and shown on hover. The current card is the player view on migrated NPC pages.
+Dice-based values show the minimum and maximum decimal result. For Air Elemental, `1d7+26` displays as **27–33** Strength, `1d39+170` displays as **171–209** Hit points, and the typed resistance `s1d21+29` displays as **30–50** Air protection. The unprefixed formula is shown on hover. The original source value is retained in the record.
 
 ## Host operation
 

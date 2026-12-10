@@ -2,11 +2,17 @@
 
 namespace MediaWiki\Extension\ZhoPolSync;
 
+use MediaWiki\FileRepo\File\File;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
 
 final class NpcPortrait {
     private const EXTENSIONS = [ 'png', 'webp', 'gif', 'jpg', 'jpeg' ];
+
+    public static function isAnimated( File $file ): bool {
+        $handler = $file->getHandler();
+        return $handler && $handler->isAnimatedImage( $file );
+    }
 
     /**
      * Resolve all variants in a single repository lookup. Each result contains a file and
@@ -40,11 +46,23 @@ final class NpcPortrait {
         $files = MediaWikiServices::getInstance()->getRepoGroup()->findFiles( $titles );
         $matches = [];
         foreach ( $candidates as $entityKey => $options ) {
+            $best = null;
             foreach ( $options as $fileName => $reference ) {
-                if ( isset( $files[$fileName] ) ) {
-                    $matches[$entityKey] = [ $files[$fileName], $reference ];
+                $file = $files[$fileName] ?? null;
+                if ( !$file ) {
+                    continue;
+                }
+                if ( $best && !$best[1] && $reference ) {
                     break;
                 }
+                $best ??= [ $file, $reference ];
+                if ( self::isAnimated( $file ) ) {
+                    $best = [ $file, $reference ];
+                    break;
+                }
+            }
+            if ( $best ) {
+                $matches[$entityKey] = $best;
             }
         }
         return $matches;
