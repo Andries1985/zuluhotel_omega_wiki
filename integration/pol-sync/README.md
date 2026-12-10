@@ -1,6 +1,6 @@
 # Zuluhotel Omega POL catalog
 
-The hourly importer reads Git objects from `Andries1985/zuluhotel_omega_3`. It fetches over SSH and selects the remote branch tip with the newest committer timestamp. It records that commit as provenance and parses the source as data.
+The hourly Omega 3 importer fetches `Andries1985/zuluhotel_omega_3` over SSH and selects the remote branch tip with the newest committer timestamp. The separate Omega 2.5 importer uses `Andries1985/zuluhotel_omega_2.5` and always fetches `Live-Shard`. Each importer records its commit as provenance and parses the source as data.
 
 ## MediaWiki
 
@@ -64,11 +64,15 @@ Dice-based values show the minimum and maximum decimal result. For Air Elemental
 
 ## Host operation
 
-### Omega 2.5 pilot
+### Omega 2.5 source and schedule
 
 The Shard Catalog accepts `shard=omega3`, `shard=omega25`, and `shard=all`. Omega 3 keeps its existing URLs. Omega 2.5 stores new records under an `omega25/` key prefix inside the same namespaces and tables. Native category names, search results, and variant lists stay within their shard. Explicit counterpart links cover the two Dragon templates and Empty bottle.
 
-`pilot_omega25.py <source-directory>` previews the exact three records from the reviewed `Live-Shard` commit `ee51441a7d39a496ab7cd86e8f81420a1848bd48`. It checks the hashes of `npcdesc.cfg` and `itemdesc.cfg` before using them. The scoped wiki bot can publish these records with `--publish --password-file <path>`. The pilot is a manual batch using a pinned snapshot. Review the deployed source commit and run a preview before enabling a separate scheduled 2.5 importer.
+The [Omega 2.5 service](systemd/zho-pol-sync-omega25.service) fetches only `refs/heads/Live-Shard` from the public Omega 2.5 repository over HTTPS. Every publishing run reads the exact commit returned by that fetch. A missing branch or failed fetch stops the run. The separate checkout, lock and publish checkpoint live under `/var/lib/zho-pol-sync-omega25`.
+
+The 2.5 parser reads core and package NPC and item definitions, numeric spawn definitions, spawn groups, champion spawns, classes, Shilhook skill definitions and supported crafting tables. The importer logs malformed hexadecimal item IDs and omits those entries. `pilot_omega25.py <source-directory>` remains a read-only check for the original three-record snapshot.
+
+The [Omega 2.5 timer](systemd/zho-pol-sync-omega25.timer) runs hourly at 30 minutes past the hour. Check its state with `systemctl status zho-pol-sync-omega25.timer` and its source commit and import counts with `journalctl -u zho-pol-sync-omega25.service -n 40`. Run an immediate refresh with `sudo systemctl start zho-pol-sync-omega25.service`.
 
 Use the systemd units under [systemd/](systemd/) and the Python 3.12 venv. The dedicated service account has no shell or Docker group membership. Put the GitHub read-only deploy key, verified GitHub host keys and bot secret outside the repository. systemd delivers them to the process via `LoadCredential` from root-owned files in `/etc/zho-pol-sync/`.
 

@@ -1,0 +1,19 @@
+[Unit]
+Description=Sync the Omega 2.5 Live-Shard branch to the Zuluhotel Omega Wiki
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=zho-pol-sync
+Group=zho-pol-sync
+StateDirectory=zho-pol-sync-omega25
+StateDirectoryMode=0700
+LoadCredential=wiki_bot:/etc/zho-pol-sync/bot-password
+ExecStart=/opt/zho-pol-sync/run-sync.sh omega25
+TimeoutStartSec=2h
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

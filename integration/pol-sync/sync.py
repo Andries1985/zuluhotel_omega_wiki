@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh the wiki's protected POL records from an SSH Git checkout."""
+"""Refresh the wiki's protected POL records from each shard's Git source."""
 
 import argparse
 import fcntl
@@ -177,6 +177,12 @@ def newest_tip(repo):
     return branch, git(repo, "rev-parse", "HEAD")
 
 
+def live_shard_tip(repo):
+    branch = "Live-Shard"
+    git(repo, "fetch", "--no-tags", "origin", f"refs/heads/{branch}")
+    return branch, git(repo, "rev-parse", "FETCH_HEAD^{commit}")
+
+
 def plan_records(catalog, previous, commit, reconcile):
     planned, pending = dict(previous), {}
     for key, row in catalog.items():
@@ -223,6 +229,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, required=True)
     parser.add_argument("--state-dir", type=Path, required=True)
+    parser.add_argument("--shard", choices=("omega3", "omega25"), default="omega3")
     parser.add_argument("--api")
     parser.add_argument("--bot-user")
     parser.add_argument("--password-file", type=Path)
@@ -231,6 +238,8 @@ def main():
     parser.add_argument("--local-ref", help="Use an already fetched ref, for testing and preview")
     parser.add_argument("--allow-http", action="store_true", help="Allow HTTP in the isolated lab")
     args = parser.parse_args()
+    if args.shard == "omega25" and args.local_ref and not args.preview:
+        parser.error("Omega 2.5 publishing requires a fresh fetch of Live-Shard")
     if not args.preview and not all((args.api, args.bot_user, args.password_file)):
         parser.error("--api, --bot-user and --password-file are required when publishing")
     os.umask(0o077)
@@ -238,9 +247,16 @@ def main():
     with (args.state_dir / "sync.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         checkpoint = args.state_dir / "published.json"
-        previous = json.loads(checkpoint.read_bytes())["records"] if checkpoint.exists() else {}
-        branch, commit = (args.local_ref, git(args.repo, "rev-parse", args.local_ref)) if args.local_ref else newest_tip(args.repo)
-        rows = make_catalog(input_blocks(args.repo, commit, args.state_dir / "parsed"))
+        state = json.loads(checkpoint.read_bytes()) if checkpoint.exists() else {}
+        if state and state.get("shard", "omega3") != args.shard:
+            raise RuntimeError("The checkpoint belongs to a different shard")
+        previous = state.get("records", {})
+        if args.local_ref:
+            branch, commit = args.local_ref, git(args.repo, "rev-parse", args.local_ref)
+        else:
+            get_tip = live_shard_tip if args.shard == "omega25" else newest_tip
+            branch, commit = get_tip(args.repo)
+        rows = make_catalog(input_blocks(args.repo, commit, args.state_dir / "parsed", args.shard), args.shard)
         planned, pending = plan_records(rows, previous, commit, args.reconcile)
         LOG.info("Source %s %s: %s", branch, commit, dict(Counter(row["kind"] for row in rows.values())))
         LOG.info("%d pending records; %d explicitly retired", len(pending),
@@ -256,7 +272,7 @@ def main():
                 records, stubs = wiki.import_batch(group)
                 done += len(group)
                 LOG.info("Indexed %d/%d: records=%s stubs=%s", done, len(pending), dict(records), dict(stubs))
-        atomic_json(checkpoint, {"branch": branch, "commit": commit, "records": planned})
+        atomic_json(checkpoint, {"shard": args.shard, "branch": branch, "commit": commit, "records": planned})
 
 
 if __name__ == "__main__":

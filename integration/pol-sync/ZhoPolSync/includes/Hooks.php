@@ -63,7 +63,7 @@ final class Hooks {
             'id' => 'n-zho-pol-catalog', 'active' => false
         ];
         $sidebar[$section][] = [
-            'text' => 'Omega 2.5 pilot', 'href' => CatalogShard::catalogUrl( CatalogShard::PILOT ),
+            'text' => 'Omega 2.5 catalog', 'href' => CatalogShard::catalogUrl( CatalogShard::OMEGA25 ),
             'id' => 'n-zho-pol-omega25', 'active' => false
         ];
     }

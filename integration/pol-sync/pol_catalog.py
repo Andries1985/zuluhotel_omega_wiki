@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import logging
 import re
 import subprocess
 from pathlib import Path, PurePosixPath
@@ -23,8 +24,18 @@ SPAWN_FILES = {
     "pkg/opt/areaspawner/config/areagroups.cfg": "area-group",
     "pkg/opt/champspawns/config/spawns.cfg": "champion",
 }
+OMEGA25_RECIPE_FILES = {
+    **RECIPE_FILES,
+    "config/bowcraft.cfg": "bowcraft",
+}
+OMEGA25_SPAWN_FILES = {
+    "config/spawndef.cfg": "npc-template",
+    "pkg/opt/spawnpoint/config/groups.cfg": "npc-group",
+    "pkg/opt/champspawns/config/spawns.cfg": "champion",
+}
 CLASSES = "scripts/include/classes.inc"
 SKILLS = "pkg/systems/attributes/config/skillsdef.cfg"
+OMEGA25_SKILLS = "pkg/opt/shilhook/skillsdef.cfg"
 NPC_INPUT = "config/npcdesc.cfg"
 ITEM_INPUT = "config/itemdesc.cfg"
 ITEM_TYPES = {"item", "container", "spellbook", "door", "house", "boat", "map", "weapon", "armor"}
@@ -176,31 +187,34 @@ def unpack_point(text):
     return result
 
 
-def selected_path(path):
+def selected_path(path, shard="omega3"):
     lower = path.lower()
-    return path in SPAWN_FILES or path in RECIPE_FILES or path in {CLASSES, SKILLS} or (
+    spawn_files = OMEGA25_SPAWN_FILES if shard == "omega25" else SPAWN_FILES
+    recipes = OMEGA25_RECIPE_FILES if shard == "omega25" else RECIPE_FILES
+    skills = OMEGA25_SKILLS if shard == "omega25" else SKILLS
+    return path in spawn_files or path in recipes or path in {CLASSES, skills} or (
         lower in {NPC_INPUT, ITEM_INPUT}
         or lower.startswith("pkg/") and lower.endswith(("/npcdesc.cfg", "/itemdesc.cfg"))
         or lower.startswith("pkg/opt/decoratefacets/decorations/") and lower.endswith("/spawnpoints.cfg")
     )
 
 
-def tracked_inputs(repo, commit):
+def tracked_inputs(repo, commit, shard):
     listing = subprocess.check_output(["git", "-C", str(repo), "ls-tree", "-r", "-z", commit])
     for entry in listing.split(b"\0"):
         if entry:
             meta, name = entry.split(b"\t", 1)
             path = name.decode("utf-8", errors="surrogateescape")
-            if selected_path(path):
+            if selected_path(path, shard):
                 mode, kind, oid = meta.decode().split()
                 if kind != "blob" or mode == "120000":
                     raise ValueError(f"Unexpected source mode in {path}")
                 yield path, oid
 
 
-def input_blocks(repo, commit, cache):
+def input_blocks(repo, commit, cache, shard="omega3"):
     cache.mkdir(parents=True, exist_ok=True)
-    for path, oid in tracked_inputs(repo, commit):
+    for path, oid in tracked_inputs(repo, commit, shard):
         key = cache / f"{INDEX_VERSION}-{oid}-{int(path == CLASSES)}.json"
         if key.exists():
             blocks = json.loads(key.read_bytes())
@@ -227,15 +241,24 @@ def input_blocks(repo, commit, cache):
         yield path, blocks
 
 
-def make_catalog(inputs):
+def make_catalog(inputs, shard="omega3"):
     rows = {}
     items = {}
     source_paths = set()
+    omega25 = shard == "omega25"
+    prefix = "omega25/" if omega25 else ""
+    spawn_files = OMEGA25_SPAWN_FILES if omega25 else SPAWN_FILES
+    recipes = OMEGA25_RECIPE_FILES if omega25 else RECIPE_FILES
+    skills = OMEGA25_SKILLS if omega25 else SKILLS
 
     def add(kind, key, label, source, data, **extra):
+        key = prefix + key
+        if "parent_key" in extra:
+            extra["parent_key"] = prefix + extra["parent_key"]
         row = dict(kind=kind, key=key, label=label, source=source, data=data, active=True, **extra)
         uid = kind + "/" + key
-        if uid in rows:
+        # POL loads each NPC template in file order and overwrites duplicate names.
+        if uid in rows and not (omega25 and kind == "npc" and rows[uid]["source"] == source):
             raise ValueError(f"Duplicate record {uid} in {source}")
         rows[uid] = row
 
@@ -258,41 +281,56 @@ def make_catalog(inputs):
             elif basename == "itemdesc.cfg" and kind in ITEM_TYPES:
                 objtype = number(raw_key)
                 if objtype is None or objtype < 0:
+                    if omega25:
+                        logging.warning("Ignoring item with invalid object type %s in %s", raw_key, path)
+                        continue
                     raise ValueError(f"Invalid item objtype {raw_key} in {path}")
                 items.setdefault(objtype, []).append((path, fields, data, kind, label))
-            elif path == SKILLS and kind == "skill":
+            elif path == skills and kind == "skill":
                 add("skill", component(raw_key), label, path, data, skill_id=number(raw_key))
             elif path == CLASSES:
                 name = raw_key.removeprefix("Is")
                 add("class", component(name), name, path, {**data, "identifier": raw_key})
-            elif path in RECIPE_FILES and number(raw_key) is not None and ("skill" in fields or "material" in fields):
-                profession = RECIPE_FILES[path]
-                item_id = number(fields.get("makedeed")) or number(raw_key)
+            elif path in recipes and number(raw_key) is not None and (
+                "skill" in fields or "material" in fields or omega25 and "scroll" in fields
+            ):
+                profession = recipes[path]
+                item_id = number(fields.get("makedeed") or (
+                    (fields.get("scroll") or fields.get("product_objtype")) if omega25 else None
+                )) or number(raw_key)
                 key = f"{profession}/{object_key(number(raw_key))}"
-                add("recipe", key, label, path, data, profession=profession, item_id=item_id,
+                recipe_label = (fields.get("menu_name") or label) if omega25 else label
+                add("recipe", key, recipe_label, path, data, profession=profession, item_id=item_id,
                     skill_min=number(fields.get("skill")))
                 for position, (material_key, amount_key) in enumerate(
                     (("materialtype", "material"), ("comaterialtype", "comaterial")), 1
                 ):
                     if amount_key in fields:
                         material = fields.get(material_key, "as defined by the crafting script")
-                        ingredient = {"recipe_key": key, "material": material, "quantity_raw": fields[amount_key]}
+                        ingredient = {"recipe_key": prefix + key, "material": material, "quantity_raw": fields[amount_key]}
                         add("ingredient", f"{key}/{position}", material, path, ingredient,
                             parent_key=key, amount=number(fields[amount_key]), ordinal=position)
-            elif path in SPAWN_FILES and kind in {"spawn", "group"} or (
+            elif path in spawn_files and kind in {"spawn", "group", "spawndef"} or (
                 path.endswith("/spawnpoints.cfg") and kind == "decor"
             ):
-                source_kind = SPAWN_FILES.get(path, "placement")
+                source_kind = spawn_files.get(path, "placement")
+                if source_kind == "npc-template":
+                    label = fields.get("templatename") or label
+                elif omega25:
+                    label = fields.get("description") or label
                 realm = fields.get("realm")
                 source_id = f"{source_kind}/{component(realm)}" if realm and source_kind == "placement" else source_kind
                 key = f"{source_id}/{component(raw_key)}"
+                # POL's config lookup keeps the first entry for a duplicate spawn definition ID.
+                if source_kind == "npc-template" and f"spawn/{prefix}{key}" in rows:
+                    continue
                 add("spawn", key, label, path, data, spawn_type=source_kind, realm=realm,
                     x=number(fields.get("x")), y=number(fields.get("y")), z=number(fields.get("z")),
                     concurrency=number(fields.get("concurrency")), credits=number(fields.get("credits")))
                 members = []
                 for name, value in entries:
                     prop = name.lower()
-                    if prop in {"spawn", "champion"} or re.fullmatch(r"level\d+", prop):
+                    if prop in {"spawn", "champion", "templatename"} or re.fullmatch(r"level\d+", prop):
                         members.append(("item" if source_kind == "item-group" else "npc", value, prop))
                 if "pointdata" in fields:
                     try:
@@ -303,6 +341,8 @@ def make_catalog(inputs):
                     except ValueError as exc:
                         data["point_data_error"] = str(exc)
                 for position, (target_kind, name, wave) in enumerate(members, 1):
+                    if not name:
+                        continue
                     target_id = object_key(number(name)) if target_kind == "item" and number(name) is not None else name
                     add("member", f"{key}/{position}", name, path,
                         {"source_reference": name}, parent_key=key,
@@ -316,10 +356,12 @@ def make_catalog(inputs):
                 {"source": other, "class": type_name, "fields": definition}
                 for other, _, definition, type_name, _ in variants[1:]
             ]
+        if omega25:
+            label = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", label)
         add("item", object_key(objtype), fields.get("desc") or label, path, data,
             objtype=objtype, graphic=number(fields.get("graphic")), item_class=kind,
             weight=fields.get("weight"), armor=number(fields.get("ar")))
-    missing = {NPC_INPUT, ITEM_INPUT, *SPAWN_FILES} - source_paths
+    missing = {NPC_INPUT, ITEM_INPUT, *spawn_files} - source_paths
     if missing:
         raise ValueError(f"Required source files missing: {', '.join(sorted(missing))}")
     for required in ("npc/", "item/", "spawn/"):

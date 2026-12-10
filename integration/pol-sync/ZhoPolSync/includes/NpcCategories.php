@@ -55,8 +55,8 @@ final class NpcCategories {
             }
         }
         $names = array_unique( $names );
-        return CatalogShard::forKey( $record['key'] ) === CatalogShard::PILOT ?
-            array_map( static fn ( string $name ) => 'Omega 2.5 ' . $name, $names ) : $names;
+        return CatalogShard::forKey( $record['key'] ) === CatalogShard::OMEGA25 ?
+            array_map( static fn ( string $name ) => 'Omega 2.5 ' . $name, [ 'NPCs', ...$names ] ) : $names;
     }
 
     public static function categorize( $parser, &$text, $stripState ): void {
@@ -66,8 +66,8 @@ final class NpcCategories {
             return;
         }
         [ $kind, $key ] = $identity;
-        $pilot = CatalogShard::forKey( $key ) === CatalogShard::PILOT;
-        if ( $kind !== 'npc' && !( $pilot && $kind === 'item' ) ) {
+        $omega25 = CatalogShard::forKey( $key ) === CatalogShard::OMEGA25;
+        if ( $kind !== 'npc' && !( $omega25 && $kind === 'item' ) ) {
             return;
         }
         $title = Catalog::recordTitle( $kind, $key );
@@ -96,7 +96,7 @@ final class NpcCategories {
         }
         $siblings = NpcVariants::members( $record['key'], $record['label'], $record['source'], $record['slayer'] ?? null );
         $keys = array_keys( $siblings + [ $record['key'] => true ] );
-        if ( !$pilot ) {
+        if ( !$omega25 ) {
             $categories = array_diff( $categories, self::legacyMemberships( $output, $record['label'], $keys ) );
         }
         foreach ( $siblings as $key => $sibling ) {

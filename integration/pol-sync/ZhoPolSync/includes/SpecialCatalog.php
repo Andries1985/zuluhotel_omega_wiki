@@ -19,16 +19,14 @@ final class SpecialCatalog extends SpecialPage {
         $output->enableClientCache( false );
         $shard = CatalogShard::selection( $this->getRequest()->getVal( 'shard', CatalogShard::PRIMARY ) );
         $kind = $this->getRequest()->getVal( 'type', 'npc' );
-        if ( !isset( Catalog::TYPES[$kind] ) || Catalog::TYPES[$kind][0] === null ||
-            ( $shard === CatalogShard::PILOT && !in_array( $kind, [ 'npc', 'item' ], true ) )
-        ) {
+        if ( !isset( Catalog::TYPES[$kind] ) || Catalog::TYPES[$kind][0] === null ) {
             $kind = 'npc';
         }
         $search = mb_substr( trim( $this->getRequest()->getVal( 'q', '' ) ), 0, 100 );
         $offset = max( 0, $this->getRequest()->getInt( 'offset' ) );
         $nav = '';
         foreach ( Catalog::TYPES as $key => [ $id, $label ] ) {
-            if ( $id !== null && ( $shard !== CatalogShard::PILOT || in_array( $key, [ 'npc', 'item' ], true ) ) ) {
+            if ( $id !== null ) {
                 $nav .= Html::element( 'a', [
                     'href' => CatalogShard::catalogUrl( $shard, $key, $search ),
                     'aria-current' => $kind === $key ? 'page' : null,
@@ -64,12 +62,11 @@ final class SpecialCatalog extends SpecialPage {
             Html::input( 'q', $search, 'search', [ 'id' => 'zho-catalog-query', 'maxlength' => 100 ] ) .
             Html::element( 'button', [ 'type' => 'submit' ], 'Search' ) );
         $intro = '';
-        if ( $shard === CatalogShard::PILOT ) {
-            $intro = Html::element( 'p', [], 'Omega 2.5 pilot: Dragon variants and Empty bottle.' ) .
-                Html::element( 'a', [
-                    'href' => Title::makeTitle( NS_CATEGORY,
-                        $kind === 'npc' ? 'Omega 2.5 Dragonkin' : 'Omega 2.5 Items' )->getLocalURL(),
-                ], $kind === 'npc' ? 'Browse Omega 2.5 Dragonkin' : 'Browse Omega 2.5 Items' );
+        if ( $shard === CatalogShard::OMEGA25 && in_array( $kind, [ 'npc', 'item' ], true ) ) {
+            $category = $kind === 'npc' ? 'Omega 2.5 NPCs' : 'Omega 2.5 Items';
+            $intro = Html::element( 'a', [
+                'href' => Title::makeTitle( NS_CATEGORY, $category )->getLocalURL(),
+            ], 'Browse ' . $category );
         }
         $output->addHTML( CatalogShard::nav( $shard, $kind, $search ) . $intro .
             Html::rawElement( 'nav', [ 'class' => 'zho-pol-nav' ], $nav ) . $form .

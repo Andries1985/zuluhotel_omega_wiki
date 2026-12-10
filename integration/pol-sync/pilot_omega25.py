@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preview or publish the three reviewed Omega 2.5 pilot records."""
+"""Preview the three records from the historical Omega 2.5 pilot."""
 
 import argparse
 import hashlib
@@ -59,25 +59,12 @@ def pilot_records(directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source_directory", type=Path)
-    parser.add_argument("--publish", action="store_true")
-    parser.add_argument("--password-file", type=Path)
     args = parser.parse_args()
     items = pilot_records(args.source_directory)
-    if not args.publish:
-        print(json.dumps({key: {
-            "label": row["label"], "body_id": row.get("body_id"), "weight": row.get("weight"),
-            "strength": dict(row["data"]["properties"]).get("STR")
-        } for key, row in items}, indent=2))
-        return
-    if not args.password_file:
-        parser.error("--publish requires --password-file")
-    from sync import Wiki
-
-    wiki = Wiki("https://wiki.zuluhotelomega.com/api.php", "ZhoPolSync@pol-sync",
-                args.password_file.read_text().rstrip("\r\n"))
-    wiki.login()
-    records, stubs = wiki.import_batch(items)
-    print(json.dumps({"records": records, "stubs": stubs, "keys": [key for key, _ in items]}))
+    print(json.dumps({key: {
+        "label": row["label"], "body_id": row.get("body_id"), "weight": row.get("weight"),
+        "strength": dict(row["data"]["properties"]).get("STR")
+    } for key, row in items}, indent=2))
 
 
 if __name__ == "__main__":

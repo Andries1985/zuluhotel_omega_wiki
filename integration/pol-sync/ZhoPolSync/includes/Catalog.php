@@ -94,8 +94,8 @@ final class Catalog {
         $query = self::query( $kind, [ 'is_active' => 1 ] );
         $db = CargoUtils::getDB();
         if ( $shard !== 'all' ) {
-            $pilot = 'entity_key ' . $db->buildLike( CatalogShard::PILOT . '/', $db->anyString() );
-            $query->andWhere( $shard === CatalogShard::PILOT ? $pilot : "NOT ($pilot)" );
+            $omega25 = 'entity_key ' . $db->buildLike( CatalogShard::OMEGA25 . '/', $db->anyString() );
+            $query->andWhere( $shard === CatalogShard::OMEGA25 ? $omega25 : "NOT ($omega25)" );
         }
         $terms = preg_split( '/[\s_]+/u', $search, -1, PREG_SPLIT_NO_EMPTY ) ?: [];
         $orderedTerms = [ $db->anyString() ];

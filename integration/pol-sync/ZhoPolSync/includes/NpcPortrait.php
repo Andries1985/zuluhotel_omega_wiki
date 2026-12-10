@@ -22,7 +22,7 @@ final class NpcPortrait {
         $titles = [];
         $candidates = [];
         foreach ( $rows as $row ) {
-            if ( CatalogShard::forKey( $row->entity_key ) === CatalogShard::PILOT ) {
+            if ( CatalogShard::forKey( $row->entity_key ) === CatalogShard::OMEGA25 ) {
                 continue;
             }
             $keyStem = ucfirst( basename( $row->entity_key ) );

@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh the Omega 2.5 catalog hourly from Live-Shard
+
+[Timer]
+OnCalendar=*-*-* *:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

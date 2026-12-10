@@ -26,11 +26,11 @@ install -m 600 "$stage/production/bot-password" /etc/zho-pol-sync/bot-password
 (umask 022; python3.12 -m venv --without-pip /opt/zho-pol-sync/venv)
 chmod 755 /opt/zho-pol-sync/venv /opt/zho-pol-sync/venv/bin
 chmod 644 /opt/zho-pol-sync/venv/pyvenv.cfg
-for unit in zho-pol-sync.service zho-pol-sync.timer; do
+for unit in zho-pol-sync.service zho-pol-sync.timer zho-pol-sync-omega25.service zho-pol-sync-omega25.timer; do
     install -m 644 "$stage/code/systemd/$unit" "/etc/systemd/system/$unit"
 done
-systemd-analyze verify /etc/systemd/system/zho-pol-sync.service /etc/systemd/system/zho-pol-sync.timer
+systemd-analyze verify /etc/systemd/system/zho-pol-sync{,-omega25}.{service,timer}
 systemctl daemon-reload
-systemctl enable --now zho-pol-sync.timer
-systemctl start --no-block zho-pol-sync.service
-printf 'Hourly timer enabled, first sync queued. Follow with journalctl -u zho-pol-sync.service.\n'
+systemctl enable --now zho-pol-sync.timer zho-pol-sync-omega25.timer
+systemctl start --no-block zho-pol-sync.service zho-pol-sync-omega25.service
+printf 'Hourly timers enabled. Follow with journalctl -u zho-pol-sync.service -u zho-pol-sync-omega25.service.\n'
