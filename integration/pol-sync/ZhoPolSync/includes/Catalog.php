@@ -80,10 +80,10 @@ final class Catalog {
             ->caller( __METHOD__ )->fetchRow() ?: null;
     }
 
-    public static function query( string $kind, array $where ) {
+    public static function query( string $kind, array $where, ?array $fields = null ) {
         return CargoUtils::getDB()->newSelectQueryBuilder()
             ->from( self::TYPES[$kind][2] )
-            ->select( array_merge( array_keys( self::schema( $kind ) ), [ '_pageID' ] ) )
+            ->select( $fields ?? array_merge( array_keys( self::schema( $kind ) ), [ '_pageID' ] ) )
             ->where( $where + [ '_pageNamespace' => self::DATA_NS ] );
     }
 

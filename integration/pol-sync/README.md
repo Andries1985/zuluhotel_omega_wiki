@@ -35,7 +35,16 @@ The protected `POLData:` namespace owns the machine records, Cargo indexes them,
 
 [source-paths](source-paths) lists the exact tracked inputs. [Catalog.php](ZhoPolSync/includes/Catalog.php) defines the table schemas.
 
-Active NPCs whose source family is `Ratkin` are members of [Category:Ratmen](https://wiki.zuluhotelomega.com/index.php/Category:Ratmen). The extension reads the protected record while parsing the public page and registers it as a dependency so later imports refresh category links. To backfill derived category links after deploying the rule on an existing wiki, run `run_wiki refreshLinks --namespace 3200` using the function above. This refreshes links without creating article revisions.
+NPC family categories come from the source `Type`, for example `Ratkin` maps to Ratmen and `Elemental` maps to Elementals. Boss flags add the corresponding boss category. The extension reads the protected record and registers it as a dependency so later imports refresh category links. The [subgroup index](ZhoPolSync/npc-subcategories.json), generated from `develop` at `4fa48c5e6d24`, also records reviewed source sections such as Drakes, Golems and Shrine Lords. Refresh it from the selected source ref when those section headings or assignments change:
+
+```bash
+set -euo pipefail
+git -C "$POL_CHECKOUT" show "$POL_REF:config/npcdesc.cfg" | python3 npc_categories.py > npc-subcategories.next.json
+python3 -m json.tool npc-subcategories.next.json >/dev/null
+mv npc-subcategories.next.json ZhoPolSync/npc-subcategories.json
+```
+
+Run this from `integration/pol-sync/` using the shard checkout and selected source ref. After deploying category rule or subgroup changes, run `run_wiki refreshLinks --namespace 3200` using the function above. This backfills category links without creating article revisions.
 
 ## Verify NPC coverage and navigation
 
