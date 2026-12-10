@@ -54,14 +54,14 @@ final class NpcCard {
         return $rows;
     }
 
-    private static function section( string $name, array $rows, bool $linkSkills = false ): string {
+    private static function section( string $name, array $rows, bool $linkSkills = false, bool $localSkillPages = true ): string {
         if ( !$rows ) {
             return '';
         }
         $list = '';
         foreach ( $rows as $label => $value ) {
             if ( $value !== null && $value !== '' ) {
-                $skill = self::SKILL_PAGES[$label] ?? ( $linkSkills ? $label : null );
+                $skill = $localSkillPages ? ( self::SKILL_PAGES[$label] ?? ( $linkSkills ? $label : null ) ) : null;
                 $term = $skill ? Html::element( 'a', [
                     'href' => Title::makeTitle( NS_MAIN, $skill )->getLocalURL()
                 ], $label ) : htmlspecialchars( $label );
@@ -153,16 +153,18 @@ final class NpcCard {
         if ( !(int)$row->is_active ) {
             $html .= Html::element( 'p', [ 'class' => 'zho-pol-retired' ], 'Retired from the current source.' );
         }
+        $localSkillPages = CatalogShard::forKey( $row->entity_key ) === CatalogShard::PRIMARY;
         $primary = self::section( 'Summary', $summary ) . self::section( 'Attributes', $attributes ) .
-            self::section( 'Taming', $taming );
-        $secondary = self::section( 'Loot', $loot ) . self::section( 'Skills', $skills, true ) .
+            self::section( 'Taming', $taming, false, $localSkillPages );
+        $secondary = self::section( 'Loot', $loot ) . self::section( 'Skills', $skills, true, $localSkillPages ) .
             self::section( 'Resistances', $resistances );
         $html .= Html::rawElement( 'div', [ 'class' => 'zho-npc-sections' ],
             Html::rawElement( 'div', [ 'class' => 'zho-npc-column' ], $primary ) .
             ( $secondary === '' ? '' : Html::rawElement( 'div', [ 'class' => 'zho-npc-column' ], $secondary ) ) );
         if ( $extra ) {
             $html .= Html::rawElement( 'details', [],
-                Html::element( 'summary', [], 'More gameplay details' ) . self::section( 'Additional stats', $extra ) );
+                Html::element( 'summary', [], 'More gameplay details' ) .
+                self::section( 'Additional stats', $extra, false, $localSkillPages ) );
         }
         return $html;
     }

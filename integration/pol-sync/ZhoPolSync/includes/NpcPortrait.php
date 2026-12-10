@@ -22,6 +22,9 @@ final class NpcPortrait {
         $titles = [];
         $candidates = [];
         foreach ( $rows as $row ) {
+            if ( CatalogShard::forKey( $row->entity_key ) === CatalogShard::PILOT ) {
+                continue;
+            }
             $keyStem = ucfirst( basename( $row->entity_key ) );
             $label = Catalog::npcLabel( $row->label );
             $labelStem = ucfirst( strtolower( preg_replace( '/[^a-z0-9]/i', '', $label ) ) );
@@ -43,7 +46,7 @@ final class NpcPortrait {
                 }
             }
         }
-        $files = MediaWikiServices::getInstance()->getRepoGroup()->findFiles( $titles );
+        $files = $titles ? MediaWikiServices::getInstance()->getRepoGroup()->findFiles( $titles ) : [];
         $matches = [];
         foreach ( $candidates as $entityKey => $options ) {
             $best = null;

@@ -90,9 +90,13 @@ final class Catalog {
             ->where( $where + [ '_pageNamespace' => self::DATA_NS ] );
     }
 
-    public static function search( string $kind, string $search ) {
+    public static function search( string $kind, string $search, string $shard = CatalogShard::PRIMARY ) {
         $query = self::query( $kind, [ 'is_active' => 1 ] );
         $db = CargoUtils::getDB();
+        if ( $shard !== 'all' ) {
+            $pilot = 'entity_key ' . $db->buildLike( CatalogShard::PILOT . '/', $db->anyString() );
+            $query->andWhere( $shard === CatalogShard::PILOT ? $pilot : "NOT ($pilot)" );
+        }
         $terms = preg_split( '/[\s_]+/u', $search, -1, PREG_SPLIT_NO_EMPTY ) ?: [];
         $orderedTerms = [ $db->anyString() ];
         foreach ( $terms as $term ) {

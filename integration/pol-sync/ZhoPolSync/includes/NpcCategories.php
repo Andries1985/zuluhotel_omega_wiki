@@ -54,36 +54,51 @@ final class NpcCategories {
                 break;
             }
         }
-        return array_unique( $names );
+        $names = array_unique( $names );
+        return CatalogShard::forKey( $record['key'] ) === CatalogShard::PILOT ?
+            array_map( static fn ( string $name ) => 'Omega 2.5 ' . $name, $names ) : $names;
     }
 
     public static function categorize( $parser, &$text, $stripState ): void {
         $pageTitle = $parser->getTitle();
-        if ( !$pageTitle || $pageTitle->getNamespace() !== Catalog::TYPES['npc'][0] ||
-            !Catalog::validKey( $pageTitle->getDBkey() )
-        ) {
+        $identity = $pageTitle ? Catalog::keyFromTitle( $pageTitle ) : null;
+        if ( !$identity ) {
             return;
         }
-        $title = Catalog::recordTitle( 'npc', $pageTitle->getDBkey() );
+        [ $kind, $key ] = $identity;
+        $pilot = CatalogShard::forKey( $key ) === CatalogShard::PILOT;
+        if ( $kind !== 'npc' && !( $pilot && $kind === 'item' ) ) {
+            return;
+        }
+        $title = Catalog::recordTitle( $kind, $key );
         $page = Catalog::page( $title );
         $revision = $page->getRevisionRecord();
         $output = $parser->getOutput();
         // A protected record edit must invalidate the public article's category links.
         $output->addTemplate( $title, $page->getId(), $revision?->getId() ?? 0 );
         $content = $revision?->getContent( SlotRecord::MAIN );
+        $template = Catalog::TYPES[$kind][2] . 'Record';
         if ( !$content instanceof WikitextContent ||
-            !preg_match( '/^\{\{ZhoNPCsRecord\|payload=([A-Za-z0-9_-]+)\}\}$/D', $content->getText(), $match )
+            !preg_match( '/^\{\{' . $template . '\|payload=([A-Za-z0-9_-]+)\}\}$/D', $content->getText(), $match )
         ) {
             return;
         }
         $record = Catalog::decode( $match[1] );
+        if ( $kind === 'item' ) {
+            if ( $record['active'] ?? false ) {
+                $output->addCategory( 'Omega_2.5_Items', $record['label'] );
+            }
+            return;
+        }
         $categories = self::names( $record ?? [] );
         if ( !$categories ) {
             return;
         }
         $siblings = NpcVariants::members( $record['key'], $record['label'], $record['source'], $record['slayer'] ?? null );
         $keys = array_keys( $siblings + [ $record['key'] => true ] );
-        $categories = array_diff( $categories, self::legacyMemberships( $output, $record['label'], $keys ) );
+        if ( !$pilot ) {
+            $categories = array_diff( $categories, self::legacyMemberships( $output, $record['label'], $keys ) );
+        }
         foreach ( $siblings as $key => $sibling ) {
             if ( $key === $record['key'] ) {
                 continue;

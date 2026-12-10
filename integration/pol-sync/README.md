@@ -64,6 +64,12 @@ Dice-based values show the minimum and maximum decimal result. For Air Elemental
 
 ## Host operation
 
+### Omega 2.5 pilot
+
+The Shard Catalog accepts `shard=omega3`, `shard=omega25`, and `shard=all`. Omega 3 keeps its existing URLs. Omega 2.5 stores new records under an `omega25/` key prefix inside the same namespaces and tables. Native category names, search results, and variant lists stay within their shard. Explicit counterpart links cover the two Dragon templates and Empty bottle.
+
+`pilot_omega25.py <source-directory>` previews the exact three records from the reviewed `Live-Shard` commit `ee51441a7d39a496ab7cd86e8f81420a1848bd48`. It checks the hashes of `npcdesc.cfg` and `itemdesc.cfg` before using them. The scoped wiki bot can publish these records with `--publish --password-file <path>`. The pilot is a manual batch using a pinned snapshot. Review the deployed source commit and run a preview before enabling a separate scheduled 2.5 importer.
+
 Use the systemd units under [systemd/](systemd/) and the Python 3.12 venv. The dedicated service account has no shell or Docker group membership. Put the GitHub read-only deploy key, verified GitHub host keys and bot secret outside the repository. systemd delivers them to the process via `LoadCredential` from root-owned files in `/etc/zho-pol-sync/`.
 
 The [host installer](install-host.sh) expects the contents of this directory under `$stage/code/`, the source repo deploy key at `$stage/github_ed25519`, verified host keys at `$stage/github_known_hosts`, and the bot password at `$stage/production/bot-password`. After the wiki and tables have passed verification and the bot is provisioned, the operator records readiness with `$stage/production/WEB_DEPLOYED`. Then run:

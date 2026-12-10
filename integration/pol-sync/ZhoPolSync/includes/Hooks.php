@@ -6,7 +6,6 @@ use CargoStore;
 use MediaWiki\Config\ServiceOptions;
 use MediaWiki\Html\Html;
 use MediaWiki\Moderation\ModerationCanSkip;
-use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\Title\Title;
 
 final class Hooks {
@@ -60,8 +59,12 @@ final class Hooks {
     public static function sidebar( $skin, array &$sidebar ): void {
         $section = isset( $sidebar['NAVIGATION'] ) ? 'NAVIGATION' : 'navigation';
         $sidebar[$section][] = [
-            'text' => 'Shard catalog', 'href' => SpecialPage::getTitleFor( 'PolCatalog' )->getLocalURL(),
+            'text' => 'Omega 3 catalog', 'href' => CatalogShard::catalogUrl( CatalogShard::PRIMARY ),
             'id' => 'n-zho-pol-catalog', 'active' => false
+        ];
+        $sidebar[$section][] = [
+            'text' => 'Omega 2.5 pilot', 'href' => CatalogShard::catalogUrl( CatalogShard::PILOT ),
+            'id' => 'n-zho-pol-omega25', 'active' => false
         ];
     }
 
@@ -77,6 +80,9 @@ final class Hooks {
         $identity = Catalog::keyFromTitle( $title );
         if ( !$identity ) {
             if ( $title->getNamespace() === NS_MAIN ) {
+                if ( $title->equals( Title::newMainPage() ) ) {
+                    $article->getContext()->getOutput()->addHTML( CatalogShard::nav() );
+                }
                 self::legacyNpc( $article );
             }
             return;
@@ -88,6 +94,7 @@ final class Hooks {
         }
         $output = $article->getContext()->getOutput();
         $output->enableClientCache( false );
+        $output->addHTML( CatalogShard::profileNav( $kind, $row ) );
         if ( $kind === 'npc' ) {
             $variants = [ $key => $row ];
             if ( (int)$row->is_active ) {
@@ -102,7 +109,7 @@ final class Hooks {
         }
         $info = '';
         foreach ( Catalog::TYPES[$kind][3] as $field => $type ) {
-            $value = $field === 'objtype' ? $row->entity_key : $row->$field;
+            $value = $field === 'objtype' ? CatalogShard::rawKey( $row->entity_key ) : $row->$field;
             if ( $value !== null && $value !== '' ) {
                 $info .= Html::element( 'dt', [], ucfirst( str_replace( '_', ' ', $field ) ) ) .
                     Html::element( 'dd', [], (string)$value );
@@ -215,6 +222,6 @@ final class Hooks {
         }
         $requested = $article->getContext()->getRequest()->getVal( 'npcvariant', '' );
         $lead = $rows[$requested] ?? reset( $rows );
-        $output->addHTML( self::npcCard( $lead, $rows, $article->getTitle() ) );
+        $output->addHTML( CatalogShard::profileNav( 'npc', $lead ) . self::npcCard( $lead, $rows, $article->getTitle() ) );
     }
 }
