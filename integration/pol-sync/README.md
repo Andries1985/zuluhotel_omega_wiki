@@ -44,7 +44,7 @@ python3 -m json.tool npc-subcategories.next.json >/dev/null
 mv npc-subcategories.next.json ZhoPolSync/npc-subcategories.json
 ```
 
-Run this from `integration/pol-sync/` using the shard checkout and selected source ref. After deploying category rule or subgroup changes, run `run_wiki refreshLinks --namespace 3200` using the function above. This backfills category links without creating article revisions.
+Run this from `integration/pol-sync/` using the shard checkout and selected source ref. After deploying category rule or subgroup changes, run `run_wiki refreshLinks --namespace 3200` using the function above to backfill memberships without creating article revisions. Then run `run_wiki recountCategories --mode all --skip-cleanup` to update the stored totals shown by the category directory and API.
 
 ## Verify NPC coverage and navigation
 
