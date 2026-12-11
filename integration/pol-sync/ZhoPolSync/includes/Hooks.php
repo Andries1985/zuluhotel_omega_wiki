@@ -197,8 +197,10 @@ final class Hooks {
         $html .= Html::rawElement( 'dl', [], $info );
         $childKind = [ 'spawn' => 'member', 'recipe' => 'ingredient' ][$kind] ?? null;
         if ( $childKind ) {
-            $children = Catalog::query( $childKind, [ 'parent_key' => $key, 'is_active' => 1 ] )
-                ->orderBy( 'ordinal' )->limit( 100 )->caller( __METHOD__ )->fetchResultSet();
+            $query = Catalog::query( $childKind, [ 'parent_key' => $key, 'is_active' => 1 ] )
+                ->orderBy( [ 'ordinal', 'entity_key' ] );
+            $pager = CatalogPager::forQuery( $article->getContext()->getRequest(), $query, 100 );
+            $children = $query->offset( $pager->offset )->limit( $pager->size )->caller( __METHOD__ )->fetchResultSet();
             $items = '';
             foreach ( $children as $child ) {
                 $suffix = $childKind === 'member' ? ' · ' . $child->wave :
@@ -206,8 +208,9 @@ final class Hooks {
                 $items .= Html::element( 'li', [], $child->label . $suffix );
             }
             if ( $items !== '' ) {
-                $html .= Html::element( 'h3', [], $childKind === 'member' ? 'Spawn members' : 'Ingredients' ) .
-                    Html::rawElement( 'ul', [], $items );
+                $html .= Html::element( 'h3', [ 'id' => 'zho-profile-members' ],
+                        $childKind === 'member' ? 'Spawn members' : 'Ingredients' ) .
+                    Html::rawElement( 'ul', [], $items ) . $pager->render( $title, [], '#zho-profile-members' );
             }
         }
         $detail = json_decode( $row->detail ?? '', true );
