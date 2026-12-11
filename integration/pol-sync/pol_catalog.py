@@ -7,7 +7,7 @@ import re
 import subprocess
 from pathlib import Path, PurePosixPath
 
-from player_items import INPUTS as PLAYER_ITEM_INPUTS, add_player_items
+from player_items import CHAMPION_REWARDS, INPUTS as PLAYER_ITEM_INPUTS, add_player_items, champion_bag
 
 
 RECIPE_FILES = {
@@ -202,7 +202,9 @@ def selected_path(path, shard="omega3"):
     spawn_files = OMEGA25_SPAWN_FILES if shard == "omega25" else SPAWN_FILES
     recipes = OMEGA25_RECIPE_FILES if shard == "omega25" else RECIPE_FILES
     skills = OMEGA25_SKILLS if shard == "omega25" else SKILLS
-    return path in spawn_files or path in recipes or path in PLAYER_ITEM_INPUTS or path in {CLASSES, skills, SPELL_CIRCLES, SPELLS} or (
+    return path in spawn_files or path in recipes or path in PLAYER_ITEM_INPUTS or path in {
+        CLASSES, skills, SPELL_CIRCLES, SPELLS, CHAMPION_REWARDS
+    } or (
         path in ({OMEGA25_FISHING, OMEGA25_ALCHEMY} if shard == "omega25" else {FISH_CATCHES, POISON_BREWING})
     ) or (
         lower in {NPC_INPUT, ITEM_INPUT}
@@ -246,6 +248,8 @@ def input_blocks(repo, commit, cache, shard="omega3"):
                 blocks = [["Class", value, [["Class skill", name.replace("_", " ")]
                                            for name in skills.get(symbol, [])]]
                           for symbol, value in CLASS_ID.findall(text)]
+            elif path == CHAMPION_REWARDS:
+                blocks = champion_bag(text)
             elif path == OMEGA25_FISHING:
                 function = re.search(r"(?ims)^function\s+RandomFish\(character\)\s*(.*?)^endfunction", text)
                 blocks = omega25_fishing_bands(function[1]) if function else []
@@ -288,7 +292,7 @@ def make_catalog(inputs, shard="omega3"):
 
     for path, blocks in inputs:
         source_paths.add(path)
-        if path in PLAYER_ITEM_INPUTS:
+        if path in PLAYER_ITEM_INPUTS or path == CHAMPION_REWARDS:
             player_item_inputs[path] = blocks
             continue
         if path in SKILL_DATA_FILES:
@@ -341,6 +345,8 @@ def make_catalog(inputs, shard="omega3"):
                 ):
                     if amount_key in fields:
                         material = fields.get(material_key, "as defined by the crafting script")
+                        if omega25 and profession == "blacksmithy" and position == 1 and fields.get("type") in {"31", "32"}:
+                            material = fields.get(material_key, "Ingots")
                         ingredient = {"recipe_key": prefix + key, "material": material, "quantity_raw": fields[amount_key]}
                         add("ingredient", f"{key}/{position}", material, path, ingredient,
                             parent_key=key, amount=number(fields[amount_key]), ordinal=position)

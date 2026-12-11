@@ -317,6 +317,19 @@
 .zho-npc-section dt { color: #cbb79a; }
 .zho-npc-section dd { text-align: end; font-weight: 600; }
 .zho-pol-npc details summary { cursor: pointer; }
+.zho-pol-npc details.zho-npc-section > summary {
+    padding: .35rem .65rem;
+    background: #282017;
+    color: #f1d59d;
+    font-weight: 700;
+}
+.zho-pol-npc details.zho-npc-section > p {
+    padding-inline: .65rem;
+}
+.zho-pol-npc details.zho-npc-section > ul {
+    max-block-size: 15rem;
+    overflow: auto;
+}
 .zho-pol-npc details .zho-npc-section { margin-block-start: .5rem; }
 .mw-parser-output .uo-profile-card { max-width: 100% !important; }
 .zho-cargo-scroll {

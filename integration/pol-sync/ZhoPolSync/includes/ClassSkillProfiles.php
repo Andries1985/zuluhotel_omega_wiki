@@ -42,6 +42,16 @@ final class ClassSkillProfiles {
             preg_replace( '/(?<=[a-z])(?=[A-Z])/', ' ', $row->label );
     }
 
+    public static function searchSkillId( string $name ): ?int {
+        $needle = self::key( $name );
+        foreach ( self::LEGACY_SKILLS as $label => $id ) {
+            if ( self::key( $label ) === $needle ) {
+                return $id;
+            }
+        }
+        return null;
+    }
+
     private static function key( string $name ): string {
         return strtolower( preg_replace( '/[^a-zA-Z0-9]/', '', $name ) );
     }
@@ -413,15 +423,19 @@ final class ClassSkillProfiles {
             return '';
         }
         $ingredients = [];
+        $materialKeys = [];
         $keys = array_column( $recipes, 'entity_key' );
         foreach ( array_chunk( $keys, 250 ) as $chunk ) {
             $matches = Catalog::query( 'ingredient', [ 'parent_key' => $chunk, 'is_active' => 1 ],
-                [ 'parent_key', 'label', 'amount' ] )->orderBy( 'ordinal' )->caller( __METHOD__ )->fetchResultSet();
+                [ 'parent_key', 'label', 'amount', 'detail' ] )->orderBy( 'ordinal' )
+                ->caller( __METHOD__ )->fetchResultSet();
             foreach ( $matches as $ingredient ) {
-                $ingredients[$ingredient->parent_key][] =
-                    ( $ingredient->amount === null ? '' : $ingredient->amount . ' × ' ) . $ingredient->label;
+                $itemKey = json_decode( $ingredient->detail ?? '', true )['item_key'] ?? '';
+                $ingredients[$ingredient->parent_key][] = [ $itemKey, $ingredient->amount, $ingredient->label ];
+                $materialKeys[] = $itemKey;
             }
         }
+        $links = PlayerItemCatalog::linkedItems( $materialKeys, $shard );
         usort( $recipes, static fn ( object $a, object $b ) =>
             ( ( $a->skill_min ?? PHP_INT_MAX ) <=> ( $b->skill_min ?? PHP_INT_MAX ) ) ?:
             strnatcasecmp( $a->label, $b->label )
@@ -429,9 +443,14 @@ final class ClassSkillProfiles {
         $rows = [];
         foreach ( $recipes as $recipe ) {
             $props = $cooking ? array_change_key_case( array_column( self::properties( $recipe ), 1, 0 ) ) : [];
-            $materials = $props['ingredient_list'] ?? implode( ', ', $ingredients[$recipe->entity_key] ?? [] );
+            $materials = isset( $props['ingredient_list'] ) ? htmlspecialchars( $props['ingredient_list'] ) :
+                implode( ', ', array_map( static fn ( array $ingredient ) =>
+                    ( $ingredient[1] === null ? '' : (int)$ingredient[1] . ' × ' ) .
+                    ( $links[$ingredient[0]] ?? PlayerItemCatalog::materialLink( $ingredient[2], $shard ) ),
+                    $ingredients[$recipe->entity_key] ?? []
+                ) );
             $row = [ self::link( 'recipe', $recipe->entity_key, $recipe->label ),
-                (string)( $recipe->skill_min ?? '—' ), htmlspecialchars( $materials ?: '—' ) ];
+                (string)( $recipe->skill_min ?? '—' ), $materials ?: '—' ];
             if ( $cooking ) {
                 $methods = [ '0' => 'Mix', '1' => 'Open fire', '2' => 'Oven', '3' => 'Fire or oven' ];
                 $row[] = $methods[$props['cooking_method'] ?? ''] ?? '—';

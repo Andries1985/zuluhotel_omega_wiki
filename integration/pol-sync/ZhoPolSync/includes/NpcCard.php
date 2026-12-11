@@ -121,7 +121,7 @@ final class NpcCard {
             $taming = self::select( $properties, [ 'tameskill' => 'Animal Taming required', 'food' => 'Food' ] );
         }
         $loot = self::select( $properties, [
-            'lootgroup' => 'Loot group', 'MagicItemChance' => 'Magic item chance', 'MagicItemLevel' => 'Magic item level'
+            'MagicItemChance' => 'Magic item chance', 'MagicItemLevel' => 'Magic item level'
         ] );
         $attributes = self::select( $properties, [
             'HITS' => 'Hit points', 'STR' => 'Strength', 'DEX' => 'Dexterity', 'INT' => 'Intelligence'
@@ -156,7 +156,10 @@ final class NpcCard {
         $localSkillPages = CatalogShard::forKey( $row->entity_key ) === CatalogShard::PRIMARY;
         $primary = self::section( 'Summary', $summary ) . self::section( 'Attributes', $attributes ) .
             self::section( 'Taming', $taming, false, $localSkillPages );
-        $secondary = self::section( 'Loot', $loot ) . self::section( 'Skills', $skills, true, $localSkillPages ) .
+        $shard = CatalogShard::forKey( $row->entity_key );
+        $drops = (int)$row->is_active ? PlayerItemCatalog::npcDrops( $detail['player_drops'] ?? [], $shard ) .
+            PlayerItemCatalog::championRewards( $detail['champion_rewards'] ?? [], $shard ) : '';
+        $secondary = self::section( 'Loot', $loot ) . $drops . self::section( 'Skills', $skills, true, $localSkillPages ) .
             self::section( 'Resistances', $resistances );
         $html .= Html::rawElement( 'div', [ 'class' => 'zho-npc-sections' ],
             Html::rawElement( 'div', [ 'class' => 'zho-npc-column' ], $primary ) .

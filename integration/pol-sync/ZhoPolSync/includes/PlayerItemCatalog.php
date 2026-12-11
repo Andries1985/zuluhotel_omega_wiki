@@ -10,9 +10,12 @@ final class PlayerItemCatalog {
     public const CATEGORIES = [
         'weapons' => 'Weapons', 'armor' => 'Armor', 'shields' => 'Shields',
         'tools' => 'Tools', 'consumables' => 'Consumables', 'materials' => 'Materials',
+        'rewards' => 'Rewards',
     ];
     public const SOURCES = [
-        'craft' => 'Crafting', 'loot' => 'Creature loot', 'vendor' => 'Vendors', 'gather' => 'Gathering',
+        'craft' => 'Crafting', 'loot' => 'Creature loot', 'champion' => 'Champion reward bags',
+        'exchange' => 'Pentagram exchange',
+        'vendor' => 'Vendors', 'gather' => 'Gathering',
     ];
     private const SKILLS = [
         'archery' => [ 31, 'Archery' ], 'swords' => [ 40, 'Swordsmanship' ],
@@ -27,7 +30,66 @@ final class PlayerItemCatalog {
 
     public static function label( object $row ): string {
         $grade = self::data( $row )['variant'] ?? '';
-        return $grade === '' ? $row->label : "$grade {$row->label}";
+        return self::itemName( $row->label, $grade );
+    }
+
+    private static function itemName( string $name, ?string $grade ): string {
+        return trim( ( $grade ?? '' ) . ' ' . preg_replace( '/%[^%]*%|%[a-z]+\b/i', '', $name ) );
+    }
+
+    public static function linkedItems( array $keys, string $shard ): array {
+        $keys = array_values( array_unique( array_filter( $keys, static fn ( $key ) =>
+            is_string( $key ) && Catalog::validKey( $key ) && CatalogShard::forKey( $key ) === $shard
+        ) ) );
+        if ( !$keys ) {
+            return [];
+        }
+        $rows = Catalog::query( 'item', [ 'entity_key' => $keys, 'is_active' => 1 ],
+            [ 'entity_key', 'label', 'grade' => "JSON_VALUE(detail, '$.player_item.variant')" ] )
+            ->andWhere( self::CATEGORY_FIELD . ' IS NOT NULL' )
+            ->orderBy( [ 'label', 'entity_key' ] )->caller( __METHOD__ )->fetchResultSet();
+        $links = [];
+        foreach ( $rows as $item ) {
+            $links[$item->entity_key] = Html::element( 'a', [
+                'href' => Catalog::publicTitle( 'item', $item->entity_key )->getLocalURL(),
+            ], self::itemName( $item->label, $item->grade ) );
+        }
+        return $links;
+    }
+
+    public static function materialLink( string $label, string $shard ): string {
+        $family = rtrim( strtolower( $label ), 's' );
+        if ( in_array( $family, [ 'log', 'ingot', 'cloth', 'hide' ], true ) ) {
+            return Html::element( 'a', [
+                'href' => CatalogShard::catalogUrl( $shard, 'item', $family, 'materials' ),
+            ], $label );
+        }
+        return htmlspecialchars( $label );
+    }
+
+    public static function npcDrops( array $keys, string $shard ): string {
+        $links = self::linkedItems( $keys, $shard );
+        return $links ? Html::rawElement( 'details', [ 'class' => 'zho-npc-section' ],
+            Html::element( 'summary', [], 'Possible drops (' . count( $links ) . ')' ) .
+            Html::rawElement( 'ul', [], implode( '', array_map(
+                static fn ( $link ) => Html::rawElement( 'li', [], $link ), $links
+            ) ) )
+        ) : '';
+    }
+
+    public static function championRewards( array $profile, string $shard ): string {
+        $links = self::linkedItems( $profile['items'] ?? [], $shard );
+        if ( !$links || empty( $profile['minimum_kills'] ) ) {
+            return '';
+        }
+        return Html::rawElement( 'details', [ 'class' => 'zho-npc-section' ],
+            Html::element( 'summary', [], 'Champion reward bag' ) .
+            Html::element( 'p', [], 'Requires at least ' . (int)$profile['minimum_kills'] .
+                ' credited minion kills. Bag contents vary by participation.' ) .
+            Html::rawElement( 'ul', [], implode( '', array_map(
+                static fn ( $link ) => Html::rawElement( 'li', [], $link ), $links
+            ) ) )
+        );
     }
 
     public static function counts( string $shard ): array {
@@ -136,12 +198,44 @@ final class PlayerItemCatalog {
             if ( !$entries ) {
                 continue;
             }
+            if ( $kind === 'exchange' ) {
+                $pieces = self::linkedItems( $entries, $shard );
+                if ( $pieces ) {
+                    $guide = Html::element( 'a', [ 'href' => Title::makeTitle( NS_MAIN, 'Pentagram Items' )->getLocalURL() ],
+                        'Pentagram Items' );
+                    $acquisition .= Html::element( 'h4', [], $label ) .
+                        Html::rawElement( 'p', [], 'Complete the matching Pentagram and turn it in. See ' . $guide . '.' ) .
+                        Html::rawElement( 'details', [],
+                            Html::element( 'summary', [], 'Pentagram pieces' ) .
+                            Html::rawElement( 'ul', [], implode( '', array_map(
+                                static fn ( $link ) => Html::rawElement( 'li', [], $link ), $pieces
+                            ) ) )
+                        );
+                }
+                continue;
+            }
             $links = [];
-            foreach ( $entries as $key ) {
-                if ( $kind === 'vendor' ) {
+            if ( $kind === 'loot' || $kind === 'champion' ) {
+                $npcs = Catalog::query( 'npc', [ 'entity_key' => $entries, 'is_active' => 1 ],
+                    NpcVariants::IDENTITY_FIELDS )->orderBy( [ 'label', 'entity_key' ] )
+                    ->caller( __METHOD__ )->fetchResultSet();
+                foreach ( $npcs as $npc ) {
+                    if ( CatalogShard::forKey( $npc->entity_key ) !== $shard ) {
+                        continue;
+                    }
+                    $group = NpcVariants::group( $npc->entity_key, $npc->label, $npc->source_path, $npc->slayer );
+                    $links[$group] ??= Html::rawElement( 'li', [], Html::element( 'a', [
+                        'href' => Catalog::publicTitle( 'npc', $npc->entity_key )->getLocalURL(),
+                    ], CatalogShard::profileLabel( 'npc', $npc ) ) );
+                }
+                $links = array_values( $links );
+            } elseif ( $kind === 'vendor' ) {
+                foreach ( $entries as $key ) {
                     $links[] = Html::element( 'li', [], ucfirst( str_replace( '_', ' ', $key ) ) );
-                } else {
-                    $type = [ 'craft' => 'recipe', 'loot' => 'npc', 'gather' => 'skill' ][$kind];
+                }
+            } else {
+                $type = [ 'craft' => 'recipe', 'gather' => 'skill' ][$kind];
+                foreach ( $entries as $key ) {
                     if ( $kind === 'gather' && $shard === CatalogShard::OMEGA25 ) {
                         $key = 'omega25/' . $key;
                     }
@@ -156,11 +250,16 @@ final class PlayerItemCatalog {
             if ( !$links ) {
                 continue;
             }
-            $total = (int)( $data['totals'][$kind] ?? count( $links ) );
+            $total = $kind === 'loot' ? count( $links ) : (int)( $data['totals'][$kind] ?? count( $links ) );
             $additional = $total > count( $links ) ?
                 Html::element( 'small', [], 'Showing ' . count( $links ) . " of $total sources" ) : '';
             $acquisition .= Html::element( 'h4', [], $label ) .
-                Html::rawElement( 'ul', [], implode( '', $links ) ) . $additional;
+                Html::rawElement( 'ul', [], implode( '', array_slice( $links, 0, 8 ) ) ) . $additional;
+            if ( count( $links ) > 8 ) {
+                $acquisition .= Html::rawElement( 'details', [],
+                    Html::element( 'summary', [], 'Show more creatures' ) .
+                    Html::rawElement( 'ul', [], implode( '', array_slice( $links, 8 ) ) ) );
+            }
         }
         $variants = '';
         foreach ( $data['variants'] ?? [] as [ $grade, $key ] ) {

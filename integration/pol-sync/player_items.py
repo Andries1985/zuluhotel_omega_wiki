@@ -7,11 +7,30 @@ MERCHANTS = "config/mrcspawn.cfg"
 LOOT = "config/nlootgroup.cfg"
 CACHE_CATEGORIES = "pkg/opt/omegacache/categories.cfg"
 INPUTS = {MERCHANTS, LOOT, CACHE_CATEGORIES}
+CHAMPION_REWARDS = "pkg/opt/champspawns/include/rewards.inc"
 
 MATERIALS = {"cloth", "clothandfibre", "gems", "hides", "ingots", "logs", "ores", "seeds", "reagents"}
 CONSUMABLES = {"bandages", "food", "potions", "rawfoodandherbs", "fish", "crustaceans"}
 TOOLS = {"miningmaterials", "fishingtools", "tinkering", "cartography"}
 CRAFT_EQUIPMENT = {"blacksmithy", "bowcraft", "carpentry", "tailoring", "tinkering"}
+# Omega 2.5 Info Vault Pentagram Items, matched to unique equipment definitions on Live-Shard.
+# The shards can assign different object IDs to the same reward.
+OMEGA25_PENTAGRAM_GEAR = {
+    "Holy": (0x033D, 0x033F, 0x0341, 0x0343, 0x0345, 0x0347, 0x0349,
+             0x034B, 0x034D, 0x034F, 0x0351, 0x0353, 0x0355),
+    "Water": (0x7591, 0x7592, 0x7593, 0x7594, 0x7595, 0x7596, 0x7597,
+              0x7598, 0x7599, 0x759A, 0x759B, 0x759C, 0x75A0),
+    "Earth": (0xF042, 0xF043, 0xF044, 0xF045, 0xF046, 0xF047,
+              0xF049, 0xF050, 0xF051, 0xF052, 0xF053, 0xF054, 0xF055),
+    "Air": (0xF074, 0xF075, 0xF076, 0xF077, 0xF078, 0xF079,
+            0xF080, 0xF081, 0xF082, 0xF083, 0xF084, 0xF085, 0xF086),
+    "Fire": (0xF096, 0xF097, 0xF098, 0xF099, 0xF100, 0xF101, 0xF102,
+             0xF103, 0xF104, 0xF105, 0xF106, 0xF107, 0xF108),
+    "Shadow": (0xF118, 0xF119, 0xF120, 0xF121, 0xF122, 0xF123, 0xF124,
+               0xF125, 0xF126, 0xF127, 0xF128, 0xF129, 0xF130),
+    "Poison": (0xF140, 0xF141, 0xF142, 0xF143, 0xF144, 0xF145, 0xF146,
+               0xF147, 0xF148, 0xF149, 0xF150, 0xF151, 0xF152),
+}
 
 
 def objtype(value):
@@ -68,6 +87,19 @@ def loot_targets(blocks, resolve):
     return {name: set(expand(entries, False, set())) for name, entries in pools.items()}
 
 
+def champion_bag(text):
+    """Extract the eligibility gate and named additions in both bag implementations."""
+    threshold = re.search(r"(?m)^\s*const\s+CHAMP_BAG_MIN_KILLS\s*:=\s*([1-9]\d*)\s*;", text)
+    if not threshold or not re.search(r"\bif\s*\(\s*kills\s*>=\s*CHAMP_BAG_MIN_KILLS\s*\)", text):
+        return []
+    bag = re.search(r"(?ims)^function\s+GiveChampionBag\([^\n]*\).*?^endfunction", text)
+    if not bag:
+        return []
+    return [["Bag", threshold[1], re.findall(
+        r'\bAddChampionReward\s*\(\s*(?:bag|rewards)\s*,\s*"([A-Za-z0-9_]+)"\s*,', bag[0]
+    )]]
+
+
 def add_player_items(rows, inputs):
     missing = INPUTS - inputs.keys()
     if missing:
@@ -97,6 +129,41 @@ def add_player_items(rows, inputs):
                     cache.setdefault(item_id, category)
 
     sources = defaultdict(lambda: defaultdict(set))
+    drops = {}
+    champion_profiles = {}
+    pentagram_pieces = set()
+    if any(item["key"].startswith("omega25/") for item in items.values()):
+        pieces_by_element = defaultdict(dict)
+        for item_id, item in items.items():
+            match = re.fullmatch(r"(\w+) Pentagram Piece ([1-9])", item["label"])
+            if match and item["source"] == "pkg/opt/zuluitems/itemdesc.cfg":
+                pieces_by_element[match[1]][match[2]] = item_id
+        for element, gear in OMEGA25_PENTAGRAM_GEAR.items():
+            pieces = pieces_by_element[element]
+            if len(pieces) != 9:
+                continue
+            pentagram_pieces.update(pieces.values())
+            keys = {items[item_id]["key"] for item_id in pieces.values()}
+            for item_id in gear:
+                item = items.get(item_id)
+                if item and item["item_class"] in {"armor", "weapon"} and item["label"].endswith(f"of the {element} Element"):
+                    sources[item_id]["exchange"].update(keys)
+        for item_id in pentagram_pieces:
+            sources.setdefault(item_id, defaultdict(set))
+    champion_bag_data = inputs.get(CHAMPION_REWARDS, [])
+    if champion_bag_data:
+        _, minimum_kills, names = champion_bag_data[0]
+        rewards = {item_id for name in names if (item_id := resolve(name)) is not None}
+        npc_keys = {npc["key"] for npc in npcs}
+        for member in rows.values():
+            if member["kind"] != "member" or member["wave"] != "champion":
+                continue
+            prefix = "omega25/" if member["key"].startswith("omega25/") else ""
+            npc_key = prefix + "core/" + member["target_key"].lower()
+            if npc_key in npc_keys:
+                champion_profiles[npc_key] = (int(minimum_kills), rewards)
+                for item_id in rewards:
+                    sources[item_id]["champion"].add(npc_key)
     for recipe in recipes:
         item = items.get(recipe["item_id"])
         if not item:
@@ -126,7 +193,9 @@ def add_player_items(rows, inputs):
                 sources[item_id]["vendor"].add(merchant)
         if properties.get("privs", "").lower() == "invul" or cprops.get("noloot") in {"i1", "1"}:
             continue
-        for item_id in loot.get(str(npc["loot_group"]), set()):
+        targets = loot.get(str(npc["loot_group"]), set())
+        drops[npc["key"]] = targets
+        for item_id in targets:
             sources[item_id]["loot"].add(npc["key"])
 
     for item_id, section in cache.items():
@@ -154,12 +223,14 @@ def add_player_items(rows, inputs):
         if cprops.get("noloot") in {"i1", "1"} or item_id in {0x1F020, 0x1F022, 0x86EF, 0x86DF}:
             continue
         section = cache.get(item_id, "")
-        category = equipment_category(item, properties, section)
+        is_reward = "champion" in paths or item_id in pentagram_pieces
+        category = equipment_category(item, properties, section) or ("rewards" if is_reward else "")
         if category:
             data["player_item"] = {
                 "category": category,
                 "cache_category": section,
-                "sources": {kind: sorted(keys)[:8] for kind, keys in paths.items()},
+                "sources": {kind: sorted(keys) if kind in {"loot", "exchange"} else sorted(keys)[:8]
+                            for kind, keys in paths.items()},
                 "totals": {kind: len(keys) for kind, keys in paths.items()},
             }
 
@@ -188,3 +259,32 @@ def add_player_items(rows, inputs):
             variants[base_id].append([grade, item["key"]])
     for base_id, entries in variants.items():
         items[base_id]["data"]["player_item"]["variants"] = sorted(entries)
+
+    visible = {item_id for item_id, item in items.items() if "player_item" in item["data"]}
+    drop_keys = {
+        key: sorted(items[item_id]["key"] for item_id in targets & visible)
+        for key, targets in drops.items() if targets
+    }
+    for npc in npcs:
+        if drop_keys.get(npc["key"]):
+            npc["data"]["player_drops"] = drop_keys[npc["key"]]
+        if npc["key"] in champion_profiles:
+            minimum_kills, rewards = champion_profiles[npc["key"]]
+            npc["data"]["champion_rewards"] = {
+                "minimum_kills": minimum_kills,
+                "items": sorted(items[item_id]["key"] for item_id in rewards & visible),
+            }
+
+    # A recipe may name a material class, such as a choice of ingot, instead of an item.
+    # Resolve exact object references only so that choices remain visible as plain text.
+    for row in rows.values():
+        if row["kind"] == "ingredient":
+            item_id = resolve(row["data"]["material"])
+            if item_id in visible:
+                row["data"]["item_key"] = items[item_id]["key"]
+                row["label"] = re.sub(r"%[^%]*%|%[a-z]+\b", "", items[item_id]["label"], flags=re.I)
+        elif row["kind"] == "recipe" and row["item_id"] in visible:
+            item = items[row["item_id"]]
+            row["data"]["item_key"] = item["key"]
+            if objtype(row["label"]) is not None:
+                row["label"] = item["label"]

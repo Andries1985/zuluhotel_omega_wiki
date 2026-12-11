@@ -178,6 +178,7 @@ final class Hooks {
                     Html::element( 'dd', [], (string)$value );
             }
         }
+        $detail = json_decode( $row->detail ?? '', true );
         $html = Html::element( 'h2', [], $row->label );
         if ( !(int)$row->is_active ) {
             $html .= Html::element( 'p', [ 'class' => 'zho-pol-retired' ], 'Retired from the current source.' );
@@ -189,11 +190,26 @@ final class Hooks {
                 ->orderBy( [ 'ordinal', 'entity_key' ] );
             $pager = CatalogPager::forQuery( $article->getContext()->getRequest(), $query, 100 );
             $children = $query->offset( $pager->offset )->limit( $pager->size )->caller( __METHOD__ )->fetchResultSet();
+            $materialKeys = [];
+            $productKey = $detail['item_key'] ?? '';
+            if ( $kind === 'recipe' ) {
+                foreach ( $children as $child ) {
+                    $materialKeys[$child->entity_key] = json_decode( $child->detail ?? '', true )['item_key'] ?? '';
+                }
+            }
+            $links = PlayerItemCatalog::linkedItems( [ $productKey, ...array_values( $materialKeys ) ],
+                CatalogShard::forKey( $key ) );
+            if ( isset( $links[$productKey] ) ) {
+                $html .= Html::rawElement( 'p', [], 'Produces ' . $links[$productKey] );
+            }
             $items = '';
             foreach ( $children as $child ) {
                 $suffix = $childKind === 'member' ? ' · ' . $child->wave :
                     ( $child->amount === null ? '' : ' × ' . $child->amount );
-                $items .= Html::element( 'li', [], $child->label . $suffix );
+                $link = $links[$materialKeys[$child->entity_key] ?? ''] ??
+                    ( $kind === 'recipe' ? PlayerItemCatalog::materialLink( $child->label, CatalogShard::forKey( $key ) ) :
+                        htmlspecialchars( $child->label ) );
+                $items .= Html::rawElement( 'li', [], $link . htmlspecialchars( $suffix ) );
             }
             if ( $items !== '' ) {
                 $html .= Html::element( 'h3', [ 'id' => 'zho-profile-members' ],
@@ -201,7 +217,6 @@ final class Hooks {
                     Html::rawElement( 'ul', [], $items ) . $pager->render( $title, [], '#zho-profile-members' );
             }
         }
-        $detail = json_decode( $row->detail ?? '', true );
         $properties = '';
         foreach ( [ 'properties', 'cprops' ] as $group ) {
             foreach ( $detail[$group] ?? [] as [ $name, $value ] ) {

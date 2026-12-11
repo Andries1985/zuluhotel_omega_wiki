@@ -51,12 +51,13 @@ final class SpecialCatalog extends SpecialPage {
             $pager = new CatalogPager( $request, count( $matches ), $pageSize );
             $result = array_slice( $matches, $pager->offset, $pager->size );
         } else {
-            $query = Catalog::search( $kind, $search, $shard );
+            $skillId = $kind === 'skill' && $search !== '' ? ClassSkillProfiles::searchSkillId( $search ) : null;
+            $query = Catalog::search( $kind, $skillId === null ? $search : '', $shard );
             if ( $kind === 'skill' ) {
-                $db = CargoUtils::getDB();
-                $playable = $db->buildLike( $db->anyString(), '"client_placeholder":false', $db->anyString() );
-                $reserved = implode( ',', ClassSkillProfiles::CLIENT_PLACEHOLDERS );
-                $query->andWhere( "(skill_id NOT IN ($reserved) OR detail $playable)" );
+                $query->andWhere( self::playableSkillCondition() );
+                if ( $skillId !== null ) {
+                    $query->andWhere( [ 'skill_id' => $skillId ] );
+                }
             }
             $pager = CatalogPager::forQuery( $request, $query, $pageSize );
             $result = $query->offset( $pager->offset )->limit( $pager->size )->caller( __METHOD__ )->fetchResultSet();
@@ -186,36 +187,89 @@ final class SpecialCatalog extends SpecialPage {
             Html::rawElement( 'ul', [ 'class' => 'zho-catalog-category-grid' ], $tiles );
     }
 
-    public static function prependNpcResults( $specialSearch, $output, string $term ): void {
-        $term = preg_replace( '/^NPC:/i', '', trim( $term ) );
+    private static function playableSkillCondition(): string {
+        $db = CargoUtils::getDB();
+        $playable = $db->buildLike( $db->anyString(), '"client_placeholder":false', $db->anyString() );
+        $reserved = implode( ',', ClassSkillProfiles::CLIENT_PLACEHOLDERS );
+        return "(skill_id NOT IN ($reserved) OR detail $playable)";
+    }
+
+    public static function prependCatalogResults( $specialSearch, $output, string $term ): void {
+        $kindFilter = '';
+        $term = trim( $term );
+        if ( preg_match( '/^(npc|item|class|skill|recipe):\s*(.+)$/iD', $term, $match ) ) {
+            $kindFilter = strtolower( $match[1] );
+            $term = $match[2];
+        }
         if ( $specialSearch->getRequest()->getInt( 'offset' ) > 0 ||
-            !preg_match( "/^[\pL\pN][\pL\pN\s._\/'-]{1,99}$/uD", $term )
+            !preg_match( "/^[\pL\pN][\pL\pN ._\/'-]{0,99}$/uD", $term )
         ) {
             return;
         }
-        $shard = CatalogShard::selection( $specialSearch->getRequest()->getVal( 'shard', CatalogShard::PRIMARY ) );
-        $matches = NpcVariants::search( $term, $shard, 0, 8 );
+        $shard = CatalogShard::selection( $specialSearch->getRequest()->getVal( 'shard', 'all' ) );
         $renderer = MediaWikiServices::getInstance()->getLinkRenderer();
-        $items = '';
-        foreach ( $matches as $row ) {
-            $items .= self::resultItem( $renderer, 'npc', $row );
+        $nav = '';
+        $searchTitle = self::getTitleFor( 'Search' );
+        foreach ( CatalogShard::LABELS as $key => $label ) {
+            $nav .= Html::element( 'a', [
+                'href' => $searchTitle->getLocalURL( [
+                    'search' => ( $kindFilter === '' ? '' : "$kindFilter:" ) . $term, 'shard' => $key, 'fulltext' => 1,
+                ] ),
+                'aria-current' => $shard === $key ? 'page' : null,
+            ], $label );
         }
-        if ( $items !== '' ) {
-            $url = CatalogShard::catalogUrl( $shard, 'npc', $term );
-            $output->addHTML( Html::rawElement( 'section', [ 'class' => 'zho-pol-search-matches' ],
-                Html::element( 'h2', [], 'NPC catalog matches' ) .
-                Html::rawElement( 'ul', [ 'class' => 'zho-pol-directory' ], $items ) .
-                Html::element( 'a', [ 'href' => $url ], 'See matches in the Shard catalog' ) ) );
+        $groups = '';
+        $types = $kindFilter === '' ? [ 'npc', 'item', 'skill', 'class', 'recipe' ] : [ $kindFilter ];
+        $exact = CargoUtils::getDB()->addQuotes( str_replace( '_', ' ', $term ) );
+        foreach ( $types as $kind ) {
+            if ( $kind === 'npc' ) {
+                $matches = NpcVariants::search( $term, $shard, 0, 8 );
+            } else {
+                $fields = match ( $kind ) {
+                    'item' => [ 'entity_key', 'label', 'detail' ],
+                    'skill' => [ 'entity_key', 'label', 'skill_id' ],
+                    default => [ 'entity_key', 'label' ],
+                };
+                $skillId = $kind === 'skill' ? ClassSkillProfiles::searchSkillId( $term ) : null;
+                $query = $kind === 'item' ? PlayerItemCatalog::query( $shard, $term, '', '', $fields ) :
+                    Catalog::search( $kind, $skillId === null ? $term : '', $shard, $fields );
+                if ( $kind === 'skill' ) {
+                    $query->andWhere( self::playableSkillCondition() );
+                    if ( $skillId !== null ) {
+                        $query->andWhere( [ 'skill_id' => $skillId ] );
+                    }
+                }
+                $matches = $query->options( [ 'ORDER BY' => [ "(label = $exact) DESC", 'label', 'entity_key' ] ] )
+                    ->limit( 8 )->caller( __METHOD__ )->fetchResultSet();
+            }
+            $items = '';
+            foreach ( $matches as $row ) {
+                $items .= self::resultItem( $renderer, $kind, $row, [], true );
+            }
+            if ( $items !== '' ) {
+                $label = Catalog::TYPES[$kind][1];
+                $groups .= Html::element( 'h3', [], $label === 'NPC' ? 'NPCs' : $label . ( $label === 'Class' ? 'es' : 's' ) ) .
+                    Html::rawElement( 'ul', [ 'class' => 'zho-pol-directory' ], $items ) .
+                    Html::element( 'a', [ 'href' => CatalogShard::catalogUrl( $shard, $kind, $term ) ],
+                        'See all in the shard catalog' );
+            }
         }
+        $output->addModuleStyles( 'ext.zhopolsync.catalog.styles' );
+        $output->addHTML( Html::rawElement( 'section', [ 'class' => 'zho-pol-search-matches' ],
+            Html::element( 'h2', [], 'Shard catalog matches' ) .
+            Html::rawElement( 'nav', [ 'class' => 'zho-pol-nav', 'aria-label' => 'Search shard' ], $nav ) .
+            ( $groups === '' ? Html::element( 'p', [], 'No catalog matches on the selected shard.' ) : $groups ) ) );
     }
 
-    private static function resultItem( LinkRenderer $renderer, string $kind, object $row, array $query = [] ): string {
+    private static function resultItem(
+        LinkRenderer $renderer, string $kind, object $row, array $query = [], bool $search = false
+    ): string {
         $title = Catalog::publicTitle( $kind, $row->entity_key );
         $label = CatalogShard::profileLabel( $kind, $row );
         $shard = CatalogShard::LABELS[CatalogShard::forKey( $row->entity_key )];
         return Html::rawElement( 'li', [],
             $renderer->makeKnownLink( $title, $label, [], $query ) . Html::element( 'small', [],
-                in_array( $kind, [ 'npc', 'class', 'skill' ], true ) ?
+                $search || in_array( $kind, [ 'npc', 'class', 'skill' ], true ) ?
                     $shard : $shard . ' · ' . CatalogShard::rawKey( $row->entity_key ) ) );
     }
 }

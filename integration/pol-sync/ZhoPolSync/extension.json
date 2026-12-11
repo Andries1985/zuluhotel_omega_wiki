@@ -38,7 +38,7 @@
     "OutputPageAfterGetHeadLinksArray": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::catalogViewport",
     "MovePageIsValidMove": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::noMoves",
     "SidebarBeforeOutput": "MediaWiki\\Extension\\ZhoPolSync\\ShardSidebar::build",
-    "SpecialSearchResultsPrepend": "MediaWiki\\Extension\\ZhoPolSync\\SpecialCatalog::prependNpcResults",
+    "SpecialSearchResultsPrepend": "MediaWiki\\Extension\\ZhoPolSync\\SpecialCatalog::prependCatalogResults",
     "ParserAfterParse": "MediaWiki\\Extension\\ZhoPolSync\\NpcCategories::categorize",
     "CategoryViewerGenerateLink": "MediaWiki\\Extension\\ZhoPolSync\\NpcCategories::categoryLink"
   },
