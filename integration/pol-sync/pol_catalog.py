@@ -36,6 +36,10 @@ OMEGA25_SPAWN_FILES = {
 CLASSES = "scripts/include/classes.inc"
 SKILLS = "pkg/systems/attributes/config/skillsdef.cfg"
 OMEGA25_SKILLS = "pkg/opt/shilhook/skillsdef.cfg"
+SPELL_CIRCLES = "config/circles.cfg"
+SPELLS = "pkg/std/spells/spells.cfg"
+FISH_CATCHES = "pkg/std/fishing/catchtable.cfg"
+OMEGA25_FISHING = "pkg/std/fishing/fishing.inc"
 NPC_INPUT = "config/npcdesc.cfg"
 ITEM_INPUT = "config/itemdesc.cfg"
 ITEM_TYPES = {"item", "container", "spellbook", "door", "house", "boat", "map", "weapon", "armor"}
@@ -192,7 +196,9 @@ def selected_path(path, shard="omega3"):
     spawn_files = OMEGA25_SPAWN_FILES if shard == "omega25" else SPAWN_FILES
     recipes = OMEGA25_RECIPE_FILES if shard == "omega25" else RECIPE_FILES
     skills = OMEGA25_SKILLS if shard == "omega25" else SKILLS
-    return path in spawn_files or path in recipes or path in {CLASSES, skills} or (
+    return path in spawn_files or path in recipes or path in {CLASSES, skills, SPELL_CIRCLES, SPELLS} or (
+        path == (OMEGA25_FISHING if shard == "omega25" else FISH_CATCHES)
+    ) or (
         lower in {NPC_INPUT, ITEM_INPUT}
         or lower.startswith("pkg/") and lower.endswith(("/npcdesc.cfg", "/itemdesc.cfg"))
         or lower.startswith("pkg/opt/decoratefacets/decorations/") and lower.endswith("/spawnpoints.cfg")
@@ -215,7 +221,8 @@ def tracked_inputs(repo, commit, shard):
 def input_blocks(repo, commit, cache, shard="omega3"):
     cache.mkdir(parents=True, exist_ok=True)
     for path, oid in tracked_inputs(repo, commit, shard):
-        key = cache / f"{INDEX_VERSION}-{oid}-{int(path == CLASSES)}.json"
+        parser = 2 if path == OMEGA25_FISHING else int(path == CLASSES)
+        key = cache / f"{INDEX_VERSION}-{oid}-{parser}.json"
         if key.exists():
             blocks = json.loads(key.read_bytes())
         else:
@@ -233,6 +240,9 @@ def input_blocks(repo, commit, cache, shard="omega3"):
                 blocks = [["Class", value, [["Class skill", name.replace("_", " ")]
                                            for name in skills.get(symbol, [])]]
                           for symbol, value in CLASS_ID.findall(text)]
+            elif path == OMEGA25_FISHING:
+                function = re.search(r"(?ims)^function\s+RandomFish\(character\)\s*(.*?)^endfunction", text)
+                blocks = omega25_fishing_bands(function[1]) if function else []
             else:
                 blocks = parse_blocks(text, path)
             temp = key.with_suffix(".tmp")
@@ -250,6 +260,7 @@ def make_catalog(inputs, shard="omega3"):
     spawn_files = OMEGA25_SPAWN_FILES if omega25 else SPAWN_FILES
     recipes = OMEGA25_RECIPE_FILES if omega25 else RECIPE_FILES
     skills = OMEGA25_SKILLS if omega25 else SKILLS
+    skill_inputs = {}
 
     def add(kind, key, label, source, data, **extra):
         key = prefix + key
@@ -264,6 +275,9 @@ def make_catalog(inputs, shard="omega3"):
 
     for path, blocks in inputs:
         source_paths.add(path)
+        if path in {SPELL_CIRCLES, SPELLS, FISH_CATCHES, OMEGA25_FISHING}:
+            skill_inputs[path] = blocks
+            continue
         basename = PurePosixPath(path).name.lower()
         package = "core" if path == NPC_INPUT else component(path.split("/")[-3 if "/config/" in path else -2])
         for kind, raw_key, entries in blocks:
@@ -361,6 +375,7 @@ def make_catalog(inputs, shard="omega3"):
         add("item", object_key(objtype), fields.get("desc") or label, path, data,
             objtype=objtype, graphic=number(fields.get("graphic")), item_class=kind,
             weight=fields.get("weight"), armor=number(fields.get("ar")))
+    supplement_skills(rows, prefix, skill_inputs)
     missing = {NPC_INPUT, ITEM_INPUT, *spawn_files} - source_paths
     if missing:
         raise ValueError(f"Required source files missing: {', '.join(sorted(missing))}")
@@ -368,3 +383,54 @@ def make_catalog(inputs, shard="omega3"):
         if not any(key.startswith(required) for key in rows):
             raise ValueError(f"No records parsed for {required}. Refusing a partial snapshot.")
     return rows
+
+
+def supplement_skills(rows, prefix, inputs):
+    circles = {number(key): fields_of(fields) for kind, key, fields in inputs.get(SPELL_CIRCLES, [])
+               if kind.lower() == "circle"}
+    spells = []
+    for kind, key, fields in inputs.get(SPELLS, []):
+        if kind.lower() != "spell":
+            continue
+        props = fields_of(fields)
+        circle = number(props.get("circle"))
+        circle_props = circles.get(circle, {})
+        reagents = [unquote(value) for name, value in fields if name.lower() == "reagent"]
+        spells.append([number(key), props.get("name", key), circle,
+                       number(circle_props.get("difficulty")), number(circle_props.get("mana")),
+                       ", ".join(reagents)])
+    if spells and "skill/" + prefix + "25" in rows:
+        rows["skill/" + prefix + "25"]["data"]["spells"] = sorted(spells, key=lambda row: row[0])
+
+    catches = []
+    for kind, key, fields in inputs.get(FISH_CATCHES, []):
+        if kind.lower() != "fish":
+            continue
+        props = fields_of(fields)
+        objtype = number(props.get("objtype") or props.get("objtypeeast"))
+        item_key = prefix + object_key(objtype) if objtype is not None else ""
+        item = rows.get("item/" + item_key)
+        catches.append([item["label"] if item else key, item_key if item else "",
+                        props.get("tier", ""), props.get("location", ""), props.get("realm", ""),
+                        number(props.get("minskill"))])
+    if catches and "skill/" + prefix + "18" in rows:
+        rows["skill/" + prefix + "18"]["data"]["catches"] = catches
+    bands = inputs.get(OMEGA25_FISHING, [])
+    if bands and "skill/" + prefix + "18" in rows:
+        rows["skill/" + prefix + "18"]["data"]["fishing_bands"] = bands
+
+
+def omega25_fishing_bands(source):
+    """Recognize the skill-roll and three outcome branches used by Live-Shard."""
+    source = "\n".join(strip_comments(line) for line in source.splitlines())
+    roll = re.search(r"(?is)GetEffectiveSkill\(\s*character\s*,\s*SKILLID_FISHING\s*\)\s*;"
+                     r"\s*var\s+thisone\s*:=\s*Random\(currentskill\)\s*\+\s*1\s*;", source)
+    bands = re.search(r"(?is)\bif\s*\(thisone\s*<\s*(\d+)\s*\)(.*?)"
+                      r"\belseif\s*\(thisone\s*<\s*(\d+)\s*\)(.*?)\belse\b(.*?)\bendif\b", source)
+    if not roll or not bands:
+        return []
+    low, high = map(int, (bands[1], bands[3]))
+    if not (1 < low < high and "UOBJ_FISH_START" in bands[2]
+            and "UOBJ_SFISH_START" in bands[4] and re.search(r"Random\(\d+\)\s*\+\s*0xA368", bands[5], re.I)):
+        return []
+    return [["Common fish", 1, low - 1], ["Special fish", low, high - 1], ["High-tier fish", high, None]]

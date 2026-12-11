@@ -1,0 +1,11 @@
+To use provocation you will need to have an instrument in your backpack.
+
+Provocation check both provocation skill and musicianship skill to see if you succeed.
+
+Provocation is used to provoke one npc on to another npc/player, if successful the npc will start attacking the targeted npc/player
+
+Success chance will increase with skill and specialization in bard class.
+
+
+
+[[Category:Skills]]

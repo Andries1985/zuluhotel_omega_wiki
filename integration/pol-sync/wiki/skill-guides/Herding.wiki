@@ -1,0 +1,4 @@
+To use herding you will need to double-click a shepherd’s crook and target the npc you want to herd then select the place you want to herd it to.
+
+
+[[Category:Skills]]

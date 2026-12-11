@@ -16,6 +16,7 @@ __NOEDITSECTION__
 <ul class="zho-home-links">
 <li class="zho-home-icon-npc">[{{fullurl:Special:PolCatalog|shard=omega25&type=npc}} NPCs]</li>
 <li class="zho-home-icon-item">[{{fullurl:Special:PolCatalog|shard=omega25&type=item}} Items]</li>
+<li class="zho-home-icon-class">[{{fullurl:Special:PolCatalog|shard=omega25&type=class}} Classes]</li>
 <li class="zho-home-icon-skill">[{{fullurl:Special:PolCatalog|shard=omega25&type=skill}} Skills]</li>
 <li class="zho-home-icon-crafting">[{{fullurl:Special:PolCatalog|shard=omega25&type=recipe}} Crafting]</li>
 </ul>
@@ -25,6 +26,7 @@ __NOEDITSECTION__
 <ul class="zho-home-links">
 <li class="zho-home-icon-npc">[{{fullurl:Special:PolCatalog|shard=omega3&type=npc}} NPCs]</li>
 <li class="zho-home-icon-item">[{{fullurl:Special:PolCatalog|shard=omega3&type=item}} Items]</li>
+<li class="zho-home-icon-class">[{{fullurl:Special:PolCatalog|shard=omega3&type=class}} Classes]</li>
 <li class="zho-home-icon-skill">[{{fullurl:Special:PolCatalog|shard=omega3&type=skill}} Skills]</li>
 <li class="zho-home-icon-crafting">[{{fullurl:Special:PolCatalog|shard=omega3&type=recipe}} Crafting]</li>
 </ul>

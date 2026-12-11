@@ -84,6 +84,13 @@ final class Hooks {
             $output->addModuleStyles( 'ext.zhopolsync.home' );
             $output->addBodyClasses( 'zho-home-view' );
         }
+        if ( self::isClassCategory( $output ) ) {
+            $cards = ClassSkillProfiles::categoryCards();
+            if ( $cards !== '' ) {
+                $output->addBodyClasses( 'zho-class-category' );
+                $output->addHTML( $cards );
+            }
+        }
         if ( $output->getTitle()?->isSpecial( 'CargoTables' ) ) {
             $output->addModules( 'ext.zhopolsync.cargo' );
         }
@@ -94,9 +101,17 @@ final class Hooks {
             !$output->getContext()->getRequest()->getCheck( 'oldid' );
     }
 
+    private static function isClassCategory( $output ): bool {
+        $title = $output->getTitle();
+        $request = $output->getContext()->getRequest();
+        return $title?->getNamespace() === NS_CATEGORY && $title->getDBkey() === 'Classes' &&
+            $request->getVal( 'action', 'view' ) === 'view' && !$request->getCheck( 'oldid' ) &&
+            !$request->getCheck( 'diff' );
+    }
+
     public static function catalogViewport( array &$tags, $output ): void {
         $title = $output->getTitle();
-        if ( self::isCurrentMainPage( $output ) || $title?->isSpecial( 'PolCatalog' ) ||
+        if ( self::isCurrentMainPage( $output ) || self::isClassCategory( $output ) || $title?->isSpecial( 'PolCatalog' ) ||
             in_array( $title?->getNamespace(), [ Catalog::TYPES['class'][0], Catalog::TYPES['skill'][0] ], true )
         ) {
             $tags['meta-viewport'] = Html::element( 'meta', [

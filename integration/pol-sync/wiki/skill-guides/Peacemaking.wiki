@@ -1,0 +1,12 @@
+To use peacemaking you will need to have an instrument in your backpack.
+
+Peacemaking checks both peacemaking skill and musicianship skill to see if you succeed.
+
+If your target is a player it will check the players intelligence for difficulty up to a max of 150 difficulty.
+
+If you manage to successfully peacemake a npc it will turn of war mode.
+
+Range will increase with skill and specialization in bard class.
+
+
+[[Category:Skills]]

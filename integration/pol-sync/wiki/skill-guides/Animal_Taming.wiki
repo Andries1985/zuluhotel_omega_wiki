@@ -1,0 +1,3 @@
+The shard pages above list tameable creatures, their minimum Animal Taming skill, and what they eat.
+
+[[Category:Skills]]

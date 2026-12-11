@@ -1,0 +1,12 @@
+The shard catalogs list this skill as Enticement.
+
+To use discordance you will need to have an instrument in your backpack.
+
+Discordance check both discordance skill and musicianship skill to see if you succeed.
+
+If you manage to successfully discordance a npc it will turn of war mode and start to follow you.
+
+Range and follow time will increase with skill and specialization in bard class.
+
+
+[[Category:Skills]]

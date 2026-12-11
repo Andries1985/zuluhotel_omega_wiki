@@ -108,3 +108,20 @@ The script verifies indexed hashes before updating its checkpoint. On retry it r
 Source placements that cannot be decoded retain the coordinates and original configuration in the record. Their spawn-member lists remain empty until the source encoding is corrected. The catalog documents tracked configuration. The live world’s runtime-only placements require a separate source export.
 
 The canonical item ID is its hexadecimal entity key. Cargo’s signed `objtype` Integer is populated where representable. Values above its range remain available through the hexadecimal key and protected source record. A repeat import reindexes a protected record if its revision is current and its Cargo row is missing or stale, without creating another wiki revision.
+## Classes and skill requirements
+
+The homepage links directly to the classes for each shard. `Category:Classes` keeps the leveling guide and renders class cards from the active records for each shard. The catalog keeps shard switching, section-specific search, and NPC drill-down navigation.
+
+| Skill pages | Data and interpretation |
+| --- | --- |
+| Animal Taming | Active NPC templates. Show the effective minimum skill and food. |
+| Provocation, Peacemaking, Enticement | Active NPC templates and the matching POL scripts. Omega 3 reads `provoke`, `peacemake`, and `entice`. Omega 2.5 reads `provoke` for all three. Show base roll difficulty. Missing or zero values use 100 and values above 150 use 150. Instance overrides and targeting rules still apply. |
+| Herding | The template taming value or its `tamableAt` property sets the base roll difficulty. The herding scripts also check the target in game. |
+| Snooping, Stealing | Omega 3 reads NPC template fields, and Omega 2.5 reads the NPC object properties. The tables expose configured NPC baselines. The generated item can carry its own Stealing difficulty. |
+| Archery, Fencing, Mace Fighting, Swordsmanship, Parrying | Show configured weapon damage and speed or shield armor from the active item catalog. |
+| Mining, Lumberjacking | Show harvesting difficulty and, for ore, smelting difficulty from the respective package's `itemdesc.cfg`. |
+| Alchemy, Blacksmithy, Bowcraft and Fletching, Carpentry, Cooking, Inscription, Tailoring, Tinkering | Show synced recipes, minimum skill and any materials indexed by the recipe parser. |
+| Magery | The updater adds the 64 standard spells from `pkg/std/spells/spells.cfg` and joins each to `config/circles.cfg` for casting difficulty and base mana. |
+| Fishing | The Omega 3 updater adds locations, realms, and minimum effective skill from `pkg/std/fishing/catchtable.cfg`. For Omega 2.5 it reads the catch roll bands from `RandomFish` in `pkg/std/fishing/fishing.inc`. |
+
+The guide pages under `wiki/skill-guides/` preserve the legacy prose while pointing readers to the shard-specific Animal Taming, Provocation, Peacemaking, Enticement and Herding profiles. Their original revisions retain the old tables. Keep other legacy tables pending rule-by-rule verification, especially for target-dependent Lockpicking, healing and poison mechanics, appraisal, and cartography. Omega 3's checked-in `lockpicking.cfg` is marked unused, and the live lockpicking script reads difficulty from the specific chest.

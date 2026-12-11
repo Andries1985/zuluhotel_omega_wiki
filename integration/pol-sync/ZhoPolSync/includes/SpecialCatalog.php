@@ -29,21 +29,11 @@ final class SpecialCatalog extends SpecialPage {
         $category = $kind === 'npc' ? mb_substr( trim( $this->getRequest()->getVal( 'category', '' ) ), 0, 80 ) : '';
         $browseCategories = $kind === 'npc' && $category === '' && $search === '';
         $offset = max( 0, $this->getRequest()->getInt( 'offset' ) );
-        $nav = '';
-        foreach ( Catalog::TYPES as $key => [ $id, $label ] ) {
-            if ( $id !== null ) {
-                $nav .= Html::element( 'a', [
-                    'href' => CatalogShard::catalogUrl( $shard, $key, $search, $key === 'npc' ? $category : '' ),
-                    'aria-current' => $kind === $key ? 'page' : null,
-                ], $label );
-            }
-        }
         $categoryIndex = $browseCategories || $category !== '' ? NpcCategories::browseIndex( $shard ) : [];
         $form = $this->searchForm( $shard, $kind, $search, $category );
         $breadcrumb = $kind === 'npc' ?
             CatalogShard::npcBreadcrumb( $shard, $category, $search !== '' ? 'Search results' : null ) : '';
-        $navigation = $breadcrumb . CatalogShard::nav( $shard, $kind, $search, $category ) .
-            Html::rawElement( 'nav', [ 'class' => 'zho-pol-nav', 'aria-label' => 'Catalog sections' ], $nav );
+        $navigation = $breadcrumb . CatalogShard::nav( $shard, $kind, $search, $category );
         if ( $browseCategories ) {
             $output->addHTML( $navigation . $form . self::categoryTiles( $shard, $categoryIndex ) );
             return;
@@ -84,7 +74,7 @@ final class SpecialCatalog extends SpecialPage {
                 }
             }
         }
-        $heading = '';
+        $heading = $kind === 'class' ? Html::element( 'h2', [], 'Classes' ) : '';
         if ( $category !== '' ) {
             $heading = Html::element( 'h2', [], $category );
         } elseif ( $shard === CatalogShard::OMEGA25 && $kind === 'item' ) {
@@ -96,7 +86,7 @@ final class SpecialCatalog extends SpecialPage {
             ( $search === '' ? 'No records have been imported in this section.' : 'No records match your search.' );
         $output->addHTML( $navigation . $form . $heading .
             ( $items === '' ? Html::element( 'p', [], $empty ) : Html::rawElement( 'ul', [
-                'class' => $category !== '' ? 'zho-catalog-npc-grid' : 'zho-pol-directory',
+                'class' => $category !== '' || $kind === 'class' ? 'zho-catalog-npc-grid' : 'zho-pol-directory',
             ], $items ) ) . ( $pages === '' ? '' : Html::rawElement( 'nav', [
                 'class' => $category !== '' ? 'zho-pol-nav zho-catalog-pages' : 'zho-pol-nav',
                 'aria-label' => 'Result pages',
