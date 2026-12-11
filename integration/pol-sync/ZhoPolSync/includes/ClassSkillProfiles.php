@@ -325,7 +325,7 @@ final class ClassSkillProfiles {
         }
         if ( !empty( $detail['fishing_bands'] ) ) {
             foreach ( $detail['fishing_bands'] as [ $catch, $low, $high ] ) {
-                $rows[] = [ htmlspecialchars( $catch ), $high === null ? "$low+" : "$low–$high" ];
+                $rows[] = [ htmlspecialchars( $catch ), $high === null ? "$low+" : "{$low}–{$high}" ];
             }
             return Html::element( 'p', [], 'The game rolls from 1 to your effective Fishing skill to choose a catch tier.' ) .
                 self::table( 'Fishing roll outcomes', [ 'Catch tier', 'Roll' ], $rows );
