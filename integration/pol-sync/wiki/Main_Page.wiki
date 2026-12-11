@@ -1,0 +1,42 @@
+__NOTOC__
+__NOEDITSECTION__
+<div class="zho-home">
+<div class="zho-home-intro">
+<div>
+<h1 class="zho-home-title">Zuluhotel Omega Wiki</h1>
+<p>Find creatures, gear, skills, and recipes for your Ultima Online shard.</p>
+</div>
+<div class="zho-home-sprite">[[File:Npc-body-12.gif|alt=|link=]]</div>
+</div>
+
+<h2 class="zho-home-section">Choose your shard</h2>
+<div class="zho-home-shards">
+<div class="zho-home-card" role="group" aria-labelledby="zho-home-omega3">
+<h3 id="zho-home-omega3">Omega 3</h3>
+<p class="zho-home-lead">[{{fullurl:Special:PolCatalog|shard=omega3}} Browse Omega 3]</p>
+<ul class="zho-home-links">
+<li>[{{fullurl:Special:PolCatalog|shard=omega3&type=npc}} NPCs]</li>
+<li>[{{fullurl:Special:PolCatalog|shard=omega3&type=item}} Items]</li>
+<li>[{{fullurl:Special:PolCatalog|shard=omega3&type=skill}} Skills]</li>
+<li>[{{fullurl:Special:PolCatalog|shard=omega3&type=recipe}} Crafting]</li>
+</ul>
+</div>
+<div class="zho-home-card" role="group" aria-labelledby="zho-home-omega25">
+<h3 id="zho-home-omega25">Omega 2.5</h3>
+<p class="zho-home-lead">[{{fullurl:Special:PolCatalog|shard=omega25}} Browse Omega 2.5]</p>
+<ul class="zho-home-links">
+<li>[{{fullurl:Special:PolCatalog|shard=omega25&type=npc}} NPCs]</li>
+<li>[{{fullurl:Special:PolCatalog|shard=omega25&type=item}} Items]</li>
+<li>[{{fullurl:Special:PolCatalog|shard=omega25&type=skill}} Skills]</li>
+<li>[{{fullurl:Special:PolCatalog|shard=omega25&type=recipe}} Crafting]</li>
+</ul>
+</div>
+</div>
+
+<h2 class="zho-home-section">Start here</h2>
+<ul class="zho-home-links">
+<li>[[New Player Guide]]</li>
+<li>[[Rules]]</li>
+<li>[[Browse Guides|Browse guides]]</li>
+</ul>
+</div>

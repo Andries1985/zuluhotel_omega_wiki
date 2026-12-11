@@ -1,0 +1,16 @@
+Browse the wiki's guides by topic. For shard-specific gameplay data, [[Main Page|choose your shard]].
+
+== Mechanics ==
+<categorytree mode="pages" hideroot="on">Mechanics</categorytree>
+
+== Character classes ==
+<categorytree mode="pages" hideroot="on">Classes</categorytree>
+
+== Items and modifiers ==
+<categorytree mode="pages" hideroot="on">Items</categorytree>
+
+== Monster manual ==
+<categorytree mode="categories" hideroot="on">NPCs</categorytree>
+
+== Skills ==
+<categorytree mode="pages" hideroot="on">Skills</categorytree>

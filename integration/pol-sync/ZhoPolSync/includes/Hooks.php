@@ -77,6 +77,12 @@ final class Hooks {
             $output->setDisplayTitle( $npcDisplayTitle );
         }
         $output->addModuleStyles( 'ext.zhopolsync.styles' );
+        if ( $output->isArticle() && $output->getTitle()?->equals( Title::newMainPage() ) &&
+            !$output->getContext()->getRequest()->getCheck( 'oldid' )
+        ) {
+            $output->addModuleStyles( 'ext.zhopolsync.home' );
+            $output->addBodyClasses( 'zho-home-view' );
+        }
         if ( $output->getTitle()?->isSpecial( 'CargoTables' ) ) {
             $output->addModules( 'ext.zhopolsync.cargo' );
         }
@@ -87,9 +93,6 @@ final class Hooks {
         $identity = Catalog::keyFromTitle( $title );
         if ( !$identity ) {
             if ( $title->getNamespace() === NS_MAIN ) {
-                if ( $title->equals( Title::newMainPage() ) ) {
-                    $article->getContext()->getOutput()->addHTML( CatalogShard::nav() );
-                }
                 self::legacyNpc( $article );
             }
             return;
