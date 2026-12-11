@@ -30,6 +30,10 @@ final class NpcVariants {
     }
 
     public static function search( string $term, string $shard, int $offset, int $limit, ?array $keys = null ): array {
+        return array_slice( self::matchingProfiles( $term, $shard, $keys ), $offset, $limit );
+    }
+
+    public static function matchingProfiles( string $term, string $shard, ?array $keys = null ): array {
         $query = Catalog::search( 'npc', $term, $shard, self::IDENTITY_FIELDS );
         if ( $keys !== null ) {
             if ( !$keys ) {
@@ -58,7 +62,7 @@ final class NpcVariants {
             ( $a[0] <=> $b[0] ) ?: strnatcasecmp( $a[1], $b[1] ) ?:
             strnatcasecmp( $a[2]->entity_key, $b[2]->entity_key )
         );
-        return array_map( static fn ( array $group ) => $group[2], array_slice( $groups, $offset, $limit ) );
+        return array_map( static fn ( array $group ) => $group[2], $groups );
     }
 
     public static function members( string $key, string $label, string $source, ?string $family ): array {

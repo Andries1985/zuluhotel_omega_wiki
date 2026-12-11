@@ -13,6 +13,9 @@ final class Hooks {
 
     public static function register(): void {
         global $wgGrantPermissions, $wgGrantPermissionGroups, $wgGroupPermissions;
+        global $wgLogos, $wgResourceBasePath;
+        $logo = "$wgResourceBasePath/extensions/ZhoPolSync/resources/logo.png";
+        $wgLogos['1x'] = $wgLogos['icon'] = $logo;
         $wgGrantPermissions['zhopolsync']['pol-sync'] = true;
         $wgGrantPermissions['zhopolsync']['skip-moderation'] = true;
         $wgGrantPermissionGroups['zhopolsync'] = 'advanced';
@@ -61,11 +64,11 @@ final class Hooks {
     public static function sidebar( $skin, array &$sidebar ): void {
         $section = isset( $sidebar['NAVIGATION'] ) ? 'NAVIGATION' : 'navigation';
         $sidebar[$section][] = [
-            'text' => 'Omega 3 catalog', 'href' => CatalogShard::catalogUrl( CatalogShard::PRIMARY ),
+            'text' => 'ZH Omega 3 catalog', 'href' => CatalogShard::catalogUrl( CatalogShard::PRIMARY ),
             'id' => 'n-zho-pol-catalog', 'active' => false
         ];
         $sidebar[$section][] = [
-            'text' => 'Omega 2.5 catalog', 'href' => CatalogShard::catalogUrl( CatalogShard::OMEGA25 ),
+            'text' => 'ZH Omega 2.5 catalog', 'href' => CatalogShard::catalogUrl( CatalogShard::OMEGA25 ),
             'id' => 'n-zho-pol-omega25', 'active' => false
         ];
     }

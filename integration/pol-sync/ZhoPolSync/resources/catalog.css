@@ -37,6 +37,82 @@
     inline-size: min(100%, 20rem);
 }
 
+.skin-vector-2022 .mw-logo-icon {
+    object-fit: contain;
+}
+
+.skin-vector-2022 .mw-logo-wordmark {
+    white-space: nowrap;
+}
+
+@media (max-width: 575px) {
+    .skin-vector-2022 .mw-logo .mw-logo-icon {
+        display: block;
+        inline-size: 2rem;
+        block-size: 2rem;
+        margin-inline-end: .25rem;
+    }
+
+    .skin-vector-2022 .mw-logo-wordmark {
+        font-size: 0 !important;
+    }
+
+    .skin-vector-2022 .mw-logo-wordmark::after {
+        content: "ZH Wiki" / "";
+        font-size: 1rem;
+    }
+}
+
+@media (min-width: 1120px) {
+    .skin-vector-2022 .vector-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) min(39vw, 33rem) minmax(0, 1fr);
+        align-items: center;
+    }
+
+    .skin-vector-2022 .vector-header > .vector-header-end {
+        display: contents;
+    }
+
+    .skin-vector-2022 .vector-header #p-search {
+        grid-column: 2;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        margin: 0;
+    }
+
+    .skin-vector-2022 .vector-header .vector-user-links {
+        grid-column: 3;
+        justify-self: end;
+    }
+}
+
+.zho-catalog-pages {
+    gap: .4rem;
+}
+
+.zho-catalog-pages a,
+.zho-catalog-pages [aria-current="page"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    padding: .3rem .6rem;
+    border: 1px solid #59452e;
+    border-radius: .35rem;
+    background: #191511;
+}
+
+.zho-catalog-pages [aria-current="page"] {
+    color: #f1e5ce;
+    border-color: #ad854a;
+    background: #392918;
+    font-weight: 700;
+}
+
 .mw-body .zho-catalog-category-grid,
 .mw-body .zho-catalog-npc-grid {
     display: grid;

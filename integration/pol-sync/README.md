@@ -48,7 +48,7 @@ Run this from `integration/pol-sync/` using the shard checkout and selected sour
 
 The shard catalog and categories list one entry per NPC variant group. Grouping uses the normalized name, shard, source file, package and source family. A number at the end of a display name is removed when its stem matches the numbered template ID. For example, `arcanedaemon2` and `arcanedaemon` appear together as **Arcane Daemon**, while **Orc** and **Orc Warrior** remain separate. The catalog capitalizes NPC labels and shows the shard beside them. An exact template search such as `orc2` opens that variant.
 
-The NPC catalog opens with category tiles for the selected shard. The tiles use the existing family, subgroup, and boss assignments, and count grouped NPCs rather than individual templates. Active records without a public category appear under **Other NPCs**. Open a tile for a paginated grid of NPC profiles and search within that category. Search from the tile overview to find an NPC across the selected shard.
+The NPC catalog opens with category tiles for the selected shard. The tiles use the existing family, subgroup, and boss assignments, and count grouped NPCs rather than individual templates. Active records without a public category appear under **Other NPCs**. Open a tile for a grid of up to 100 NPC profiles per page with numbered navigation. Search within the category or use the tile overview to search across the selected shard.
 
 The breadcrumb links back to the selected shard's NPC overview and, when browsing within one, the originating category. Profile links opened from a category carry that browsing context through the NPC variant links. A shard switch keeps the category when it also contains the destination NPC group. Otherwise the destination breadcrumb links to that shard's NPC overview. Opening a profile directly shows its shard's overview as the parent.
 
@@ -60,7 +60,7 @@ On NPC article views, the page heading and browser title use the display name an
 
 ## Wiki homepage
 
-[Main Page wikitext](wiki/Main_Page.wiki) provides the shard links and the Start Here section. [Browse Guides wikitext](wiki/Browse_Guides.wiki) contains the category trees from the previous homepage. The extension applies a device-width viewport and [homepage styling](ZhoPolSync/resources/home.css) to the current Main Page article view. The hero uses the existing `File:Npc-body-12.gif` walking animation, hidden for readers who prefer reduced motion. Update the versioned wikitext when changing either wiki page.
+[Main Page wikitext](wiki/Main_Page.wiki) provides the shard cards and Start Here links. [Browse Guides wikitext](wiki/Browse_Guides.wiki) contains the category trees from the previous homepage. The extension applies a device-width viewport and [homepage styling](ZhoPolSync/resources/home.css) to the current Main Page article view. The card buttons use [MediaWiki’s built-in icon library](ZhoPolSync/resources/home-icons.less). The hero uses the existing `File:Npc-body-12.gif` walking animation, hidden for readers who prefer reduced motion. The header uses the [supplied logo](ZhoPolSync/resources/logo.png), centers desktop search, and abbreviates the wordmark to **ZH Wiki** at narrow widths. Update the versioned wikitext when changing either wiki page.
 
 ## Verify NPC coverage and navigation
 

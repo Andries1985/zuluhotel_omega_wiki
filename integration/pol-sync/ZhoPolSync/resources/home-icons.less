@@ -1,0 +1,35 @@
+@import 'mediawiki.skin.variables.less';
+
+.zho-home .zho-home-links li > a::before {
+    content: "";
+    flex: none;
+    margin-inline-end: .4rem;
+}
+
+.zho-home .zho-home-icon-npc > a::before {
+    .cdx-mixin-css-icon( @cdx-icon-user-group, #f4c96b, 1rem );
+}
+
+.zho-home .zho-home-icon-item > a::before {
+    .cdx-mixin-css-icon( @cdx-icon-folder-placeholder, #f4c96b, 1rem );
+}
+
+.zho-home .zho-home-icon-skill > a::before {
+    .cdx-mixin-css-icon( @cdx-icon-star, #f4c96b, 1rem );
+}
+
+.zho-home .zho-home-icon-crafting > a::before {
+    .cdx-mixin-css-icon( @cdx-icon-settings, #f4c96b, 1rem );
+}
+
+.zho-home .zho-home-icon-guide > a::before {
+    .cdx-mixin-css-icon( @cdx-icon-book, #f4c96b, 1rem );
+}
+
+.zho-home .zho-home-icon-rules > a::before {
+    .cdx-mixin-css-icon( @cdx-icon-article-check, #f4c96b, 1rem );
+}
+
+.zho-home .zho-home-icon-browse > a::before {
+    .cdx-mixin-css-icon( @cdx-icon-articles, #f4c96b, 1rem );
+}

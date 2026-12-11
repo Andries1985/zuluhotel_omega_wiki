@@ -9,6 +9,9 @@ use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\Title\Title;
 
 final class SpecialCatalog extends SpecialPage {
+    private const CATEGORY_PAGE_SIZE = 100;
+    private const SEARCH_PAGE_SIZE = 50;
+
     public function __construct() {
         parent::__construct( 'PolCatalog' );
     }
@@ -47,28 +50,38 @@ final class SpecialCatalog extends SpecialPage {
         }
 
         $keys = $category !== '' ? array_merge( ...array_values( $categoryIndex[$category] ?? [] ) ) : null;
-        $result = $kind === 'npc' ? NpcVariants::search( $search, $shard, $offset, 51, $keys ) :
-            Catalog::search( $kind, $search, $shard )->offset( $offset )->limit( 51 )
-                ->caller( __METHOD__ )->fetchResultSet();
+        $pages = '';
+        $pageSize = $category !== '' ? self::CATEGORY_PAGE_SIZE : self::SEARCH_PAGE_SIZE;
+        if ( $category !== '' ) {
+            $matches = NpcVariants::matchingProfiles( $search, $shard, $keys );
+            $pageCount = max( 1, (int)ceil( count( $matches ) / $pageSize ) );
+            $page = min( $pageCount, max( 1, $this->getRequest()->getInt( 'page', intdiv( $offset, $pageSize ) + 1 ) ) );
+            $result = array_slice( $matches, ( $page - 1 ) * $pageSize, $pageSize );
+            $pages = $this->categoryPages( $shard, $category, $search, $page, $pageCount );
+        } else {
+            $result = $kind === 'npc' ? NpcVariants::search( $search, $shard, $offset, $pageSize + 1 ) :
+                Catalog::search( $kind, $search, $shard )->offset( $offset )->limit( $pageSize + 1 )
+                    ->caller( __METHOD__ )->fetchResultSet();
+        }
         $items = '';
         $index = 0;
         $profileContext = $category !== '' ? [ 'category' => $category, 'shard' => $shard ] :
             ( $kind === 'npc' && $shard === 'all' ? [ 'shard' => $shard ] : [] );
         foreach ( $result as $row ) {
-            if ( $index++ === 50 ) {
+            if ( $index++ === $pageSize ) {
                 break;
             }
             $items .= self::resultItem( $this->getLinkRenderer(), $kind, $row, $profileContext );
         }
-        $pages = '';
-        foreach ( [ 'Previous' => $offset - 50, 'Next' => $offset + 50 ] as $label => $next ) {
-            if ( $next >= 0 && ( $label !== 'Next' || $index > 50 ) ) {
-                $pages .= Html::element( 'a', [
-                    'href' => $this->getPageTitle()->getLocalURL(
-                        [ 'shard' => $shard, 'type' => $kind, 'q' => $search, 'offset' => $next ] +
-                        ( $category !== '' ? [ 'category' => $category ] : [] )
-                    ),
-                ], $label );
+        if ( $category === '' ) {
+            foreach ( [ 'Previous' => $offset - $pageSize, 'Next' => $offset + $pageSize ] as $label => $next ) {
+                if ( $next >= 0 && ( $label !== 'Next' || $index > $pageSize ) ) {
+                    $pages .= Html::element( 'a', [
+                        'href' => $this->getPageTitle()->getLocalURL(
+                            [ 'shard' => $shard, 'type' => $kind, 'q' => $search, 'offset' => $next ]
+                        ),
+                    ], $label );
+                }
             }
         }
         $heading = '';
@@ -84,7 +97,29 @@ final class SpecialCatalog extends SpecialPage {
         $output->addHTML( $navigation . $form . $heading .
             ( $items === '' ? Html::element( 'p', [], $empty ) : Html::rawElement( 'ul', [
                 'class' => $category !== '' ? 'zho-catalog-npc-grid' : 'zho-pol-directory',
-            ], $items ) ) . Html::rawElement( 'nav', [ 'class' => 'zho-pol-nav', 'aria-label' => 'Result pages' ], $pages ) );
+            ], $items ) ) . ( $pages === '' ? '' : Html::rawElement( 'nav', [
+                'class' => $category !== '' ? 'zho-pol-nav zho-catalog-pages' : 'zho-pol-nav',
+                'aria-label' => 'Result pages',
+            ], $pages ) ) );
+    }
+
+    private function categoryPages( string $shard, string $category, string $search, int $page, int $last ): string {
+        if ( $last === 1 ) {
+            return '';
+        }
+        $url = fn ( int $number ) => $this->getPageTitle()->getLocalURL( [
+            'shard' => $shard, 'type' => 'npc', 'category' => $category, 'q' => $search, 'page' => $number,
+        ] );
+        $links = $page > 1 ? Html::element( 'a', [ 'href' => $url( $page - 1 ), 'rel' => 'prev' ], 'Previous' ) : '';
+        for ( $number = 1; $number <= $last; $number++ ) {
+            $links .= $number === $page ?
+                Html::element( 'span', [ 'aria-current' => 'page' ], (string)$number ) :
+                Html::element( 'a', [ 'href' => $url( $number ), 'aria-label' => "Page $number" ], (string)$number );
+        }
+        if ( $page < $last ) {
+            $links .= Html::element( 'a', [ 'href' => $url( $page + 1 ), 'rel' => 'next' ], 'Next' );
+        }
+        return $links;
     }
 
     private function searchForm( string $shard, string $kind, string $search, string $category ): string {

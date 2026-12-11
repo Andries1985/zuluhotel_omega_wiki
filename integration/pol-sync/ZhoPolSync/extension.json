@@ -50,7 +50,7 @@
   "ResourceFileModulePaths": { "localBasePath": "", "remoteExtPath": "ZhoPolSync" },
   "ResourceModules": {
     "ext.zhopolsync.styles": { "styles": ["resources/catalog.css"] },
-    "ext.zhopolsync.home": { "styles": ["resources/home.css"] },
+    "ext.zhopolsync.home": { "styles": ["resources/home.css", "resources/home-icons.less"] },
     "ext.zhopolsync.legacyNpc": { "styles": ["resources/legacyNpc.css"] },
     "ext.zhopolsync.cargo": { "scripts": ["resources/cargo.js"] },
     "ext.zhopolsync.variants": {

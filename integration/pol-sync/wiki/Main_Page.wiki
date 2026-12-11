@@ -11,32 +11,30 @@ __NOEDITSECTION__
 
 <h2 class="zho-home-section">Choose your shard</h2>
 <div class="zho-home-shards">
-<div class="zho-home-card" role="group" aria-labelledby="zho-home-omega3">
-<h3 id="zho-home-omega3">Omega 3</h3>
-<p class="zho-home-lead">[{{fullurl:Special:PolCatalog|shard=omega3}} Browse Omega 3]</p>
+<div class="zho-home-card" role="group" aria-labelledby="zho-home-omega25">
+<h3 id="zho-home-omega25">Zuluhotel Omega 2.5</h3>
 <ul class="zho-home-links">
-<li>[{{fullurl:Special:PolCatalog|shard=omega3&type=npc}} NPCs]</li>
-<li>[{{fullurl:Special:PolCatalog|shard=omega3&type=item}} Items]</li>
-<li>[{{fullurl:Special:PolCatalog|shard=omega3&type=skill}} Skills]</li>
-<li>[{{fullurl:Special:PolCatalog|shard=omega3&type=recipe}} Crafting]</li>
+<li class="zho-home-icon-npc">[{{fullurl:Special:PolCatalog|shard=omega25&type=npc}} NPCs]</li>
+<li class="zho-home-icon-item">[{{fullurl:Special:PolCatalog|shard=omega25&type=item}} Items]</li>
+<li class="zho-home-icon-skill">[{{fullurl:Special:PolCatalog|shard=omega25&type=skill}} Skills]</li>
+<li class="zho-home-icon-crafting">[{{fullurl:Special:PolCatalog|shard=omega25&type=recipe}} Crafting]</li>
 </ul>
 </div>
-<div class="zho-home-card" role="group" aria-labelledby="zho-home-omega25">
-<h3 id="zho-home-omega25">Omega 2.5</h3>
-<p class="zho-home-lead">[{{fullurl:Special:PolCatalog|shard=omega25}} Browse Omega 2.5]</p>
+<div class="zho-home-card" role="group" aria-labelledby="zho-home-omega3">
+<h3 id="zho-home-omega3">Zuluhotel Omega 3</h3>
 <ul class="zho-home-links">
-<li>[{{fullurl:Special:PolCatalog|shard=omega25&type=npc}} NPCs]</li>
-<li>[{{fullurl:Special:PolCatalog|shard=omega25&type=item}} Items]</li>
-<li>[{{fullurl:Special:PolCatalog|shard=omega25&type=skill}} Skills]</li>
-<li>[{{fullurl:Special:PolCatalog|shard=omega25&type=recipe}} Crafting]</li>
+<li class="zho-home-icon-npc">[{{fullurl:Special:PolCatalog|shard=omega3&type=npc}} NPCs]</li>
+<li class="zho-home-icon-item">[{{fullurl:Special:PolCatalog|shard=omega3&type=item}} Items]</li>
+<li class="zho-home-icon-skill">[{{fullurl:Special:PolCatalog|shard=omega3&type=skill}} Skills]</li>
+<li class="zho-home-icon-crafting">[{{fullurl:Special:PolCatalog|shard=omega3&type=recipe}} Crafting]</li>
 </ul>
 </div>
 </div>
 
 <h2 class="zho-home-section">Start here</h2>
 <ul class="zho-home-links">
-<li>[[New Player Guide]]</li>
-<li>[[Rules]]</li>
-<li>[[Browse Guides|Browse guides]]</li>
+<li class="zho-home-icon-guide">[[New Player Guide]]</li>
+<li class="zho-home-icon-rules">[[Rules]]</li>
+<li class="zho-home-icon-browse">[[Browse Guides|Browse guides]]</li>
 </ul>
 </div>
