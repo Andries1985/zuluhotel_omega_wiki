@@ -66,25 +66,29 @@ final class NpcCategories {
         $index = [];
         foreach ( $rows as $row ) {
             $group = NpcVariants::group( $row->entity_key, $row->label, $row->source_path, $row->slayer );
-            $names = self::names( [
-                'active' => true, 'key' => $row->entity_key, 'slayer' => $row->slayer,
-                'data' => json_decode( $row->detail ?? '', true ),
-            ] );
-            $categories = [];
-            foreach ( $names as $name ) {
-                if ( str_starts_with( $name, 'Omega 2.5 ' ) ) {
-                    $name = substr( $name, strlen( 'Omega 2.5 ' ) );
-                }
-                if ( !in_array( $name, [ 'NPCs', 'Testing Mobs', 'Testnpcs', 'Unknown' ], true ) ) {
-                    $categories[] = $name;
-                }
-            }
-            foreach ( $categories ?: [ 'Other NPCs' ] as $category ) {
+            foreach ( self::browseNames( $row ) as $category ) {
                 $index[$category][$group][] = $row->entity_key;
             }
         }
         uksort( $index, 'strnatcasecmp' );
         return $index;
+    }
+
+    public static function browseNames( object $row ): array {
+        $names = self::names( [
+            'active' => true, 'key' => $row->entity_key, 'slayer' => $row->slayer,
+            'data' => json_decode( $row->detail ?? '', true ),
+        ] );
+        $categories = [];
+        foreach ( $names as $name ) {
+            if ( str_starts_with( $name, 'Omega 2.5 ' ) ) {
+                $name = substr( $name, strlen( 'Omega 2.5 ' ) );
+            }
+            if ( !in_array( $name, [ 'NPCs', 'Testing Mobs', 'Testnpcs', 'Unknown' ], true ) ) {
+                $categories[] = $name;
+            }
+        }
+        return $categories ?: [ 'Other NPCs' ];
     }
 
     public static function categorize( $parser, &$text, $stripState ): void {

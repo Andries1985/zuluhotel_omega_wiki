@@ -117,8 +117,9 @@ final class Hooks {
         $output->enableClientCache( false );
         if ( $kind === 'npc' ) {
             $label = NpcVariants::listingLabel( $key, $row->label );
-            $shard = CatalogShard::LABELS[CatalogShard::forKey( $key )];
-            $output->setProperty( self::NPC_DISPLAY_TITLE, htmlspecialchars( "$label ($shard)" ) );
+            $shard = CatalogShard::forKey( $key );
+            $shardLabel = CatalogShard::LABELS[$shard];
+            $output->setProperty( self::NPC_DISPLAY_TITLE, htmlspecialchars( "$label ($shardLabel)" ) );
             $variants = [ $key => $row ];
             if ( (int)$row->is_active ) {
                 $variants = NpcVariants::members( $key, $row->label, $row->source_path, $row->slayer ) ?: $variants;
@@ -126,7 +127,24 @@ final class Hooks {
             if ( count( $variants ) > 1 ) {
                 $output->addModules( 'ext.zhopolsync.variants' );
             }
-            $output->addHTML( self::npcCard( $row, $variants ) .
+            $request = $article->getContext()->getRequest();
+            $browseShard = $request->getVal( 'shard' ) === 'all' ? 'all' : $shard;
+            $requestedCategory = mb_substr( trim( $request->getVal( 'category', '' ) ), 0, 80 );
+            $category = '';
+            if ( $requestedCategory !== '' ) {
+                foreach ( $variants as $variant ) {
+                    if ( (int)$variant->is_active &&
+                        in_array( $requestedCategory, NpcCategories::browseNames( $variant ), true )
+                    ) {
+                        $category = $requestedCategory;
+                        break;
+                    }
+                }
+            }
+            $catalogContext = $category !== '' ? [ 'shard' => $browseShard, 'category' => $category ] :
+                ( $browseShard === 'all' ? [ 'shard' => 'all' ] : [] );
+            $output->addHTML( CatalogShard::npcBreadcrumb( $browseShard, $category, $label ) .
+                self::npcCard( $row, $variants, catalogContext: $catalogContext ) .
                 Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
             return;
         }
@@ -175,7 +193,9 @@ final class Hooks {
             Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
     }
 
-    private static function npcCard( object $row, array $variants, ?Title $legacyTitle = null ): string {
+    private static function npcCard(
+        object $row, array $variants, ?Title $legacyTitle = null, array $catalogContext = []
+    ): string {
         $keys = array_keys( $variants );
         $selected = array_search( $row->entity_key, $keys, true );
         $total = count( $keys );
@@ -185,7 +205,7 @@ final class Hooks {
         $portraits = NpcPortrait::resolve( $variants );
         foreach ( array_values( $variants ) as $index => $variant ) {
             $key = $variant->entity_key;
-            $publicUrl = Catalog::publicTitle( 'npc', $key )->getLocalURL();
+            $publicUrl = Catalog::publicTitle( 'npc', $key )->getLocalURL( $catalogContext );
             $url = $legacyTitle ? $legacyTitle->getLocalURL( [ 'npcvariant' => $key ] ) : $publicUrl;
             $links[$index] = $url . '#zho-npc-card';
             $switchLinks[$index] = CatalogShard::profileSwitch( 'npc', $variant );

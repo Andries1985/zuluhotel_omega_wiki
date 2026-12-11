@@ -4,6 +4,7 @@ namespace MediaWiki\Extension\ZhoPolSync;
 
 use MediaWiki\Html\Html;
 use MediaWiki\SpecialPage\SpecialPage;
+use MediaWiki\Title\Title;
 
 final class CatalogShard {
     public const PRIMARY = 'omega3';
@@ -48,6 +49,28 @@ final class CatalogShard {
         return Html::rawElement( 'nav', [
             'class' => 'zho-pol-nav zho-pol-shards', 'aria-label' => 'Shard selection',
         ], $links );
+    }
+
+    public static function npcBreadcrumb( string $shard, string $category = '', ?string $current = null ): string {
+        $crumbs = [
+            [ 'Home', Title::newMainPage()->getLocalURL() ],
+            [ 'NPCs (' . self::LABELS[$shard] . ')', self::catalogUrl( $shard ) ],
+        ];
+        if ( $category !== '' ) {
+            $crumbs[] = [ $category, self::catalogUrl( $shard, 'npc', '', $category ) ];
+        }
+        if ( $current !== null ) {
+            $crumbs[] = [ $current, null ];
+        }
+        $items = '';
+        $last = array_key_last( $crumbs );
+        foreach ( $crumbs as $index => [ $label, $href ] ) {
+            $items .= Html::rawElement( 'li', [], $index === $last ?
+                Html::element( 'span', [ 'aria-current' => 'page' ], $label ) :
+                Html::element( 'a', [ 'href' => $href ], $label ) );
+        }
+        return Html::rawElement( 'nav', [ 'class' => 'zho-catalog-breadcrumb', 'aria-label' => 'Breadcrumb' ],
+            Html::rawElement( 'ol', [ 'role' => 'list' ], $items ) );
     }
 
     public static function profileSwitch( string $kind, object $row ): ?array {

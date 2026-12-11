@@ -37,7 +37,9 @@ final class SpecialCatalog extends SpecialPage {
         }
         $categoryIndex = $browseCategories || $category !== '' ? NpcCategories::browseIndex( $shard ) : [];
         $form = $this->searchForm( $shard, $kind, $search, $category );
-        $navigation = CatalogShard::nav( $shard, $kind, $search, $category ) .
+        $breadcrumb = $kind === 'npc' ?
+            CatalogShard::npcBreadcrumb( $shard, $category, $search !== '' ? 'Search results' : null ) : '';
+        $navigation = $breadcrumb . CatalogShard::nav( $shard, $kind, $search, $category ) .
             Html::rawElement( 'nav', [ 'class' => 'zho-pol-nav', 'aria-label' => 'Catalog sections' ], $nav );
         if ( $browseCategories ) {
             $output->addHTML( $navigation . $form . self::categoryTiles( $shard, $categoryIndex ) );
@@ -50,11 +52,13 @@ final class SpecialCatalog extends SpecialPage {
                 ->caller( __METHOD__ )->fetchResultSet();
         $items = '';
         $index = 0;
+        $profileContext = $category !== '' ? [ 'category' => $category, 'shard' => $shard ] :
+            ( $kind === 'npc' && $shard === 'all' ? [ 'shard' => $shard ] : [] );
         foreach ( $result as $row ) {
             if ( $index++ === 50 ) {
                 break;
             }
-            $items .= self::resultItem( $this->getLinkRenderer(), $kind, $row );
+            $items .= self::resultItem( $this->getLinkRenderer(), $kind, $row, $profileContext );
         }
         $pages = '';
         foreach ( [ 'Previous' => $offset - 50, 'Next' => $offset + 50 ] as $label => $next ) {
@@ -68,14 +72,8 @@ final class SpecialCatalog extends SpecialPage {
             }
         }
         $heading = '';
-        if ( $kind === 'npc' ) {
-            $heading = Html::element( 'a', [
-                'href' => CatalogShard::catalogUrl( $shard ),
-                'class' => 'zho-catalog-back',
-            ], 'All NPC categories' );
-            if ( $category !== '' ) {
-                $heading .= Html::element( 'h2', [], $category );
-            }
+        if ( $category !== '' ) {
+            $heading = Html::element( 'h2', [], $category );
         } elseif ( $shard === CatalogShard::OMEGA25 && $kind === 'item' ) {
             $heading = Html::element( 'a', [
                 'href' => Title::makeTitle( NS_CATEGORY, 'Omega 2.5 Items' )->getLocalURL(),
@@ -141,12 +139,12 @@ final class SpecialCatalog extends SpecialPage {
         }
     }
 
-    private static function resultItem( LinkRenderer $renderer, string $kind, object $row ): string {
+    private static function resultItem( LinkRenderer $renderer, string $kind, object $row, array $query = [] ): string {
         $title = Catalog::publicTitle( $kind, $row->entity_key );
         $label = $kind === 'npc' ? NpcVariants::listingLabel( $row->entity_key, $row->label ) : $row->label;
         $shard = CatalogShard::LABELS[CatalogShard::forKey( $row->entity_key )];
         return Html::rawElement( 'li', [],
-            $renderer->makeKnownLink( $title, $label ) . Html::element( 'small', [],
+            $renderer->makeKnownLink( $title, $label, [], $query ) . Html::element( 'small', [],
                 $kind === 'npc' ? $shard : $shard . ' · ' . CatalogShard::rawKey( $row->entity_key ) ) );
     }
 }
