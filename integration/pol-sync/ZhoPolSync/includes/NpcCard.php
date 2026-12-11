@@ -148,10 +148,7 @@ final class NpcCard {
                 $extra[$label] = implode( ', ', array_unique( $values ) );
             }
         }
-        $label = Catalog::npcLabel( $row->label );
-        if ( $label === basename( $row->entity_key ) ) {
-            $label = NpcVariants::listingLabel( $row->entity_key, $row->label, $row->source_path, $row->slayer );
-        }
+        $label = NpcVariants::listingLabel( $row->entity_key, $row->label, $row->source_path, $row->slayer );
         $html = Html::element( 'h2', [], $label ) . self::image( $portrait, $label );
         if ( !(int)$row->is_active ) {
             $html .= Html::element( 'p', [ 'class' => 'zho-pol-retired' ], 'Retired from the current source.' );
@@ -185,7 +182,8 @@ final class NpcCard {
                     // Serve the original animation and size it in the browser so all frames survive.
                     $imageHtml = Html::element( 'img', [
                         'src' => $file->getUrl(), 'alt' => $label, 'width' => $displayWidth,
-                        'height' => max( 1, (int)round( $height * $displayWidth / $width ) )
+                        'height' => max( 1, (int)round( $height * $displayWidth / $width ) ),
+                        'loading' => 'lazy', 'decoding' => 'async',
                     ] );
                 } else {
                     $image = $file->transform( [ 'width' => $displayWidth ] );

@@ -22,17 +22,15 @@ final class NpcPortrait {
         $titles = [];
         $candidates = [];
         foreach ( $rows as $row ) {
-            if ( CatalogShard::forKey( $row->entity_key ) === CatalogShard::OMEGA25 ) {
-                continue;
-            }
+            $omega25 = CatalogShard::forKey( $row->entity_key ) === CatalogShard::OMEGA25;
             $keyStem = ucfirst( basename( $row->entity_key ) );
             $label = Catalog::npcLabel( $row->label );
             $labelStem = ucfirst( strtolower( preg_replace( '/[^a-z0-9]/i', '', $label ) ) );
-            $stems = [ $keyStem => false ];
+            $stems = $omega25 ? [] : [ $keyStem => false ];
             if ( (int)$row->body_id > 0 ) {
                 $stems['Npc-body-' . (int)$row->body_id] = true;
             }
-            if ( strlen( $labelStem ) > 2 ) {
+            if ( !$omega25 && strlen( $labelStem ) > 2 ) {
                 $stems += [ $labelStem => true ];
             }
             foreach ( $stems as $stem => $reference ) {

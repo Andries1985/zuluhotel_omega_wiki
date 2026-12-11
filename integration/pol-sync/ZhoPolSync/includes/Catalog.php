@@ -107,23 +107,26 @@ final class Catalog {
         }
         $sortLabel = 'label';
         if ( $kind === 'npc' ) {
-            $orcCondition = NpcVariants::numberedOrcCondition( $db );
-            $orcMatches = ( clone $query )->andWhere( $orcCondition )->caller( __METHOD__ )->fetchResultSet();
-            $orcKeys = [];
-            foreach ( $orcMatches as $row ) {
-                $orcKeys[CatalogShard::forKey( $row->entity_key )][] = $row->entity_key;
+            $groupExpr = NpcVariants::groupExpression( $db );
+            $groupMatches = ( clone $query )->andWhere( "($groupExpr) IS NOT NULL" )
+                ->caller( __METHOD__ )->fetchResultSet();
+            $groups = [];
+            foreach ( $groupMatches as $row ) {
+                $group = NpcVariants::group( $row->entity_key, $row->label, $row->source_path, $row->slayer );
+                $groups[CatalogShard::forKey( $row->entity_key )][$group][] = $row->entity_key;
             }
-            foreach ( $orcKeys as $keys ) {
-                natsort( $keys );
-                foreach ( array_slice( $keys, 1 ) as $duplicate ) {
-                    $query->andWhere( $db->expr( 'entity_key', '!=', $duplicate ) );
+            foreach ( $groups as $shardGroups ) {
+                foreach ( $shardGroups as $keys ) {
+                    natsort( $keys );
+                    foreach ( array_slice( $keys, 1 ) as $duplicate ) {
+                        $query->andWhere( $db->expr( 'entity_key', '!=', $duplicate ) );
+                    }
                 }
             }
             $random = $db->addQuotes( '(?i)' . self::NPC_RANDOM_NAME );
             $prefix = $db->addQuotes( '(?i)' . self::NPC_LEADING_PREFIX );
             $label = "TRIM(REGEXP_REPLACE(label, $random, ' '))";
-            $sortLabel = "CASE WHEN $orcCondition THEN 'Orc' " .
-                "ELSE COALESCE(NULLIF(REGEXP_REPLACE($label, $prefix, ''), ''), label) END";
+            $sortLabel = "COALESCE(($groupExpr), NULLIF(REGEXP_REPLACE($label, $prefix, ''), ''), label)";
         }
         $order = [ $sortLabel, 'entity_key' ];
         if ( $kind === 'npc' && count( $terms ) > 1 ) {

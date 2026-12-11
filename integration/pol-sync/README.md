@@ -48,7 +48,7 @@ Run this from `integration/pol-sync/` using the shard checkout and selected sour
 
 Each category lists one page per NPC variant group. A group shares a display label, source file, package and source family. The category reuses an existing legacy profile when it links to the group and is already listed there. Otherwise it uses the oldest eligible catalog record. A variant with a category of its own remains discoverable there. Both types of profile use the same variant grouping, and each variant retains its stable article URL and notes.
 
-On each shard, numbered core Orc templates from `config/npcdesc.cfg` with the Orc family share one **Orc** entry in lists and open in a shared variant slider. An exact template search such as `orc2` opens that variant. Other Orc profiles such as Orc Mage remain separate.
+On each shard, reviewed numbered core templates for **Orc**, **Orc Warrior**, **Ratman**, **Troll**, and **Undead Mare** each have one listing and one variant slider. Grouping checks the template ID, label, and family. An exact template search such as `orc2` opens that variant. Orc Warrior and the other named Orc and Troll types keep their own listings.
 
 NPC display names and sort keys omit generated name markers, leftover leading commas, and leading `a`, `an`, and `the`. For example, `<random>, an Undead Pirate` appears as **Undead Pirate**. Commas within a name are preserved. The catalog keeps the original labels for source records and variant matching.
 
@@ -61,6 +61,8 @@ NPC display names and sort keys omit generated name markers, leftover leading co
 ## Portraits and dice ranges
 
 Upload an exact portrait to MediaWiki with the NPC template ID as its filename, capitalizing the first letter. For example, use `Airelemental.gif` for `core/airelemental`. The catalog supports PNG, WebP, GIF, JPG and JPEG. An animated file takes priority over a still of the same kind of match. Animation uses the original file, and small sprites stay at their native size. When no exact portrait exists, the card can also use an uploaded body image such as `Npc-body-13.png` or an image that matches the creature name, with a representative-image label. Cards without a matching file show a placeholder.
+
+Both shards can reuse `Npc-body-<decimal-id>.gif` for the same POL body. Body sprites represent the base appearance, since NPC hues and equipment vary. Omega 2.5 uses the body IDs for its portrait lookup. To stage the supplied asset bundle, export active Cargo NPC rows as JSONL with `entity_key` and `body_id`, then run `python stage_npc_gifs.py npc_body_gifs.zip active-npcs.jsonl staged-gifs` with Pillow installed. The script reads `index.csv` from the ZIP and validates one animated walking GIF per active body marked **In use**. Copy the staged folder into the wiki container and run `php /var/www/html/maintenance/run.php importImages --extensions gif /path/to/staged-gifs` as the web user. The default import preserves existing files. The GIFs are stored in the wiki's media repository.
 
 Dice-based values show the minimum and maximum decimal result. For Air Elemental, `1d7+26` displays as **27–33** Strength, `1d39+170` displays as **171–209** Hit points, and the typed resistance `s1d21+29` displays as **30–50** Air protection. The unprefixed formula is shown on hover. The original source value is retained in the record.
 

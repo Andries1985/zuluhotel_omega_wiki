@@ -6,32 +6,61 @@ use MediaWiki\Title\Title;
 use Wikimedia\Rdbms\IDatabase;
 
 final class NpcVariants {
-    private const NUMBERED_ORC = '^(omega25/)?core/orc[0-9]+$';
+    private const CORE_SOURCE = 'config/npcdesc.cfg';
+    private const NUMBERED_GROUPS = [
+        'Orc' => [ 'orc', 'Orc', '(orc[0-9]+|(an? |the )?orc)' ],
+        'Orc Warrior' => [ 'orc', 'Orc', '(an? |the )?orc warrior' ],
+        'Ratman' => [ 'ratman', 'Ratkin', '(ratman[0-9]+|(an? |the )?ratman)' ],
+        'Troll' => [ 'troll', 'Troll', '(an? |the )?troll' ],
+        'Undead Mare' => [ 'undeadmare', 'Undead', '(an? |the )?undead mare' ],
+    ];
 
-    public static function isNumberedOrc( string $key, string $source, ?string $family ): bool {
-        return $family === 'Orc' && $source === 'config/npcdesc.cfg' &&
-            preg_match( '~' . self::NUMBERED_ORC . '~D', $key ) === 1;
+    private static function keyPattern( string $stem ): string {
+        return '^(omega25/)?core/' . $stem . '[0-9]+$';
     }
 
-    public static function numberedOrcCondition( IDatabase $db ): string {
-        return 'entity_key REGEXP ' . $db->addQuotes( self::NUMBERED_ORC ) .
-            ' AND source_path = ' . $db->addQuotes( 'config/npcdesc.cfg' ) .
-            ' AND slayer = ' . $db->addQuotes( 'Orc' );
+    public static function group( string $key, string $label, string $source, ?string $family ): ?string {
+        if ( $source === self::CORE_SOURCE ) {
+            foreach ( self::NUMBERED_GROUPS as $name => [ $stem, $slayer, $pattern ] ) {
+                if ( $family === $slayer && preg_match( '~' . self::keyPattern( $stem ) . '~D', $key ) &&
+                    preg_match( '~^' . $pattern . '$~iD', $label ) ) {
+                    return $name;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static function groupCondition( IDatabase $db, string $group ): string {
+        [ $stem, $slayer, $pattern ] = self::NUMBERED_GROUPS[$group];
+        return 'entity_key REGEXP ' . $db->addQuotes( self::keyPattern( $stem ) ) .
+            ' AND source_path = ' . $db->addQuotes( self::CORE_SOURCE ) .
+            ' AND slayer = ' . $db->addQuotes( $slayer ) .
+            ' AND label REGEXP ' . $db->addQuotes( '(?i)^' . $pattern . '$' );
+    }
+
+    public static function groupExpression( IDatabase $db ): string {
+        $sql = 'CASE';
+        foreach ( self::NUMBERED_GROUPS as $group => $definition ) {
+            $sql .= ' WHEN ' . self::groupCondition( $db, $group ) . ' THEN ' . $db->addQuotes( $group );
+        }
+        return $sql . ' END';
     }
 
     public static function listingLabel( string $key, string $label, string $source, ?string $family ): string {
-        return self::isNumberedOrc( $key, $source, $family ) ? 'Orc' : Catalog::npcLabel( $label );
+        return self::group( $key, $label, $source, $family ) ?? Catalog::npcLabel( $label );
     }
 
     public static function members( string $key, string $label, string $source, ?string $family ): array {
         $rows = [];
-        $numberedOrc = self::isNumberedOrc( $key, $source, $family );
+        $group = self::group( $key, $label, $source, $family );
         $query = Catalog::query( 'npc', [ 'source_path' => $source, 'slayer' => $family, 'is_active' => 1 ] );
-        $query->andWhere( $numberedOrc ?
-            self::numberedOrcCondition( \CargoUtils::getDB() ) : [ 'label' => $label ] );
+        $query->andWhere( $group ? self::groupCondition( \CargoUtils::getDB(), $group ) : [ 'label' => $label ] );
         $matches = $query->caller( __METHOD__ )->fetchResultSet();
         foreach ( $matches as $row ) {
-            if ( dirname( $row->entity_key ) === dirname( $key ) && ( $numberedOrc || $row->label === $label ) ) {
+            if ( dirname( $row->entity_key ) === dirname( $key ) &&
+                self::group( $row->entity_key, $row->label, $row->source_path, $row->slayer ) === $group &&
+                ( $group !== null || $row->label === $label ) ) {
                 $rows[$row->entity_key] = $row;
             }
         }
