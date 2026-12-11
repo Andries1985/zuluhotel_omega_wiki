@@ -210,6 +210,12 @@ final class ClassSkillProfiles {
             ->caller( __METHOD__ )->fetchResultSet();
         $eligible = [];
         foreach ( $npcs as $npc ) {
+            // Omit the numbered Armor and Weapon Wyrms from the player Provocation reference.
+            if ( $id === 22 &&
+                preg_match( '#^core/wyrm(?:9|10|11)(?:armor|weapon)$#D', CatalogShard::rawKey( $npc->entity_key ) )
+            ) {
+                continue;
+            }
             $detail = json_decode( $npc->detail ?? '', true ) ?? [];
             $properties = array_change_key_case( array_column( $detail['properties'] ?? [], 1, 0 ) );
             $cprops = array_change_key_case( array_column( $detail['cprops'] ?? [], 1, 0 ) );
