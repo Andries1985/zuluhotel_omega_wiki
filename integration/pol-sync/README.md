@@ -52,6 +52,8 @@ On each shard, reviewed numbered core templates for **Orc**, **Orc Warrior**, **
 
 NPC display names and sort keys omit generated name markers, leftover leading commas, and leading `a`, `an`, and `the`. For example, `<random>, an Undead Pirate` appears as **Undead Pirate**. Commas within a name are preserved. The catalog keeps the original labels for source records and variant matching.
 
+On NPC article views, the page heading and browser title use the display name and shard, for example **Orc Warrior (Omega 2.5)**. The template ID remains part of the stable wiki URL and can still be used to find a specific variant.
+
 ## Verify NPC coverage and navigation
 
 - Compare the selected source's template IDs with the canonical `NPC:` pages and active Cargo records. The 10 December 2026 audit of `Patch-3.1.8` at `3dbc515b72ba` found 1,527 current templates, zero missing pages, and zero stale records.

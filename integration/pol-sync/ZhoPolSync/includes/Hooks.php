@@ -9,6 +9,8 @@ use MediaWiki\Moderation\ModerationCanSkip;
 use MediaWiki\Title\Title;
 
 final class Hooks {
+    private const NPC_DISPLAY_TITLE = 'zho-pol-npc-display-title';
+
     public static function register(): void {
         global $wgGrantPermissions, $wgGrantPermissionGroups, $wgGroupPermissions;
         $wgGrantPermissions['zhopolsync']['pol-sync'] = true;
@@ -69,6 +71,11 @@ final class Hooks {
     }
 
     public static function display( $output, $skin ): void {
+        $npcDisplayTitle = $output->getProperty( self::NPC_DISPLAY_TITLE );
+        if ( $npcDisplayTitle !== null ) {
+            $output->setPageTitle( $npcDisplayTitle );
+            $output->setDisplayTitle( $npcDisplayTitle );
+        }
         $output->addModuleStyles( 'ext.zhopolsync.styles' );
         if ( $output->getTitle()?->isSpecial( 'CargoTables' ) ) {
             $output->addModules( 'ext.zhopolsync.cargo' );
@@ -95,6 +102,9 @@ final class Hooks {
         $output = $article->getContext()->getOutput();
         $output->enableClientCache( false );
         if ( $kind === 'npc' ) {
+            $label = NpcVariants::listingLabel( $key, $row->label, $row->source_path, $row->slayer );
+            $shard = CatalogShard::LABELS[CatalogShard::forKey( $key )];
+            $output->setProperty( self::NPC_DISPLAY_TITLE, htmlspecialchars( "$label ($shard)" ) );
             $variants = [ $key => $row ];
             if ( (int)$row->is_active ) {
                 $variants = NpcVariants::members( $key, $row->label, $row->source_path, $row->slayer ) ?: $variants;
