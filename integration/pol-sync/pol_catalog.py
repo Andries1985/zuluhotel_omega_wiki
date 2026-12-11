@@ -40,7 +40,11 @@ SPELL_CIRCLES = "config/circles.cfg"
 SPELLS = "pkg/std/spells/spells.cfg"
 FISH_CATCHES = "pkg/std/fishing/catchtable.cfg"
 OMEGA25_FISHING = "pkg/std/fishing/fishing.inc"
+OMEGA25_ALCHEMY = "pkg/std/alchemy/alchemy.cfg"
+POISON_BREWING = "pkg/std/poisoning/poisoning.cfg"
+SKILL_DATA_FILES = {SPELL_CIRCLES, SPELLS, FISH_CATCHES, OMEGA25_FISHING, OMEGA25_ALCHEMY, POISON_BREWING}
 NPC_INPUT = "config/npcdesc.cfg"
+CLIENT_RESERVED_SKILLS = range(49, 57)
 ITEM_INPUT = "config/itemdesc.cfg"
 ITEM_TYPES = {"item", "container", "spellbook", "door", "house", "boat", "map", "weapon", "armor"}
 COMMENT_OR_TEXT = re.compile(r'"(?:\\.|[^"\\])*"|\x27(?:\\.|[^\x27\\])*\x27|(?<!\S)(?://|#).*|/\*.*?\*/')
@@ -197,7 +201,7 @@ def selected_path(path, shard="omega3"):
     recipes = OMEGA25_RECIPE_FILES if shard == "omega25" else RECIPE_FILES
     skills = OMEGA25_SKILLS if shard == "omega25" else SKILLS
     return path in spawn_files or path in recipes or path in {CLASSES, skills, SPELL_CIRCLES, SPELLS} or (
-        path == (OMEGA25_FISHING if shard == "omega25" else FISH_CATCHES)
+        path in ({OMEGA25_FISHING, OMEGA25_ALCHEMY} if shard == "omega25" else {FISH_CATCHES, POISON_BREWING})
     ) or (
         lower in {NPC_INPUT, ITEM_INPUT}
         or lower.startswith("pkg/") and lower.endswith(("/npcdesc.cfg", "/itemdesc.cfg"))
@@ -244,7 +248,13 @@ def input_blocks(repo, commit, cache, shard="omega3"):
                 function = re.search(r"(?ims)^function\s+RandomFish\(character\)\s*(.*?)^endfunction", text)
                 blocks = omega25_fishing_bands(function[1]) if function else []
             else:
-                blocks = parse_blocks(text, path)
+                try:
+                    blocks = parse_blocks(text, path)
+                except ValueError:
+                    if path not in SKILL_DATA_FILES:
+                        raise
+                    logging.warning("Skill source %s could not be parsed; review required", path)
+                    blocks = []
             temp = key.with_suffix(".tmp")
             temp.write_bytes(json_bytes(blocks))
             temp.replace(key)
@@ -275,7 +285,7 @@ def make_catalog(inputs, shard="omega3"):
 
     for path, blocks in inputs:
         source_paths.add(path)
-        if path in {SPELL_CIRCLES, SPELLS, FISH_CATCHES, OMEGA25_FISHING}:
+        if path in SKILL_DATA_FILES:
             skill_inputs[path] = blocks
             continue
         basename = PurePosixPath(path).name.lower()
@@ -301,7 +311,10 @@ def make_catalog(inputs, shard="omega3"):
                     raise ValueError(f"Invalid item objtype {raw_key} in {path}")
                 items.setdefault(objtype, []).append((path, fields, data, kind, label))
             elif path == skills and kind == "skill":
-                add("skill", component(raw_key), label, path, data, skill_id=number(raw_key))
+                skill_id = number(raw_key)
+                if not omega25 and skill_id in CLIENT_RESERVED_SKILLS:
+                    data["client_placeholder"] = not ({"stradv", "dexadv", "intadv"} & fields.keys())
+                add("skill", component(raw_key), label, path, data, skill_id=skill_id)
             elif path == CLASSES:
                 name = raw_key.removeprefix("Is")
                 add("class", component(name), name, path, {**data, "identifier": raw_key})
@@ -310,10 +323,11 @@ def make_catalog(inputs, shard="omega3"):
             ):
                 profession = recipes[path]
                 item_id = number(fields.get("makedeed") or (
-                    (fields.get("scroll") or fields.get("product_objtype")) if omega25 else None
+                    (fields.get("scroll") or fields.get("product_objtype")) if omega25 else
+                    (fields.get("product_objtype") if profession == "cooking" else None)
                 )) or number(raw_key)
                 key = f"{profession}/{object_key(number(raw_key))}"
-                recipe_label = (fields.get("menu_name") or label) if omega25 else label
+                recipe_label = (fields.get("menu_name") or label) if omega25 or profession == "cooking" else label
                 add("recipe", key, recipe_label, path, data, profession=profession, item_id=item_id,
                     skill_min=number(fields.get("skill")))
                 for position, (material_key, amount_key) in enumerate(
@@ -398,8 +412,8 @@ def supplement_skills(rows, prefix, inputs):
         reagents = [unquote(value) for name, value in fields if name.lower() == "reagent"]
         spells.append([number(key), props.get("name", key), circle,
                        number(circle_props.get("difficulty")), number(circle_props.get("mana")),
-                       ", ".join(reagents)])
-    if spells and "skill/" + prefix + "25" in rows:
+                       ", ".join(reagents), props.get("powerwords")])
+    if spells and all(all(value is not None for value in spell[:5]) for spell in spells) and "skill/" + prefix + "25" in rows:
         rows["skill/" + prefix + "25"]["data"]["spells"] = sorted(spells, key=lambda row: row[0])
 
     catches = []
@@ -418,6 +432,30 @@ def supplement_skills(rows, prefix, inputs):
     bands = inputs.get(OMEGA25_FISHING, [])
     if bands and "skill/" + prefix + "18" in rows:
         rows["skill/" + prefix + "18"]["data"]["fishing_bands"] = bands
+
+    reagents = {}
+    for kind, key, fields in inputs.get(OMEGA25_ALCHEMY, []):
+        if kind.lower() != "alchemy":
+            continue
+        objtype = number(key)
+        if objtype is not None:
+            reagent = rows.get("item/" + prefix + object_key(objtype), {}).get("label", object_key(objtype))
+            for name, value in fields:
+                if name.lower() == "potion":
+                    reagents.setdefault(unquote(value).lower(), []).append(reagent)
+    for skill_id, file in [(0, OMEGA25_ALCHEMY), (30, POISON_BREWING)]:
+        potions = []
+        for kind, key, fields in inputs.get(file, []):
+            if kind.lower() != "potion":
+                continue
+            props = fields_of(fields)
+            difficulty = number(props.get("skill"))
+            amount = number(props.get("reagent_amount"))
+            if difficulty is not None and amount is not None:
+                potions.append([key.replace("_", " "), difficulty, amount, ", ".join(reagents.get(key.lower(), []))])
+        skill = rows.get(f"skill/{prefix}{skill_id}")
+        if skill and potions:
+            skill["data"]["potions"] = sorted(potions, key=lambda row: (row[1], row[0]))
 
 
 def omega25_fishing_bands(source):

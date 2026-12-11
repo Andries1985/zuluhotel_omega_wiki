@@ -6,6 +6,7 @@ use MediaWiki\Html\Html;
 use MediaWiki\Title\Title;
 
 final class ClassSkillProfiles {
+    public const CLIENT_PLACEHOLDERS = [ 49, 50, 51, 52, 53, 54, 55, 56 ];
     // Both shards use these SKILLID_* aliases in scripts/include/classes.inc.
     private const CLASS_ALIASES = [ 'EVALINT' => 16, 'FORENSICS' => 19, 'TAMING' => 35, 'TASTEID' => 36 ];
     private const SKILL_NAMES = [
@@ -15,14 +16,25 @@ final class ClassSkillProfiles {
         0 => 'alchemy', 7 => 'blacksmithy', 8 => 'bowcraft', 11 => 'carpentry',
         13 => 'cooking', 23 => 'inscription', 34 => 'tailoring', 37 => 'tinkering',
     ];
-    private const LEGACY_REQUIREMENTS = [
-        'Animal Taming' => 35, 'Provocation' => 22, 'Peacemaking' => 9,
-        'Discordance' => 15, 'Enticement' => 15, 'Herding' => 20,
-        'Snooping' => 28, 'Stealing' => 33, 'Lumberjacking' => 44, 'Mining' => 45,
+    private const LEGACY_SKILLS = [
+        'Alchemy' => 0, 'Anatomy' => 1, 'Animal Lore' => 2, 'Item Identification' => 3,
+        'Arms Lore' => 4, 'Parrying' => 5, 'Begging' => 6, 'Blacksmithy' => 7,
+        'Bowcraft & Fletching' => 8, 'Bowcraft and Fletching' => 8, 'Peacemaking' => 9,
+        'Camping' => 10, 'Carpentry' => 11, 'Cartography' => 12, 'Cooking' => 13,
+        'Detecting Hidden' => 14, 'Discordance' => 15, 'Enticement' => 15,
+        'Evaluating Intelligence' => 16, 'Healing' => 17, 'Fishing' => 18, 'Forensic Evaluation' => 19,
+        'Herding' => 20, 'Hiding' => 21, 'Provocation' => 22, 'Inscription' => 23,
+        'Lockpicking' => 24, 'Magery' => 25, 'Magic Resistance' => 26, 'Resisting Spells' => 26,
+        'Tactics' => 27, 'Snooping' => 28, 'Musicianship' => 29, 'Poisoning' => 30, 'Archery' => 31,
+        'Spirit Speak' => 32, 'Stealing' => 33, 'Tailoring' => 34, 'Animal Taming' => 35,
+        'Taste Identification' => 36, 'Tinkering' => 37, 'Tracking' => 38, 'Veterinary' => 39,
+        'Swordsmanship' => 40, 'Mace Fighting' => 41, 'Fencing' => 42, 'Wrestling' => 43,
+        'Lumberjacking' => 44, 'Mining' => 45, 'Meditation' => 46, 'Stealth' => 47,
+        'Remove Trap' => 48, 'Throwing' => 57,
     ];
     private const BARD_FIELDS = [ 9 => 'peacemake', 15 => 'entice', 22 => 'provoke' ];
     private const WEAPON_ATTRIBUTES = [
-        31 => 'archery', 40 => 'swords', 41 => 'mace', 42 => 'fencing',
+        31 => 'archery', 40 => 'swords', 41 => 'mace', 42 => 'fencing', 43 => 'wrestling', 57 => 'throwing',
     ];
 
     public static function label( string $kind, object $row ): string {
@@ -114,17 +126,17 @@ final class ClassSkillProfiles {
             if ( $body !== '' ) {
                 $body = Html::element( 'h2', [], 'Class skills by shard' ) . $body;
             }
-        } elseif ( isset( self::LEGACY_REQUIREMENTS[$name] ) ) {
+        } elseif ( isset( self::LEGACY_SKILLS[$name] ) ) {
             $links = '';
             foreach ( [ CatalogShard::OMEGA25, CatalogShard::PRIMARY ] as $shard ) {
-                $skill = self::skillIndex( $shard )[self::LEGACY_REQUIREMENTS[$name]] ?? null;
+                $skill = self::skillIndex( $shard )[self::LEGACY_SKILLS[$name]] ?? null;
                 if ( $skill !== null ) {
                     $links .= Html::rawElement( 'li', [],
                         self::link( 'skill', $skill->entity_key, CatalogShard::LABELS[$shard] ) );
                 }
             }
             if ( $links !== '' ) {
-                $body = Html::element( 'h2', [], 'Current creature requirements by shard' ) .
+                $body = Html::element( 'h2', [], 'Current skill requirements by shard' ) .
                     Html::rawElement( 'ul', [ 'class' => 'zho-catalog-npc-grid', 'role' => 'list' ], $links );
             }
         }
@@ -271,12 +283,16 @@ final class ClassSkillProfiles {
             } else {
                 $row[] = htmlspecialchars( $props['damage'] ?? '—' );
                 $row[] = htmlspecialchars( $props['speed'] ?? '—' );
+                $row[] = htmlspecialchars( $props['maxrange'] ?? '—' );
+                $row[] = htmlspecialchars( !isset( $props['blockscastingifinhand'] ) ? '—' :
+                    ( (int)$props['blockscastingifinhand'] !== 0 ? 'Yes' : 'No' ) );
             }
             $rows[] = $row;
         }
         return $rows ? self::table(
             $shields ? 'Shields' : 'Weapons',
-            $shields ? [ 'Shield', 'Base armor' ] : [ 'Weapon', 'Base damage', 'Speed' ], $rows
+            $shields ? [ 'Shield', 'Base armor' ] :
+                [ 'Weapon', 'Base damage', 'Speed', 'Max range', 'Blocks casting' ], $rows
         ) : '';
     }
 
@@ -316,12 +332,13 @@ final class ClassSkillProfiles {
         $detail = json_decode( $skill->detail ?? '', true ) ?? [];
         $rows = [];
         if ( $id === 25 ) {
-            foreach ( $detail['spells'] ?? [] as [ , $name, $circle, $difficulty, $mana, $reagents ] ) {
+            foreach ( $detail['spells'] ?? [] as $spell ) {
+                [ , $name, $circle, $difficulty, $mana, $reagents ] = $spell;
                 $rows[] = array_map( static fn ( $value ) => htmlspecialchars( (string)( $value ?? '—' ) ),
-                    [ $name, $circle, $difficulty, $mana, $reagents ] );
+                    [ $name, $circle, $difficulty, $mana, $reagents, $spell[6] ?? null ] );
             }
             return $rows ? self::table( 'Magery spells',
-                [ 'Spell', 'Circle', 'Casting difficulty', 'Base mana', 'Reagents' ], $rows ) : '';
+                [ 'Spell', 'Circle', 'Casting difficulty', 'Base mana', 'Reagents', 'Words of power' ], $rows ) : '';
         }
         if ( !empty( $detail['fishing_bands'] ) ) {
             foreach ( $detail['fishing_bands'] as [ $catch, $low, $high ] ) {
@@ -342,8 +359,36 @@ final class ClassSkillProfiles {
             [ 'Fish', 'Tier', 'Location', 'Realm', 'Minimum Fishing' ], $rows ) : '';
     }
 
+    private static function additionalRequirements( object $skill ): string {
+        $detail = json_decode( $skill->detail ?? '', true ) ?? [];
+        $profile = $detail['requirements'] ?? [];
+        $body = !empty( $profile['review_pending'] ) || !empty( $detail['structured_review_pending'] ) ?
+            Html::element( 'p', [], 'Some requirements are being reviewed after a game update.' ) : '';
+        foreach ( $profile['tables'] ?? [] as [ $caption, $headings, $rows ] ) {
+            $body .= self::table( $caption, $headings, array_map( static fn ( array $cells ) =>
+                array_map( static fn ( $cell ) => htmlspecialchars( (string)$cell ), $cells ), $rows ) );
+        }
+        $potions = $detail['potions'] ?? [];
+        if ( $potions ) {
+            $alchemy = (int)$skill->skill_id === 0;
+            $rows = [];
+            foreach ( $potions as [ $name, $skill, $amount, $reagents ] ) {
+                $row = [ htmlspecialchars( $name ), (string)$skill, (string)$amount ];
+                if ( $alchemy ) {
+                    $row[] = htmlspecialchars( $reagents ?: '—' );
+                }
+                $rows[] = $row;
+            }
+            $body .= self::table( $alchemy ? 'Potion recipes' : 'Toxin Flask recipes',
+                $alchemy ? [ 'Potion', 'Roll difficulty', 'Base quantity', 'Reagent' ] :
+                    [ 'Potion', 'Configured skill', 'Base reagent quantity' ], $rows );
+        }
+        return $body;
+    }
+
     private static function recipeTable( string $shard, string $profession ): string {
-        $matches = Catalog::search( 'recipe', '', $shard, [ 'entity_key', 'label', 'skill_min' ] )
+        $cooking = $profession === 'cooking';
+        $matches = Catalog::search( 'recipe', '', $shard, [ 'entity_key', 'label', 'skill_min', 'detail' ] )
             ->andWhere( [ 'profession' => $profession ] )->caller( __METHOD__ )->fetchResultSet();
         $recipes = iterator_to_array( $matches, false );
         if ( !$recipes ) {
@@ -365,11 +410,22 @@ final class ClassSkillProfiles {
         );
         $rows = [];
         foreach ( $recipes as $recipe ) {
-            $rows[] = [ self::link( 'recipe', $recipe->entity_key, $recipe->label ),
-                (string)( $recipe->skill_min ?? '—' ),
-                htmlspecialchars( implode( ', ', $ingredients[$recipe->entity_key] ?? [] ) ?: '—' ) ];
+            $props = $cooking ? array_change_key_case( array_column( self::properties( $recipe ), 1, 0 ) ) : [];
+            $materials = $props['ingredient_list'] ?? implode( ', ', $ingredients[$recipe->entity_key] ?? [] );
+            $row = [ self::link( 'recipe', $recipe->entity_key, $recipe->label ),
+                (string)( $recipe->skill_min ?? '—' ), htmlspecialchars( $materials ?: '—' ) ];
+            if ( $cooking ) {
+                $methods = [ '0' => 'Mix', '1' => 'Open fire', '2' => 'Oven', '3' => 'Fire or oven' ];
+                $row[] = $methods[$props['cooking_method'] ?? ''] ?? '—';
+                $row[] = htmlspecialchars( $props['foodvalue'] ?? '—' );
+            }
+            $rows[] = $row;
         }
-        return self::table( 'Crafting recipes', [ 'Recipe', 'Minimum skill', 'Configured materials' ], $rows );
+        $headings = [ 'Recipe', 'Configured skill', 'Ingredients' ];
+        if ( $cooking ) {
+            $headings = [ ...$headings, 'Preparation', 'Food value' ];
+        }
+        return self::table( 'Crafting recipes', $headings, $rows );
     }
 
     public static function render( string $kind, object $row ): string {
@@ -379,6 +435,10 @@ final class ClassSkillProfiles {
             $body = Html::element( 'h2', [], 'Class skills' ) . self::classSkillList( $row );
         } else {
             $id = (int)$row->skill_id;
+            $skillData = json_decode( $row->detail ?? '', true ) ?? [];
+            if ( $skillData['client_placeholder'] ?? in_array( $id, self::CLIENT_PLACEHOLDERS, true ) ) {
+                return Html::element( 'p', [], 'This skill is reserved by the game client and has no gameplay requirements.' );
+            }
             $shard = CatalogShard::forKey( $row->entity_key );
             $body = match ( true ) {
                 $id === 35 => self::tamingTable( $shard ),
@@ -390,6 +450,7 @@ final class ClassSkillProfiles {
                 isset( self::RECIPE_SKILLS[$id] ) => self::recipeTable( $shard, self::RECIPE_SKILLS[$id] ),
                 default => '',
             };
+            $body .= self::additionalRequirements( $row );
             $rows = [];
             $attributes = [ 'StrAdv' => 'Strength', 'DexAdv' => 'Dexterity', 'IntAdv' => 'Intelligence' ];
             foreach ( self::properties( $row ) as [ $field, $value ] ) {

@@ -1,0 +1,513 @@
+{
+  "0": {
+    "sources": {
+      "omega25": {"pkg/std/alchemy/alchemy.src": "e6f5cec8035036bdbe398730b1d1e83634d6922f"}
+    },
+    "tables": [
+      ["Making potions", ["Condition", "Requirement or effect"], [
+        ["Tool", "Use a mortar and pestle with the reagent listed for the potion."],
+        ["Skill check", "The recipe skill value sets the Alchemy roll difficulty."],
+        ["Output", "A successful grind still needs a bottle. Specialization can reduce reagent consumption."]
+      ]]
+    ]
+  },
+  "1": {
+    "sources": {
+      "omega3": {"pkg/std/anatomy/anatomy.src": "ed0f163360ea3396f6bf1208b52fe8d867d4c7d5"},
+      "omega25": {"pkg/std/anatomy/anatomy.src": "fc489bfa3bd004386aded66886a2456ed5562385"}
+    },
+    "tables": [
+      ["Reading a target’s physical stats", ["Target stat", "Strength assessment", "Dexterity assessment"], [
+        ["0–15", "Trouble lifting small objects", "Barely standing"],
+        ["16–30", "Feeble", "Very clumsy"],
+        ["31–45", "Somewhat weak", "Uncoordinated"],
+        ["46–60", "Normal", "Moderately dexterous"],
+        ["61–75", "Somewhat strong", "Somewhat agile"],
+        ["76–90", "Very strong", "Very agile"],
+        ["91–105", "Extremely strong", "Extremely agile"],
+        ["106–120", "Extraordinarily strong", "Extraordinarily agile"],
+        ["121–135", "Strong as an ox", "Moves like quicksilver"],
+        ["136–149", "Among the strongest", "Among the fastest"],
+        ["150+", "Superhuman", "Superhuman"]
+      ]],
+      ["Additional appraisal", ["Condition", "Requirement or effect"], [
+        ["Target", "Select a mobile and pass an Anatomy check."],
+        ["Effective Anatomy above 75", "Also shows remaining stamina as a percentage."]
+      ]]
+    ]
+  },
+  "2": {
+    "sources": {
+      "omega3": {"pkg/std/animallore/animallore.src": "1bdccf10a1a96951bd197722c33a5e02d6362ef0"},
+      "omega25": {"pkg/std/animallore/animallore.src": "1bdccf10a1a96951bd197722c33a5e02d6362ef0"}
+    },
+    "tables": [
+      ["Estimating creature strength", ["Maximum hit points", "Assessment"], [
+        ["0–75", "Very weak"],
+        ["76–100", "Fairly weak"],
+        ["101–150", "Not very strong"],
+        ["151–300", "Fairly strong"],
+        ["301–500", "Strong"],
+        ["501–1,000", "Very strong"],
+        ["1,001+", "Tremendously strong"]
+      ]],
+      ["Appraising pet care", ["Time remaining before release", "Hunger assessment"], [
+        ["Under 2,000 seconds", "Very hungry"],
+        ["2,000 to under 4,200 seconds", "Hungry"],
+        ["4,200 seconds or more", "Well fed"]
+      ]],
+      ["Target conditions", ["Condition", "Requirement or effect"], [
+        ["Creature", "Select an NPC with a recognized creature template and pass an Animal Lore check."],
+        ["Disease", "The appraisal reports disease when the creature carries that status."]
+      ]]
+    ]
+  },
+  "3": {
+    "sources": {
+      "omega3": {"pkg/std/itemid/itemid.src": "df06fcfeee49e9b03a08359a136f29bed9f088ef", "pkg/std/itemid/itemid.inc": "2cb33e2ca8125dca25c5f28e4f404d9adb2f08fc"},
+      "omega25": {"pkg/std/itemid/itemid.src": "8f483678026759bd4860e2acdda5d64bb9548558", "pkg/std/itemid/itemid.inc": "2cb3ec7ff801675bc4df53788342ff1de615ad17"}
+    },
+    "tables": [
+      ["Identifying items", ["Condition", "Requirement or effect"], [
+        ["Target", "Choose an item to inspect. The result is subject to the identification checks for the item and character."]
+      ]]
+    ],
+    "shard_tables": {
+      "omega3": [
+        ["Identification cooldown", ["Condition", "Requirement or effect"], [
+          ["Below 100 in the class’s identification skill", "10 seconds"],
+          ["100 or more in the class’s identification skill", "No cooldown"]
+        ]],
+        ["Class skills used to identify items", ["Class", "Effective skill"], [
+          ["Bard", "Taste Identification"],
+          ["Warrior", "Anatomy"],
+          ["Thief", "Remove Trap"],
+          ["Crafter", "Arms Lore"],
+          ["Ranger", "Camping"],
+          ["Other", "Item Identification"]
+        ]]
+      ],
+      "omega25": [
+        ["Identification cooldown", ["Condition", "Requirement or effect"], [
+          ["Base delay", "10 seconds"],
+          ["Effective Item Identification from 65", "The delay decreases with skill and Mage class level."],
+          ["Effective Item Identification at least 100 or Mage class level 4", "No cooldown"]
+        ]]
+      ]
+    }
+  },
+  "4": {
+    "sources": {
+      "omega3": {"pkg/std/armslore/armslore.src": "ee3c11c54c8128b82796891bbf0475e342f167a2"},
+      "omega25": {"pkg/std/armslore/armslore.src": "ee3c11c54c8128b82796891bbf0475e342f167a2"}
+    },
+    "tables": [
+      ["Armor appraisal", ["Armor rating", "Protection assessment"], [
+        ["0 or less", "None"],
+        ["1–10", "Almost none"],
+        ["11–20", "Very little"],
+        ["21–30", "Some"],
+        ["31–40", "Sturdy"],
+        ["41–50", "Superior"],
+        ["51–60", "Excellent"],
+        ["61+", "Maximum"]
+      ]],
+      ["Weapon damage appraisal", ["Condition-adjusted average damage", "Assessment"], [
+        ["0–5", "Very slight"],
+        ["6–15", "Minimal"],
+        ["16–25", "Some"],
+        ["26–35", "Fair"],
+        ["36–45", "High"],
+        ["46–55", "Superior"],
+        ["56+", "Extraordinarily deadly"]
+      ]],
+      ["Item inspection", ["Condition", "Requirement or effect"], [
+        ["Range", "Target a weapon or piece of armor within two tiles."],
+        ["Condition", "The report uses current durability divided by maximum durability."],
+        ["Weapon damage", "The base dice average is adjusted for condition, quality, and the item’s damage modifier."]
+      ]]
+    ]
+  },
+  "6": {
+    "sources": {
+      "omega3": {"pkg/std/begging/begging.src": "dc0fa220e3f5c9bd73d94e4b214ba800ca196316"},
+      "omega25": {"pkg/std/begging/begging.src": "150437b1241c054a92cd24b0811126a686d30f81"}
+    },
+    "tables": [
+      ["Begging for gold", ["Condition", "Requirement or effect"], [
+        ["Range", "Select a target no farther than four tiles away."],
+        ["Cooldown", "The script uses a one-minute interval."],
+        ["Reward", "The gold amount uses effective Begging and a random component. Player and NPC interactions follow different paths."]
+      ]]
+    ],
+    "shard_tables": {
+      "omega3": [
+        ["Gold calculation", ["Condition", "Requirement or effect"], [
+          ["Variable component", "Random(51) is added to effective Begging divided by three."]
+        ]]
+      ],
+      "omega25": [
+        ["Gold calculation", ["Condition", "Requirement or effect"], [
+          ["Variable component", "Random(20) is added to effective Begging divided by three."]
+        ]]
+      ]
+    }
+  },
+  "10": {
+    "sources": {
+      "omega3": {"pkg/std/camping/camping.src": "0c433a0f5f47d1eee01c13c8d9d05cdd43135b24", "pkg/std/camping/bedroll.src": "9e599d85e64430ffc8c0cddcb158a63195ccdf8d"},
+      "omega25": {"pkg/std/camping/camping.src": "871d11fd01e21dcef565e7da145bd1d2e082989d", "pkg/std/camping/bedroll.src": "751896dd6a6275cbc31406b8100bc621cf3a4030"}
+    },
+    "tables": [
+      ["Making camp", ["Condition", "Requirement or effect"], [
+        ["Fire", "Use kindling and pass the Camping check to start a fire."],
+        ["Bedroll", "Use the bedroll interaction after making camp. Its logout checks are separate from lighting the fire."]
+      ]]
+    ]
+  },
+  "12": {
+    "sources": {
+      "omega3": {"pkg/std/cartography/cartography.src": "0a76ea3d336ee713d42e133e802c71ff0f31b8c8", "pkg/std/treasuremap/decodemap.src": "675522e7a026a69352b23f0b99c974ce0c9364b4"},
+      "omega25": {"pkg/std/cartography/cartography.src": "b4214ccec26df8b35b2b7d0c605c35cb5cedeccc", "pkg/std/treasuremap/decodemap.src": "068af51141d9639b6e2b95555853047433cefd40"}
+    },
+    "tables": [
+      ["Drawing maps", ["Map", "Roll difficulty", "Blank maps"], [
+        ["Local", 20, 1],
+        ["Regional", 50, 1],
+        ["World", 80, 1],
+        ["New map option 1", 110, "Varies with crafting conditions"],
+        ["New map option 2", 110, "Varies with crafting conditions"]
+      ]],
+      ["Decoding treasure maps", ["Treasure map level", "Minimum effective Cartography"], [
+        [1, 40],
+        [2, 60],
+        [3, 80],
+        [4, 100],
+        [5, 120],
+        [6, 135]
+      ]],
+      ["Decoding roll", ["Condition", "Requirement or effect"], [
+        ["After meeting the minimum", "Decoding still requires a successful Cartography check."]
+      ]]
+    ]
+  },
+  "14": {
+    "sources": {
+      "omega3": {"pkg/std/detecthidden/detecthidden.src": "4ed26415d650aa14be8f21c26df923bbd14b7267"},
+      "omega25": {"pkg/std/detecthidden/detecthidden.src": "b0be490f705f39790478a74c12a1693cc11e571b"}
+    },
+    "tables": [
+      ["Detecting hidden targets", ["Condition", "Requirement or effect"], [
+        ["Initial check", "Pass a Detecting Hidden check before evaluating nearby targets."],
+        ["Search radius", "Effective Detecting Hidden divided by 22, truncated to a whole tile. For example, 110 gives five tiles."],
+        ["Hidden characters", "The check considers the finder’s skill and the target’s Hiding."],
+        ["Hidden traps", "Traps use a separate detection path."]
+      ]]
+    ]
+  },
+  "16": {
+    "sources": {
+      "omega3": {"pkg/std/evalint/evalint.src": "c0ffb714fed0a5d0ad1898236b4c0f852920ac3c"},
+      "omega25": {"pkg/std/evalint/evalint.src": "e367834eac9ca71d15187a54c577db6f8f2fe11c"}
+    },
+    "tables": [
+      ["Reading intelligence", ["Target Intelligence", "Assessment"], [
+        ["0–15", "Very low"],
+        ["16–30", "Low"],
+        ["31–45", "Below average"],
+        ["46–60", "Average"],
+        ["61–75", "Moderate"],
+        ["76–90", "Very intelligent"],
+        ["91–105", "Extremely intelligent"],
+        ["106–120", "Extraordinary"],
+        ["121–135", "Formidable"],
+        ["136–150", "Genius"],
+        ["151+", "Superhuman"]
+      ]],
+      ["Additional appraisal", ["Condition", "Requirement or effect"], [
+        ["Effective Evaluating Intelligence above 90", "Also shows remaining mana as a percentage."]
+      ]]
+    ]
+  },
+  "17": {
+    "sources": {
+      "omega3": {"pkg/std/healing/healing.src": "0dea6aadfd63ca8195bd6add2cf079fe36dd0d59"},
+      "omega25": {"pkg/std/healing/healing.src": "6293ff7c6b1dc447187b6d4681527cf4ab052017"}
+    },
+    "tables": [
+      ["Healing and resurrection", ["Condition", "Requirement or effect"], [
+        ["Bandaging wounds", "The base roll difficulty uses the patient’s missing hit points."],
+        ["Curing poison", "Base roll difficulty is 20 × poison level + 15. Level 3 gives difficulty 75."],
+        ["Resurrecting a player", "At least 90 effective Healing and 90 effective Anatomy. The resurrection roll difficulty is 105."],
+        ["Resurrection range", "Stay within two tiles of the patient when the attempt completes."]
+      ]],
+      ["Bandages required", ["Treatment", "Bandages"], [
+        ["Heal", 1],
+        ["Cure poison", 2],
+        ["Resurrect", 5]
+      ]]
+    ]
+  },
+  "19": {
+    "sources": {
+      "omega3": {"pkg/std/forensicevaluation/forensic.src": "26762f58170a730a5fccafee840a91734bde2327"},
+      "omega25": {"pkg/std/forensicevaluation/forensic.src": "26762f58170a730a5fccafee840a91734bde2327"}
+    },
+    "tables": [
+      ["Examining evidence", ["Condition", "Requirement or effect"], [
+        ["Range", "Stand within one tile of the target."],
+        ["Initial appraisal", "Pass the Forensic Evaluation check."],
+        ["Detailed corpse investigation", "The script can make an additional roll at difficulty 75."]
+      ]]
+    ]
+  },
+  "21": {
+    "sources": {
+      "omega3": {"pkg/std/hiding/hiding.src": "277a242116b650884a2763855858cbcbf3d9800a"},
+      "omega25": {"pkg/std/hiding/hiding.src": "848ebfb31483389903a44c60e45ae404a468d76f"}
+    },
+    "tables": [
+      ["Distance checked for hostiles", ["Effective Hiding", "Base radius (tiles)"], [
+        ["0–15", 10],
+        ["16–30", 9],
+        ["31–45", 8],
+        ["46–60", 6],
+        ["61–75", 5],
+        ["76–90", 4],
+        ["91–110", 3],
+        ["111–130", 2],
+        ["131+", 1]
+      ]],
+      ["Attempting to hide", ["Condition", "Requirement or effect"], [
+        ["War mode", "Hiding is blocked while in war mode."],
+        ["Hostiles in view", "The Thief class can reduce the radius checked for hostiles."]
+      ]]
+    ],
+    "shard_tables": {
+      "omega3": [
+        ["Minimum radius", ["Condition", "Requirement or effect"], [
+          ["Thief adjustment", "The final radius has a one-tile floor."]
+        ]]
+      ]
+    }
+  },
+  "24": {
+    "sources": {
+      "omega3": {"pkg/std/lockpicking/use/picklock.src": "b87c246225b7acc252887b1426341412c5744964"},
+      "omega25": {"pkg/opt/chests/lockpicking.src": "5ad916d75f75808c8e225d3292e70e4590f90d42"}
+    },
+    "tables": [
+      ["Opening locks", ["Condition", "Requirement or effect"], [
+        ["Tool", "Use a lockpick on an eligible locked container."],
+        ["Spawned treasure chests", "The chest’s own lock setting supplies difficulty. Chests of the same appearance can have different requirements."]
+      ]]
+    ],
+    "shard_tables": {
+      "omega3": [
+        ["Lock types and retries", ["Condition", "Requirement or effect"], [
+          ["Ordinary and magic locks", "Read the difficulty set on the lock."],
+          ["Successful attempt", "Five-second delay."],
+          ["Failed attempt", "Ten-second delay. A further failed roll can break a lockpick."]
+        ]]
+      ]
+    }
+  },
+  "26": {
+    "sources": {
+      "omega3": {"scripts/include/spelldata.inc": "4285bac4251348b36db751f37dbd28a7c89c5dfd"},
+      "omega25": {"scripts/include/spelldata.inc": "a2b8ff3a0d6d586870d7201c347796fe5b1bdfca"}
+    },
+    "tables": [
+      ["Resisting spells", ["Condition", "Requirement or effect"], [
+        ["Incoming harmful spell", "The general resistance handler compares effective Magic Resistance with the spell circle and caster’s Magery."],
+        ["Successful resistance", "The handler halves damage before applying the Evaluating Intelligence and Magic Resistance modifier. Class effects can adjust the result."],
+        ["Spells with a defined check", "Some spells supply a separate resistance difficulty."]
+      ]]
+    ]
+  },
+  "27": {
+    "sources": {
+      "omega3": {"pkg/systems/combat/hooks/omegaattack.inc": "c3f5ba2317f0ae88617807a7bccacfdb1bcf67b3"},
+      "omega25": {"pkg/opt/shilhook/omegaattack.inc": "4fa182200262badbc78a1e0ac2981fb07cd7b169"}
+    },
+    "tables": [
+      ["Combat skill", ["Condition", "Requirement or effect"], [
+        ["Using Tactics", "Tactics is used through combat. The relevant weapon family has its own skill and weapon tables."]
+      ]],
+      ["Advancement", ["Condition", "Requirement or effect"], [
+        ["Normal qualifying attack", "Can award Tactics skill points."],
+        ["Archery", "The combat hook excludes Archery from its Tactics award."]
+      ]]
+    ]
+  },
+  "29": {
+    "sources": {
+      "omega3": {"pkg/std/musicianship/musicianship.src": "38ed63a7df9a8373ad43e1b48c1b5dd18d2c7bc6"},
+      "omega25": {"pkg/std/musicianship/musicianship.src": "2d5669a2684978f8cc7583681cfbc75a7045f126"}
+    },
+    "tables": [
+      ["Playing and using instruments", ["Condition", "Requirement or effect"], [
+        ["Direct performance", "Roll difficulty is effective Musicianship minus 10, with a minimum difficulty of 10. For example, 75 skill gives difficulty 65."],
+        ["Bard actions", "Provocation, Peacemaking and Enticement also check Musicianship against the difficulty for the creature."]
+      ]]
+    ]
+  },
+  "30": {
+    "sources": {
+      "omega3": {"pkg/std/poisoning/poisoning.src": "6c20efb3f6cbf6268619544968591359b720df5d"},
+      "omega25": {"pkg/std/poisoning/poisoning.src": "6a3038608ad53a1c3621b86fd907ae42e23ba7b8"}
+    },
+    "tables": [
+      ["Applying poison", ["Condition", "Requirement or effect"], [
+        ["Weapon preparation", "Use a poison potion and select a compatible item. The script considers the potion and the selected weapon."],
+        ["Attempt gate", "The attempt is blocked when effective Poisoning plus 20 is below the calculated roll difficulty."],
+        ["Applying the dose", "Meeting the gate still leaves a Poisoning roll."]
+      ]]
+    ]
+  },
+  "32": {
+    "sources": {
+      "omega3": {"pkg/std/spiritspeak/spiritspeak.src": "f2928469805de1d7efa8a941816374989efdd37c"},
+      "omega25": {"pkg/std/spiritspeak/spiritspeak.src": "f2928469805de1d7efa8a941816374989efdd37c"}
+    },
+    "tables": [
+      ["Speaking with spirits", ["Condition", "Requirement or effect"], [
+        ["Activation", "Pass a Spirit Speak check to hear ghosts."],
+        ["Duration", "The successful effect lasts 120 seconds."],
+        ["Already active", "The script blocks a second activation while the effect is active."]
+      ]]
+    ]
+  },
+  "36": {
+    "sources": {
+      "omega3": {"pkg/std/tasteid/tasteid.src": "a577a467ee582983d0e612ed3f09731e537a594f"},
+      "omega25": {"pkg/std/tasteid/tasteid.src": "6f0b92e8f0bf93c1fcebe054f7f5ef95753497cc"}
+    },
+    "tables": [
+      ["Identifying poison", ["Poison level", "Description"], [
+        [1, "Lesser"],
+        [2, "Minor"],
+        [3, "Regular"],
+        [4, "Strong"],
+        [5, "Greater"],
+        [6, "Deadly"]
+      ]],
+      ["Tasting an item", ["Condition", "Requirement or effect"], [
+        ["Range", "Target an accessible item within two tiles."],
+        ["Identification", "The skill check precedes the poison level assessment."]
+      ]]
+    ],
+    "shard_tables": {
+      "omega3": [
+        ["Potion identification", ["Condition", "Requirement or effect"], [
+          ["Poison level from potion strength", "Only poison potions use their potion strength as poison level."]
+        ]]
+      ]
+    }
+  },
+  "38": {
+    "sources": {
+      "omega3": {"pkg/std/tracking/tracking.src": "594d9b80f7e5e6b4dd9cbee3b8a52d84739e1cd4"},
+      "omega25": {"pkg/std/tracking/tracking.src": "8ee75c12bfdc1c4b5a83289d01108ffb2d247d8a"}
+    },
+    "tables": [
+      ["Tracking targets", ["Condition", "Requirement or effect"], [
+        ["Starting a track", "Pass a Tracking check and select a target from the available categories."],
+        ["Base range", "Effective Tracking divided by three, truncated to whole tiles. For example, 90 gives 30 tiles."],
+        ["Track validity", "A track can end when the target dies, goes out of range, or the tracking session expires."]
+      ]]
+    ]
+  },
+  "39": {
+    "sources": {
+      "omega3": {"pkg/std/veterinary/vet.src": "fb81c6465fa17b91286f857ab5794b76a1f6951c"},
+      "omega25": {"pkg/std/veterinary/vet.src": "e36e529612fbf129b033327a46f7130de419307e"}
+    },
+    "tables": [
+      ["Treating animals", ["Condition", "Requirement or effect"], [
+        ["Bandaging wounds", "The base roll difficulty uses the animal’s missing hit points."],
+        ["Curing poison", "Base roll difficulty is 20 × poison level + 15."],
+        ["Pet resurrection requirements", "At least 100 effective Animal Lore and effective Veterinary at least equal to the creature’s configured taming threshold."],
+        ["Pet resurrection roll", "Taming threshold + 10, reduced by the Ranger class-level bonus."],
+        ["Range", "Stay within two tiles of the patient when treatment completes."]
+      ]],
+      ["Bandages required", ["Treatment", "Bandages"], [
+        ["Heal", 1],
+        ["Cure poison", 1],
+        ["Resurrect", 5]
+      ]]
+    ]
+  },
+  "43": {
+    "sources": {
+      "omega3": {"pkg/systems/attributes/config/skillsdef.cfg": "3be421460a87c351351501623bd53080d76c54b7"},
+      "omega25": {"pkg/opt/shilhook/skillsdef.cfg": "7fa9538af0951fcca9b9df4eacb17f068913cc2b"}
+    },
+    "tables": [
+      ["Wrestling equipment", ["Training method", "Applicable equipment"], [
+        ["Unarmed combat", "Fight unarmed. Weapons listed on this page explicitly use the Wrestling skill."]
+      ]]
+    ]
+  },
+  "46": {
+    "sources": {
+      "omega3": {"pkg/std/meditation/meditation.src": "65db9398fece2a8352ed3aef4c605682e1657126"},
+      "omega25": {"pkg/std/meditation/meditation.src": "65db9398fece2a8352ed3aef4c605682e1657126"}
+    },
+    "tables": [
+      ["Meditating", ["Condition", "Requirement or effect"], [
+        ["Access conditions", "Below maximum mana, outside war mode, unpoisoned, and without an item that blocks meditation in hand."],
+        ["Base recovery per tick", "Truncate effective Meditation ÷ 25 + Intelligence ÷ 35 before class and armor modifiers."],
+        ["Ending a trance", "Movement, damage, war mode, poison, incompatible equipment, or reaching full mana stops meditation."]
+      ]]
+    ]
+  },
+  "47": {
+    "sources": {
+      "omega3": {"pkg/std/stealth/stealth.src": "ecfd3c29ef98a5e92fcb7d4098715ff2a7efb4a4"},
+      "omega25": {"pkg/std/stealth/stealth.src": "ecfd3c29ef98a5e92fcb7d4098715ff2a7efb4a4"}
+    },
+    "tables": [
+      ["Moving while hidden", ["Condition", "Requirement or effect"], [
+        ["Minimum skill", "80 effective Hiding."],
+        ["Before moving", "Be hidden and pass the Stealth check."],
+        ["Initial movement allowance", "Effective Stealth divided by 12, truncated, then add one. For example, 96 gives nine steps."]
+      ]]
+    ]
+  },
+  "48": {
+    "sources": {
+      "omega3": {"pkg/std/removetrap/removetrap.src": "b76ba481335a5ed3557d068dc6f5129fa7bec638"},
+      "omega25": {"pkg/std/removetrap/removetrap.src": "8962e588c68fb3c41510233db27147d8f5a20b95"}
+    },
+    "tables": [
+      ["Disarming containers", ["Condition", "Requirement or effect"], [
+        ["Skill roll", "Use Remove Trap on a trapped item and pass the skill check. The roll does not use a fixed per-container minimum."]
+      ]]
+    ],
+    "shard_tables": {
+      "omega3": [
+        ["Target requirements", ["Condition", "Requirement or effect"], [
+          ["Range and access", "Within two tiles, visible and accessible."],
+          ["Supported traps", "Handles legacy trap properties and the container’s newer trap list."]
+        ]]
+      ],
+      "omega25": [
+        ["Target requirements", ["Condition", "Requirement or effect"], [
+          ["Supported traps", "The skill checks the container’s legacy trap property."]
+        ]]
+      ]
+    }
+  },
+  "57": {
+    "sources": {
+      "omega3": {"ainotes/throwing-ornate-skull-axe-locations-2026-12-03.md": "65f9f2d66bba72ad0587cec590f4b025f76a1b67", "pkg/systems/attributes/config/skillsdef.cfg": "3be421460a87c351351501623bd53080d76c54b7"}
+    },
+    "tables": [
+      ["Throwing equipment", ["Weapon family", "Skill used"], [
+        ["Weapons shown on this page", "Throwing"],
+        ["Melee Ornate Axe and Skull Axe", "Swordsmanship. The Throwing Ornate Axe is a separate weapon."]
+      ]]
+    ]
+  }
+}

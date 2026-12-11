@@ -16,6 +16,7 @@ from collections import Counter
 from pathlib import Path
 
 from pol_catalog import digest, input_blocks, json_bytes, make_catalog
+from skill_requirements import add_reviewed_requirements
 
 
 LOG = logging.getLogger("zho-pol-sync")
@@ -257,6 +258,7 @@ def main():
             get_tip = live_shard_tip if args.shard == "omega25" else newest_tip
             branch, commit = get_tip(args.repo)
         rows = make_catalog(input_blocks(args.repo, commit, args.state_dir / "parsed", args.shard), args.shard)
+        add_reviewed_requirements(rows, previous, args.repo, commit, args.shard)
         planned, pending = plan_records(rows, previous, commit, args.reconcile)
         LOG.info("Source %s %s: %s", branch, commit, dict(Counter(row["kind"] for row in rows.values())))
         LOG.info("%d pending records; %d explicitly retired", len(pending),

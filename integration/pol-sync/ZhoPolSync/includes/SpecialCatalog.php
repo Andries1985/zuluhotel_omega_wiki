@@ -2,6 +2,7 @@
 
 namespace MediaWiki\Extension\ZhoPolSync;
 
+use CargoUtils;
 use MediaWiki\Html\Html;
 use MediaWiki\Linker\LinkRenderer;
 use MediaWiki\MediaWikiServices;
@@ -49,9 +50,15 @@ final class SpecialCatalog extends SpecialPage {
             $result = array_slice( $matches, ( $page - 1 ) * $pageSize, $pageSize );
             $pages = $this->categoryPages( $shard, $category, $search, $page, $pageCount );
         } else {
+            $query = $kind === 'npc' ? null : Catalog::search( $kind, $search, $shard );
+            if ( $kind === 'skill' ) {
+                $db = CargoUtils::getDB();
+                $playable = $db->buildLike( $db->anyString(), '"client_placeholder":false', $db->anyString() );
+                $reserved = implode( ',', ClassSkillProfiles::CLIENT_PLACEHOLDERS );
+                $query->andWhere( "(skill_id NOT IN ($reserved) OR detail $playable)" );
+            }
             $result = $kind === 'npc' ? NpcVariants::search( $search, $shard, $offset, $pageSize + 1 ) :
-                Catalog::search( $kind, $search, $shard )->offset( $offset )->limit( $pageSize + 1 )
-                    ->caller( __METHOD__ )->fetchResultSet();
+                $query->offset( $offset )->limit( $pageSize + 1 )->caller( __METHOD__ )->fetchResultSet();
         }
         $items = '';
         $index = 0;
