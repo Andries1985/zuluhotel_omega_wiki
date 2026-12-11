@@ -37,6 +37,74 @@
     inline-size: min(100%, 20rem);
 }
 
+.mw-body .zho-catalog-category-grid,
+.mw-body .zho-catalog-npc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: .7rem;
+    list-style: none;
+    margin: .75rem 0 1.25rem;
+    padding: 0;
+}
+
+.zho-catalog-category-grid > li,
+.zho-catalog-npc-grid > li {
+    min-width: 0;
+    margin: 0;
+    border: 1px solid #59452e;
+    border-radius: .45rem;
+    background: #191511;
+}
+
+.zho-catalog-category-grid > li > a,
+.zho-catalog-npc-grid > li {
+    box-sizing: border-box;
+    padding: .8rem 1rem;
+}
+
+.zho-catalog-category-grid > li > a {
+    display: grid;
+    gap: .2rem;
+    min-height: 100%;
+    color: #f4c96b;
+}
+
+.zho-catalog-category-grid > li > a:hover,
+.zho-catalog-category-grid > li > a:focus-visible,
+.zho-catalog-npc-grid > li:focus-within,
+.zho-catalog-npc-grid > li:hover {
+    background: #282017;
+    border-radius: inherit;
+}
+
+.zho-catalog-category-grid small,
+.zho-catalog-npc-grid small {
+    display: block;
+    color: #cbb79a;
+}
+
+.zho-catalog-npc-grid > li {
+    position: relative;
+    min-block-size: 4rem;
+}
+
+.zho-catalog-npc-grid > li > a::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+}
+
+.zho-catalog-category-grid a:focus-visible,
+.zho-catalog-npc-grid li:focus-within {
+    outline: 2px solid #f4c96b;
+    outline-offset: 2px;
+}
+
+.zho-catalog-back {
+    display: inline-block;
+    margin-block: .2rem .55rem;
+}
+
 .zho-pol-npc {
     box-sizing: border-box;
     inline-size: 100%;

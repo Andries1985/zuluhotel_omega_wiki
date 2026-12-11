@@ -91,8 +91,8 @@ final class Hooks {
             !$output->getContext()->getRequest()->getCheck( 'oldid' );
     }
 
-    public static function homeViewport( array &$tags, $output ): void {
-        if ( self::isCurrentMainPage( $output ) ) {
+    public static function catalogViewport( array &$tags, $output ): void {
+        if ( self::isCurrentMainPage( $output ) || $output->getTitle()?->isSpecial( 'PolCatalog' ) ) {
             $tags['meta-viewport'] = Html::element( 'meta', [
                 'name' => 'viewport', 'content' => 'width=device-width, initial-scale=1',
             ] );

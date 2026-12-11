@@ -59,6 +59,34 @@ final class NpcCategories {
             array_map( static fn ( string $name ) => 'Omega 2.5 ' . $name, [ 'NPCs', ...$names ] ) : $names;
     }
 
+    /** Map browse categories to distinct NPC groups and the template keys eligible for each group. */
+    public static function browseIndex( string $shard ): array {
+        $rows = Catalog::search( 'npc', '', $shard, [ ...NpcVariants::IDENTITY_FIELDS, 'detail' ] )
+            ->caller( __METHOD__ )->fetchResultSet();
+        $index = [];
+        foreach ( $rows as $row ) {
+            $group = NpcVariants::group( $row->entity_key, $row->label, $row->source_path, $row->slayer );
+            $names = self::names( [
+                'active' => true, 'key' => $row->entity_key, 'slayer' => $row->slayer,
+                'data' => json_decode( $row->detail ?? '', true ),
+            ] );
+            $categories = [];
+            foreach ( $names as $name ) {
+                if ( str_starts_with( $name, 'Omega 2.5 ' ) ) {
+                    $name = substr( $name, strlen( 'Omega 2.5 ' ) );
+                }
+                if ( !in_array( $name, [ 'NPCs', 'Testing Mobs', 'Testnpcs', 'Unknown' ], true ) ) {
+                    $categories[] = $name;
+                }
+            }
+            foreach ( $categories ?: [ 'Other NPCs' ] as $category ) {
+                $index[$category][$group][] = $row->entity_key;
+            }
+        }
+        uksort( $index, 'strnatcasecmp' );
+        return $index;
+    }
+
     public static function categorize( $parser, &$text, $stripState ): void {
         $pageTitle = $parser->getTitle();
         $identity = $pageTitle ? Catalog::keyFromTitle( $pageTitle ) : null;

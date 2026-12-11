@@ -29,9 +29,15 @@ final class NpcVariants {
         return json_encode( [ dirname( $key ), $source, $family, $name === '' ? $key : $name ], JSON_THROW_ON_ERROR );
     }
 
-    public static function search( string $term, string $shard, int $offset, int $limit ): array {
-        $rows = Catalog::search( 'npc', $term, $shard, self::IDENTITY_FIELDS )
-            ->caller( __METHOD__ )->fetchResultSet();
+    public static function search( string $term, string $shard, int $offset, int $limit, ?array $keys = null ): array {
+        $query = Catalog::search( 'npc', $term, $shard, self::IDENTITY_FIELDS );
+        if ( $keys !== null ) {
+            if ( !$keys ) {
+                return [];
+            }
+            $query->andWhere( [ 'entity_key' => $keys ] );
+        }
+        $rows = $query->caller( __METHOD__ )->fetchResultSet();
         $needle = trim( preg_replace( '/[\s_]+/u', ' ', $term ) ?? $term );
         $phrase = str_contains( $needle, ' ' );
         $groups = [];

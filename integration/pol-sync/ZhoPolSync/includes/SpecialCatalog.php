@@ -23,17 +23,29 @@ final class SpecialCatalog extends SpecialPage {
             $kind = 'npc';
         }
         $search = mb_substr( trim( $this->getRequest()->getVal( 'q', '' ) ), 0, 100 );
+        $category = $kind === 'npc' ? mb_substr( trim( $this->getRequest()->getVal( 'category', '' ) ), 0, 80 ) : '';
+        $browseCategories = $kind === 'npc' && $category === '' && $search === '';
         $offset = max( 0, $this->getRequest()->getInt( 'offset' ) );
         $nav = '';
         foreach ( Catalog::TYPES as $key => [ $id, $label ] ) {
             if ( $id !== null ) {
                 $nav .= Html::element( 'a', [
-                    'href' => CatalogShard::catalogUrl( $shard, $key, $search ),
+                    'href' => CatalogShard::catalogUrl( $shard, $key, $search, $key === 'npc' ? $category : '' ),
                     'aria-current' => $kind === $key ? 'page' : null,
                 ], $label );
             }
         }
-        $result = $kind === 'npc' ? NpcVariants::search( $search, $shard, $offset, 51 ) :
+        $categoryIndex = $browseCategories || $category !== '' ? NpcCategories::browseIndex( $shard ) : [];
+        $form = $this->searchForm( $shard, $kind, $search, $category );
+        $navigation = CatalogShard::nav( $shard, $kind, $search, $category ) .
+            Html::rawElement( 'nav', [ 'class' => 'zho-pol-nav', 'aria-label' => 'Catalog sections' ], $nav );
+        if ( $browseCategories ) {
+            $output->addHTML( $navigation . $form . self::categoryTiles( $shard, $categoryIndex ) );
+            return;
+        }
+
+        $keys = $category !== '' ? array_merge( ...array_values( $categoryIndex[$category] ?? [] ) ) : null;
+        $result = $kind === 'npc' ? NpcVariants::search( $search, $shard, $offset, 51, $keys ) :
             Catalog::search( $kind, $search, $shard )->offset( $offset )->limit( 51 )
                 ->caller( __METHOD__ )->fetchResultSet();
         $items = '';
@@ -48,33 +60,62 @@ final class SpecialCatalog extends SpecialPage {
         foreach ( [ 'Previous' => $offset - 50, 'Next' => $offset + 50 ] as $label => $next ) {
             if ( $next >= 0 && ( $label !== 'Next' || $index > 50 ) ) {
                 $pages .= Html::element( 'a', [
-                    'href' => $this->getPageTitle()->getLocalURL( [
-                        'shard' => $shard, 'type' => $kind, 'q' => $search, 'offset' => $next,
-                    ] )
+                    'href' => $this->getPageTitle()->getLocalURL(
+                        [ 'shard' => $shard, 'type' => $kind, 'q' => $search, 'offset' => $next ] +
+                        ( $category !== '' ? [ 'category' => $category ] : [] )
+                    ),
                 ], $label );
             }
         }
+        $heading = '';
+        if ( $kind === 'npc' ) {
+            $heading = Html::element( 'a', [
+                'href' => CatalogShard::catalogUrl( $shard ),
+                'class' => 'zho-catalog-back',
+            ], 'All NPC categories' );
+            if ( $category !== '' ) {
+                $heading .= Html::element( 'h2', [], $category );
+            }
+        } elseif ( $shard === CatalogShard::OMEGA25 && $kind === 'item' ) {
+            $heading = Html::element( 'a', [
+                'href' => Title::makeTitle( NS_CATEGORY, 'Omega 2.5 Items' )->getLocalURL(),
+            ], 'Browse Omega 2.5 Items' );
+        }
+        $empty = $category !== '' && !isset( $categoryIndex[$category] ) ? 'This category has no NPCs on the selected shard.' :
+            ( $search === '' ? 'No records have been imported in this section.' : 'No records match your search.' );
+        $output->addHTML( $navigation . $form . $heading .
+            ( $items === '' ? Html::element( 'p', [], $empty ) : Html::rawElement( 'ul', [
+                'class' => $category !== '' ? 'zho-catalog-npc-grid' : 'zho-pol-directory',
+            ], $items ) ) . Html::rawElement( 'nav', [ 'class' => 'zho-pol-nav', 'aria-label' => 'Result pages' ], $pages ) );
+    }
+
+    private function searchForm( string $shard, string $kind, string $search, string $category ): string {
         $title = $this->getPageTitle();
-        $form = Html::rawElement( 'form', [
+        return Html::rawElement( 'form', [
             'method' => 'get', 'action' => $title->getLocalURL(), 'class' => 'zho-catalog-search', 'role' => 'search'
         ], Html::hidden( 'title', $title->getPrefixedText() ) . Html::hidden( 'type', $kind ) .
             Html::hidden( 'shard', $shard ) .
-            Html::element( 'label', [ 'for' => 'zho-catalog-query' ], 'Search this section' ) .
+            ( $category !== '' ? Html::hidden( 'category', $category ) : '' ) .
+            Html::element( 'label', [ 'for' => 'zho-catalog-query' ],
+                $category !== '' ? 'Search ' . $category : 'Search this section' ) .
             Html::input( 'q', $search, 'search', [ 'id' => 'zho-catalog-query', 'maxlength' => 100 ] ) .
             Html::element( 'button', [ 'type' => 'submit' ], 'Search' ) );
-        $intro = '';
-        if ( $shard === CatalogShard::OMEGA25 && in_array( $kind, [ 'npc', 'item' ], true ) ) {
-            $category = $kind === 'npc' ? 'Omega 2.5 NPCs' : 'Omega 2.5 Items';
-            $intro = Html::element( 'a', [
-                'href' => Title::makeTitle( NS_CATEGORY, $category )->getLocalURL(),
-            ], 'Browse ' . $category );
+    }
+
+    private static function categoryTiles( string $shard, array $index ): string {
+        if ( !$index ) {
+            return Html::element( 'p', [], 'No NPCs have been imported for the selected shard.' );
         }
-        $output->addHTML( CatalogShard::nav( $shard, $kind, $search ) . $intro .
-            Html::rawElement( 'nav', [ 'class' => 'zho-pol-nav' ], $nav ) . $form .
-            ( $items === '' ? Html::element( 'p', [], $search === '' ?
-                'No records have been imported in this section.' : 'No records match your search.' ) :
-                Html::rawElement( 'ul', [ 'class' => 'zho-pol-directory' ], $items ) ) .
-            Html::rawElement( 'nav', [ 'class' => 'zho-pol-nav' ], $pages ) );
+        $tiles = '';
+        foreach ( $index as $category => $groups ) {
+            $count = count( $groups );
+            $tiles .= Html::rawElement( 'li', [], Html::rawElement( 'a', [
+                'href' => CatalogShard::catalogUrl( $shard, 'npc', '', $category ),
+            ], Html::element( 'strong', [], $category ) .
+                Html::element( 'small', [], $count . ( $count === 1 ? ' NPC' : ' NPCs' ) ) ) );
+        }
+        return Html::element( 'h2', [], 'Browse NPC categories' ) .
+            Html::rawElement( 'ul', [ 'class' => 'zho-catalog-category-grid' ], $tiles );
     }
 
     public static function prependNpcResults( $specialSearch, $output, string $term ): void {

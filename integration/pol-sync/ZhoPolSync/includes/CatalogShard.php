@@ -22,20 +22,26 @@ final class CatalogShard {
         return isset( self::LABELS[$shard] ) ? $shard : self::PRIMARY;
     }
 
-    public static function catalogUrl( string $shard, string $kind = 'npc', string $search = '' ): string {
-        return SpecialPage::getTitleFor( 'PolCatalog' )->getLocalURL( [
-            'shard' => $shard, 'type' => $kind, 'q' => $search,
-        ] );
+    public static function catalogUrl(
+        string $shard, string $kind = 'npc', string $search = '', string $category = ''
+    ): string {
+        $params = [ 'shard' => $shard, 'type' => $kind, 'q' => $search ];
+        if ( $category !== '' ) {
+            $params['category'] = $category;
+        }
+        return SpecialPage::getTitleFor( 'PolCatalog' )->getLocalURL( $params );
     }
 
-    public static function nav( ?string $current = null, string $kind = 'npc', string $search = '' ): string {
+    public static function nav(
+        ?string $current = null, string $kind = 'npc', string $search = '', string $category = ''
+    ): string {
         $links = '';
         foreach ( self::LABELS as $shard => $label ) {
             if ( $shard === 'all' && $current === null ) {
                 continue;
             }
             $links .= Html::element( 'a', [
-                'href' => self::catalogUrl( $shard, $kind, $search ),
+                'href' => self::catalogUrl( $shard, $kind, $search, $category ),
                 'aria-current' => $current === $shard ? 'page' : null,
             ], $label );
         }

@@ -48,6 +48,8 @@ Run this from `integration/pol-sync/` using the shard checkout and selected sour
 
 The shard catalog and categories list one entry per NPC variant group. Grouping uses the normalized name, shard, source file, package and source family. A number at the end of a display name is removed when its stem matches the numbered template ID. For example, `arcanedaemon2` and `arcanedaemon` appear together as **Arcane Daemon**, while **Orc** and **Orc Warrior** remain separate. The catalog capitalizes NPC labels and shows the shard beside them. An exact template search such as `orc2` opens that variant.
 
+The NPC catalog opens with category tiles for the selected shard. The tiles use the existing family, subgroup, and boss assignments, and count grouped NPCs rather than individual templates. Active records without a public category appear under **Other NPCs**. Open a tile for a paginated grid of NPC profiles and search within that category. Search from the tile overview to find an NPC across the selected shard.
+
 A category reuses an existing legacy profile when it links to the group and is already listed there. Otherwise it uses the oldest eligible catalog record. A variant with a category of its own remains discoverable there. Both profile types use the same variant grouping, and each variant retains its stable article URL and notes.
 
 NPC display names and sort keys omit generated name markers, leftover leading commas, and leading `a`, `an`, and `the`. For example, `<random>, an Undead Pirate` appears as **Undead Pirate**. Commas within a name are preserved. The catalog keeps the original labels for source records and variant matching.
