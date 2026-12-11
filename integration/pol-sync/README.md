@@ -128,6 +128,8 @@ The guide pages under `wiki/skill-guides/` preserve the legacy prose while point
 
 The public Info Vault documents Omega 2.5. Both hourly jobs build independent profiles from the matching GitHub source. Skill ID links and player notes remain on their respective shard pages.
 
+The Weapons tables filter the intrinsic Wrestling attack and weapons whose configured equip script rejects players because of a `noloot` property. Ordinary weapons can appear in both NPC outfits and player skill tables. Item pages and the Parrying shield table remain available independently of this filter.
+
 Structured data such as spells, potion recipes, cooking, and fishing is rebuilt from the tracked config or recognized script pattern. Omega 2.5 alchemy comes from `pkg/std/alchemy/alchemy.cfg`, which maps reagents to potions and provides each potion's roll difficulty. Cooking recipes show the configured preparation method and food value. Omega 3 Throwing uses the weapon catalog; reserved client skills without advancement are hidden from the player catalog.
 
 For rules that are implemented directly in gameplay scripts, `skill-requirements.json` records separately reviewed tables and the Git blob IDs of their source files. A source change for one skill logs a review warning for that shard and retains its previous verified table. Other skills continue importing. Before accepting a source change, review the new behavior, update the affected table and blob IDs for that shard, then preview and install the new manifest. To look up the blob ID, run `git rev-parse <commit>:<path>` in the relevant POL checkout. Malformed or unrecognized structured inputs also retain the previous usable table where one exists.

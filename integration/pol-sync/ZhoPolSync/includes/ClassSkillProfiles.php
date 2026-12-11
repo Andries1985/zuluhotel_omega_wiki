@@ -276,12 +276,24 @@ final class ClassSkillProfiles {
             ->caller( __METHOD__ )->fetchResultSet();
         $rows = [];
         foreach ( $items as $item ) {
-            $props = array_change_key_case( array_column( self::properties( $item ), 1, 0 ) );
+            $detail = json_decode( $item->detail ?? '', true ) ?? [];
+            $props = array_change_key_case( array_column( $detail['properties'] ?? [], 1, 0 ) );
             if ( $shields ? !str_contains( strtolower( $props['name'] ?? '' ), 'shield' ) :
                 self::key( $props['attribute'] ?? $props['attackattribute'] ?? $props['skill'] ?? '' ) !==
                     self::WEAPON_ATTRIBUTES[$id]
             ) {
                 continue;
+            }
+            if ( !$shields ) {
+                $cprops = array_change_key_case( array_column( $detail['cprops'] ?? [], 1, 0 ) );
+                // This equip script rejects players if the weapon has the noloot property.
+                $restricted = strtolower( $props['equipscript'] ?? '' ) === '::skilladvancerequip' &&
+                    in_array( $cprops['noloot'] ?? '', [ 'i1', '1' ], true );
+                $unarmed = CatalogShard::rawKey( $item->entity_key ) === '0x1f020' &&
+                    ( $props['saveonexit'] ?? null ) === '0' && ( $props['graphic'] ?? null ) === '1';
+                if ( $restricted || $unarmed ) {
+                    continue;
+                }
             }
             $row = [ self::link( 'item', $item->entity_key, $item->label ) ];
             if ( $shields ) {
