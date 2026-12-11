@@ -119,11 +119,11 @@
     font-weight: 700;
 }
 
-.mw-body .zho-catalog-category-grid,
 .zho-class-category #mw-pages {
     display: none;
 }
 
+.mw-body .zho-catalog-category-grid,
 .mw-body .zho-catalog-npc-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
