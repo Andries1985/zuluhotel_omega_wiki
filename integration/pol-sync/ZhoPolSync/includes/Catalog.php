@@ -9,7 +9,7 @@ use Wikimedia\Rdbms\IDatabase;
 
 final class Catalog {
     private const NPC_RANDOM_NAME = '[[:space:]]*<random>(?:[[:space:]]+the\b)?[[:space:]]*';
-    private const NPC_LEADING_ARTICLE = '^(?:an?|the)[[:space:]]+';
+    private const NPC_LEADING_PREFIX = '^[[:space:],]*(?:(?:an?|the)[[:space:]]+)?';
 
     public const DATA_NS = 3290;
     public const TYPES = [
@@ -108,9 +108,9 @@ final class Catalog {
         $sortLabel = 'label';
         if ( $kind === 'npc' ) {
             $random = $db->addQuotes( '(?i)' . self::NPC_RANDOM_NAME );
-            $article = $db->addQuotes( '(?i)' . self::NPC_LEADING_ARTICLE );
+            $prefix = $db->addQuotes( '(?i)' . self::NPC_LEADING_PREFIX );
             $label = "TRIM(REGEXP_REPLACE(label, $random, ' '))";
-            $sortLabel = "COALESCE(NULLIF(REGEXP_REPLACE($label, $article, ''), ''), label)";
+            $sortLabel = "COALESCE(NULLIF(REGEXP_REPLACE($label, $prefix, ''), ''), label)";
         }
         $order = [ $sortLabel, 'entity_key' ];
         if ( $kind === 'npc' && count( $terms ) > 1 ) {
@@ -122,7 +122,7 @@ final class Catalog {
 
     public static function npcLabel( string $label ): string {
         $clean = trim( preg_replace( '/' . self::NPC_RANDOM_NAME . '/iu', ' ', $label ) ?? $label );
-        $clean = preg_replace( '/' . self::NPC_LEADING_ARTICLE . '/iu', '', $clean ) ?? $clean;
+        $clean = preg_replace( '/' . self::NPC_LEADING_PREFIX . '/iu', '', $clean ) ?? $clean;
         return $clean === '' ? $label : $clean;
     }
 
