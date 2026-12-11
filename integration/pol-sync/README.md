@@ -72,7 +72,7 @@ Dice-based values show the minimum and maximum decimal result. For Air Elemental
 
 ### Omega 2.5 source and schedule
 
-The Shard Catalog accepts `shard=omega3`, `shard=omega25`, and `shard=all`. Omega 3 keeps its existing URLs. Omega 2.5 stores records under an `omega25/` key prefix inside the same namespaces and tables. Categories, scoped catalog results, and variant lists stay within their shard. An NPC profile links directly to the other shard when both active records have the same package and template ID, the display names match after removing leading articles and ignoring case, and the counterpart article exists. The link follows the selected variant. Profiles without an exact match offer a scoped search. Empty Bottle retains its verified item counterpart link.
+The Shard Catalog accepts `shard=omega3`, `shard=omega25`, and `shard=all`. Omega 3 keeps its existing URLs. Omega 2.5 stores records under an `omega25/` key prefix inside the same namespaces and tables. Categories, scoped catalog results, and variant lists stay within their shard. An NPC profile shows **View on Omega 3** or **View on Omega 2.5** when the selected variant has an active article with the same package, template ID, and normalized display name on the other shard. The switch is hidden for variants without an exact match. Empty Bottle retains its verified item counterpart link.
 
 The [Omega 2.5 service](systemd/zho-pol-sync-omega25.service) fetches only `refs/heads/Live-Shard` from the public Omega 2.5 repository over HTTPS. Every publishing run reads the exact commit returned by that fetch. A missing branch or failed fetch stops the run. The separate checkout, lock and publish checkpoint live under `/var/lib/zho-pol-sync-omega25`.
 

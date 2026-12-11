@@ -44,7 +44,7 @@ final class CatalogShard {
         ], $links );
     }
 
-    public static function profileSwitch( string $kind, object $row ): array {
+    public static function profileSwitch( string $kind, object $row ): ?array {
         $shard = self::forKey( $row->entity_key );
         $other = $shard === self::OMEGA25 ? self::PRIMARY : self::OMEGA25;
         $raw = self::rawKey( $row->entity_key );
@@ -61,18 +61,18 @@ final class CatalogShard {
                 }
             }
         }
-        return [ 'href' => self::catalogUrl( $other, $kind, $label ), 'text' => 'Search ' . self::LABELS[$other] ];
+        return $kind === 'npc' ? null :
+            [ 'href' => self::catalogUrl( $other, $kind, $label ), 'text' => 'Search ' . self::LABELS[$other] ];
     }
 
-    public static function profileNav( string $kind, object $row, ?array $switch = null ): string {
+    public static function profileNav( string $kind, object $row, ?array $switch ): string {
         $shard = self::forKey( $row->entity_key );
-        $switch ??= self::profileSwitch( $kind, $row );
         return Html::rawElement( 'nav', [
             'class' => 'zho-pol-nav zho-pol-shards', 'aria-label' => 'Profile shard',
         ], Html::element( 'strong', [], self::LABELS[$shard] ) .
             Html::element( 'a', [ 'href' => self::catalogUrl( $shard, $kind ) ], 'Browse shard catalog' ) .
             Html::element( 'a', [
-                'href' => $switch['href'], 'data-zho-shard-switch' => '1',
-            ], $switch['text'] ) );
+                'href' => $switch['href'] ?? null, 'data-zho-shard-switch' => '1', 'hidden' => $switch === null,
+            ], $switch['text'] ?? '' ) );
     }
 }

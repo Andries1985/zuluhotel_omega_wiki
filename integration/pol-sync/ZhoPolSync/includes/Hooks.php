@@ -116,7 +116,7 @@ final class Hooks {
                 Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
             return;
         }
-        $output->addHTML( CatalogShard::profileNav( $kind, $row ) );
+        $output->addHTML( CatalogShard::profileNav( $kind, $row, CatalogShard::profileSwitch( $kind, $row ) ) );
         $info = '';
         foreach ( Catalog::TYPES[$kind][3] as $field => $type ) {
             $value = $field === 'objtype' ? CatalogShard::rawKey( $row->entity_key ) : $row->$field;
@@ -198,8 +198,8 @@ final class Hooks {
             foreach ( $slides as $index => $slide ) {
                 $html .= Html::rawElement( 'template', [
                     'class' => 'zho-npc-variant-template', 'data-href' => $links[$index],
-                    'data-shard-href' => $switchLinks[$index]['href'],
-                    'data-shard-text' => $switchLinks[$index]['text'],
+                    'data-shard-href' => $switchLinks[$index]['href'] ?? null,
+                    'data-shard-text' => $switchLinks[$index]['text'] ?? null,
                 ], $slide );
             }
         }

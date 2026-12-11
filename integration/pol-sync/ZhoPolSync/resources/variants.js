@@ -31,9 +31,15 @@
             }
             const previous = active;
             active = templates[current].content.firstElementChild.cloneNode( true );
-            if ( shardSwitch && templates[current].dataset.shardHref ) {
-                shardSwitch.href = templates[current].dataset.shardHref;
-                shardSwitch.textContent = templates[current].dataset.shardText;
+            if ( shardSwitch ) {
+                const { shardHref, shardText } = templates[current].dataset;
+                shardSwitch.hidden = !shardHref;
+                shardSwitch.textContent = shardText || '';
+                if ( shardHref ) {
+                    shardSwitch.href = shardHref;
+                } else {
+                    shardSwitch.removeAttribute( 'href' );
+                }
             }
             controls.querySelectorAll( '[data-step]' ).forEach( ( control ) => {
                 control.href = templates[index( Number( control.dataset.step ) )].dataset.href;
