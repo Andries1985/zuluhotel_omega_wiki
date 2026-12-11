@@ -37,7 +37,7 @@
     "BeforePageDisplay": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::display",
     "OutputPageAfterGetHeadLinksArray": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::catalogViewport",
     "MovePageIsValidMove": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::noMoves",
-    "SidebarBeforeOutput": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::sidebar",
+    "SidebarBeforeOutput": "MediaWiki\\Extension\\ZhoPolSync\\ShardSidebar::build",
     "SpecialSearchResultsPrepend": "MediaWiki\\Extension\\ZhoPolSync\\SpecialCatalog::prependNpcResults",
     "ParserAfterParse": "MediaWiki\\Extension\\ZhoPolSync\\NpcCategories::categorize",
     "CategoryViewerGenerateLink": "MediaWiki\\Extension\\ZhoPolSync\\NpcCategories::categoryLink"
@@ -50,6 +50,7 @@
   "ResourceFileModulePaths": { "localBasePath": "", "remoteExtPath": "ZhoPolSync" },
   "ResourceModules": {
     "ext.zhopolsync.catalog.styles": { "styles": ["resources/catalog.css"] },
+    "ext.zhopolsync.sidebar.styles": { "styles": ["resources/sidebar.css"] },
     "ext.zhopolsync.styles": { "styles": ["resources/catalog.css"] },
     "ext.zhopolsync.home": { "styles": ["resources/home.css", "resources/home-icons.less"] },
     "ext.zhopolsync.legacyNpc": { "styles": ["resources/legacyNpc.css"] },

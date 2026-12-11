@@ -1,0 +1,46 @@
+#p-zho-sidebar-shard .vector-menu-content-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem;
+}
+
+#p-zho-sidebar-shard .mw-list-item a,
+#p-zho-sidebar-browse .mw-list-item a {
+    display: block;
+    padding: .3rem .5rem;
+    border: 1px solid transparent;
+    border-radius: .25rem;
+}
+
+#p-zho-sidebar-shard .mw-list-item a {
+    border-color: #59452e;
+}
+
+#p-zho-sidebar-shard .mw-list-item.active a,
+#p-zho-sidebar-browse .mw-list-item.active a {
+    border-color: #ad854a;
+    background: #392918;
+    color: #f1e5ce;
+    font-weight: 700;
+}
+
+#p-zho-sidebar-shard a:focus-visible,
+#p-zho-sidebar-browse a:focus-visible,
+#n-zho-wiki-tools summary:focus-visible {
+    outline: 2px solid #ad854a;
+    outline-offset: 2px;
+}
+
+#p-zho-sidebar-wiki-tools > .vector-menu-heading {
+    display: none;
+}
+
+#n-zho-wiki-tools summary {
+    cursor: pointer;
+    padding-block: .3rem;
+}
+
+#n-zho-wiki-tools ul {
+    list-style: none;
+    margin: .25rem 0 0 .9rem;
+}

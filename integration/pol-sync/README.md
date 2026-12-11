@@ -140,3 +140,5 @@ The Items entry resolves separately for each shard. It uses the Omega Cache cate
 The item catalog shows Weapons, Armor, Shields, Tools, Consumables, and Materials when the shard has qualifying entries. Existing item titles, records and human notes stay in place. Named quest rewards and other scripted award systems require separate source mappings before they join the player catalog.
 
 The shard catalog uses numbered links with 100 results per category page and 50 results per search or other catalog page. The links preserve the shard, search, category, and acquisition filter. Spawn profiles also paginate member lists at 100 entries. Existing offset links open the page containing that offset.
+
+The Vector sidebar uses the current catalog or profile to select a shard. Shared pages start at Both shards. Shard switches in the catalog keep the section, category, search, and acquisition filter and restart on page one. The extension supplies the Shard, Browse, Guides, Wiki tools, and Staff sections. Moderation links require the `moderation` right. Tools & Logs requires a block, delete, or protect right.

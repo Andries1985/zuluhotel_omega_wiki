@@ -61,25 +61,13 @@ final class Hooks {
         return true;
     }
 
-    public static function sidebar( $skin, array &$sidebar ): void {
-        $section = isset( $sidebar['NAVIGATION'] ) ? 'NAVIGATION' : 'navigation';
-        $sidebar[$section][] = [
-            'text' => 'ZH Omega 3 catalog', 'href' => CatalogShard::catalogUrl( CatalogShard::PRIMARY ),
-            'id' => 'n-zho-pol-catalog', 'active' => false
-        ];
-        $sidebar[$section][] = [
-            'text' => 'ZH Omega 2.5 catalog', 'href' => CatalogShard::catalogUrl( CatalogShard::OMEGA25 ),
-            'id' => 'n-zho-pol-omega25', 'active' => false
-        ];
-    }
-
     public static function display( $output, $skin ): void {
         $profileTitle = $output->getProperty( self::PROFILE_DISPLAY_TITLE );
         if ( $profileTitle !== null ) {
             $output->setPageTitle( $profileTitle );
             $output->setDisplayTitle( $profileTitle );
         }
-        $output->addModuleStyles( 'ext.zhopolsync.catalog.styles' );
+        $output->addModuleStyles( [ 'ext.zhopolsync.catalog.styles', 'ext.zhopolsync.sidebar.styles' ] );
         if ( self::isCurrentMainPage( $output ) ) {
             $output->addModuleStyles( 'ext.zhopolsync.home' );
             $output->addBodyClasses( 'zho-home-view' );

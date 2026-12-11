@@ -1,6 +1,11 @@
 {
   "@metadata": { "authors": [] },
   "polcatalog": "Shard catalog",
+  "zho-sidebar-shard": "Shard",
+  "zho-sidebar-browse": "Browse",
+  "zho-sidebar-guides": "Guides",
+  "zho-sidebar-wiki-tools": "Wiki tools",
+  "zho-sidebar-staff": "Staff",
   "right-pol-sync": "Import shard catalog records",
   "action-pol-sync": "import shard catalog records",
   "right-pol-data-write": "Edit machine-owned shard records",

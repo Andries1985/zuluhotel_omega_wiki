@@ -100,7 +100,7 @@ final class SpecialCatalog extends SpecialPage {
         $source = isset( PlayerItemCatalog::SOURCES[$source] ) ? $source : '';
         $title = $this->getPageTitle();
         $navigation = PlayerItemCatalog::breadcrumb( $shard, $category ) .
-            CatalogShard::nav( $shard, 'item', $search, $category );
+            CatalogShard::nav( $shard, 'item', $search, $category, $source );
         $options = Html::element( 'option', [ 'value' => '' ], 'Any source' );
         foreach ( PlayerItemCatalog::SOURCES as $key => $label ) {
             $options .= Html::element( 'option', [ 'value' => $key, 'selected' => $source === $key ], $label );

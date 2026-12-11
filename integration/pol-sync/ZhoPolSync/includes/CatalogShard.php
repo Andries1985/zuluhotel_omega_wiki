@@ -24,17 +24,20 @@ final class CatalogShard {
     }
 
     public static function catalogUrl(
-        string $shard, string $kind = 'npc', string $search = '', string $category = ''
+        string $shard, string $kind = 'npc', string $search = '', string $category = '', string $source = ''
     ): string {
         $params = [ 'shard' => $shard, 'type' => $kind, 'q' => $search ];
         if ( $category !== '' ) {
             $params['category'] = $category;
         }
+        if ( $source !== '' ) {
+            $params['source'] = $source;
+        }
         return SpecialPage::getTitleFor( 'PolCatalog' )->getLocalURL( $params );
     }
 
     public static function nav(
-        ?string $current = null, string $kind = 'npc', string $search = '', string $category = ''
+        ?string $current = null, string $kind = 'npc', string $search = '', string $category = '', string $source = ''
     ): string {
         $links = '';
         foreach ( self::LABELS as $shard => $label ) {
@@ -42,7 +45,7 @@ final class CatalogShard {
                 continue;
             }
             $links .= Html::element( 'a', [
-                'href' => self::catalogUrl( $shard, $kind, $search, $category ),
+                'href' => self::catalogUrl( $shard, $kind, $search, $category, $source ),
                 'aria-current' => $current === $shard ? 'page' : null,
             ], $label );
         }
