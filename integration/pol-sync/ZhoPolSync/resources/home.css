@@ -117,7 +117,8 @@
 .zho-home .zho-home-lead a {
     background: #e4b96e;
     border-color: #e4b96e;
-    color: #23170b;
+    /* The site's global link color overrides the contrast on this gold button. */
+    color: #23170b !important;
     font-weight: 700;
 }
 
@@ -129,6 +130,25 @@
 .zho-home a:focus-visible {
     outline: 2px solid var(--zho-home-gold);
     outline-offset: 3px;
+}
+
+@media (max-width: 500px) {
+    .zho-home .zho-home-intro,
+    .zho-home .zho-home-card {
+        padding: .9rem;
+    }
+
+    .zho-home .zho-home-title {
+        font-size: clamp(1.35rem, 6vw, 1.65rem) !important;
+    }
+
+    .zho-home-card .zho-home-links {
+        gap: .35rem;
+    }
+
+    .zho-home-card .zho-home-links a {
+        padding-inline: .45rem;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

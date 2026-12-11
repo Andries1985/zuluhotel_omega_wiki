@@ -35,6 +35,7 @@
     "ParserFirstCallInit": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::parser",
     "ArticleViewHeader": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::article",
     "BeforePageDisplay": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::display",
+    "OutputPageAfterGetHeadLinksArray": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::homeViewport",
     "MovePageIsValidMove": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::noMoves",
     "SidebarBeforeOutput": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::sidebar",
     "SpecialSearchResultsPrepend": "MediaWiki\\Extension\\ZhoPolSync\\SpecialCatalog::prependNpcResults",

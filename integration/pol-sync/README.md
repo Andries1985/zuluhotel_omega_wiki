@@ -56,7 +56,7 @@ On NPC article views, the page heading and browser title use the display name an
 
 ## Wiki homepage
 
-[Main Page wikitext](wiki/Main_Page.wiki) provides the shard links and the Start Here section. [Browse Guides wikitext](wiki/Browse_Guides.wiki) contains the category trees from the previous homepage. The extension loads [homepage styling](ZhoPolSync/resources/home.css) on the current Main Page article view. The hero uses the existing `File:Npc-body-12.gif` walking animation, hidden for readers who prefer reduced motion. Update the versioned wikitext when changing either wiki page.
+[Main Page wikitext](wiki/Main_Page.wiki) provides the shard links and the Start Here section. [Browse Guides wikitext](wiki/Browse_Guides.wiki) contains the category trees from the previous homepage. The extension applies a device-width viewport and [homepage styling](ZhoPolSync/resources/home.css) to the current Main Page article view. The hero uses the existing `File:Npc-body-12.gif` walking animation, hidden for readers who prefer reduced motion. Update the versioned wikitext when changing either wiki page.
 
 ## Verify NPC coverage and navigation
 

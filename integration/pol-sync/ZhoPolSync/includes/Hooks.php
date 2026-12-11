@@ -77,14 +77,25 @@ final class Hooks {
             $output->setDisplayTitle( $npcDisplayTitle );
         }
         $output->addModuleStyles( 'ext.zhopolsync.styles' );
-        if ( $output->isArticle() && $output->getTitle()?->equals( Title::newMainPage() ) &&
-            !$output->getContext()->getRequest()->getCheck( 'oldid' )
-        ) {
+        if ( self::isCurrentMainPage( $output ) ) {
             $output->addModuleStyles( 'ext.zhopolsync.home' );
             $output->addBodyClasses( 'zho-home-view' );
         }
         if ( $output->getTitle()?->isSpecial( 'CargoTables' ) ) {
             $output->addModules( 'ext.zhopolsync.cargo' );
+        }
+    }
+
+    private static function isCurrentMainPage( $output ): bool {
+        return $output->isArticle() && $output->getTitle()?->equals( Title::newMainPage() ) &&
+            !$output->getContext()->getRequest()->getCheck( 'oldid' );
+    }
+
+    public static function homeViewport( array &$tags, $output ): void {
+        if ( self::isCurrentMainPage( $output ) ) {
+            $tags['meta-viewport'] = Html::element( 'meta', [
+                'name' => 'viewport', 'content' => 'width=device-width, initial-scale=1',
+            ] );
         }
     }
 
