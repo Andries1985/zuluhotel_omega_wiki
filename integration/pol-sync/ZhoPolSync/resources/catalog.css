@@ -217,6 +217,36 @@
     border-radius: .35rem;
 }
 .zho-pol-npc h2 { padding-block: 0 .65rem; color: #f1d59d; }
+
+.zho-skill-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    margin-block: .85rem;
+}
+
+.zho-skill-table-wrap table.zho-skill-table {
+    width: 100%;
+    margin: 0;
+    background: #191511;
+    color: #f1e5ce;
+}
+
+.zho-skill-table caption {
+    color: #f1d59d;
+    text-align: start;
+    padding-block-end: .4rem;
+}
+
+.zho-skill-table-wrap table.zho-skill-table :is(th, td) {
+    padding: .45rem .65rem;
+    background: #191511;
+    border-color: #59452e;
+}
+
+.zho-skill-table-wrap table.zho-skill-table :is(th, tr:nth-child(even) td) {
+    background: #282017;
+}
+
 .zho-pol-npc a { color: #f4c96b; }
 .zho-npc-image { margin: 0 0 .65rem; text-align: center; }
 .zho-npc-image img { max-inline-size: 100%; block-size: auto; }

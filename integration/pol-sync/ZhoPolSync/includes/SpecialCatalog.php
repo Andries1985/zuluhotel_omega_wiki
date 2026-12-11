@@ -176,10 +176,11 @@ final class SpecialCatalog extends SpecialPage {
 
     private static function resultItem( LinkRenderer $renderer, string $kind, object $row, array $query = [] ): string {
         $title = Catalog::publicTitle( $kind, $row->entity_key );
-        $label = $kind === 'npc' ? NpcVariants::listingLabel( $row->entity_key, $row->label ) : $row->label;
+        $label = CatalogShard::profileLabel( $kind, $row );
         $shard = CatalogShard::LABELS[CatalogShard::forKey( $row->entity_key )];
         return Html::rawElement( 'li', [],
             $renderer->makeKnownLink( $title, $label, [], $query ) . Html::element( 'small', [],
-                $kind === 'npc' ? $shard : $shard . ' · ' . CatalogShard::rawKey( $row->entity_key ) ) );
+                in_array( $kind, [ 'npc', 'class', 'skill' ], true ) ?
+                    $shard : $shard . ' · ' . CatalogShard::rawKey( $row->entity_key ) ) );
     }
 }

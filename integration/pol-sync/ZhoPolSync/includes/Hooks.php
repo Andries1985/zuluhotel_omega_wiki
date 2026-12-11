@@ -9,7 +9,7 @@ use MediaWiki\Moderation\ModerationCanSkip;
 use MediaWiki\Title\Title;
 
 final class Hooks {
-    private const NPC_DISPLAY_TITLE = 'zho-pol-npc-display-title';
+    private const PROFILE_DISPLAY_TITLE = 'zho-pol-profile-display-title';
 
     public static function register(): void {
         global $wgGrantPermissions, $wgGrantPermissionGroups, $wgGroupPermissions;
@@ -74,10 +74,10 @@ final class Hooks {
     }
 
     public static function display( $output, $skin ): void {
-        $npcDisplayTitle = $output->getProperty( self::NPC_DISPLAY_TITLE );
-        if ( $npcDisplayTitle !== null ) {
-            $output->setPageTitle( $npcDisplayTitle );
-            $output->setDisplayTitle( $npcDisplayTitle );
+        $profileTitle = $output->getProperty( self::PROFILE_DISPLAY_TITLE );
+        if ( $profileTitle !== null ) {
+            $output->setPageTitle( $profileTitle );
+            $output->setDisplayTitle( $profileTitle );
         }
         $output->addModuleStyles( 'ext.zhopolsync.styles' );
         if ( self::isCurrentMainPage( $output ) ) {
@@ -95,7 +95,10 @@ final class Hooks {
     }
 
     public static function catalogViewport( array &$tags, $output ): void {
-        if ( self::isCurrentMainPage( $output ) || $output->getTitle()?->isSpecial( 'PolCatalog' ) ) {
+        $title = $output->getTitle();
+        if ( self::isCurrentMainPage( $output ) || $title?->isSpecial( 'PolCatalog' ) ||
+            in_array( $title?->getNamespace(), [ Catalog::TYPES['class'][0], Catalog::TYPES['skill'][0] ], true )
+        ) {
             $tags['meta-viewport'] = Html::element( 'meta', [
                 'name' => 'viewport', 'content' => 'width=device-width, initial-scale=1',
             ] );
@@ -107,6 +110,7 @@ final class Hooks {
         $identity = Catalog::keyFromTitle( $title );
         if ( !$identity ) {
             if ( $title->getNamespace() === NS_MAIN ) {
+                $article->getContext()->getOutput()->addHTML( ClassSkillProfiles::legacyGuide( $title ) );
                 self::legacyNpc( $article );
             }
             return;
@@ -122,7 +126,7 @@ final class Hooks {
             $label = NpcVariants::listingLabel( $key, $row->label );
             $shard = CatalogShard::forKey( $key );
             $shardLabel = CatalogShard::LABELS[$shard];
-            $output->setProperty( self::NPC_DISPLAY_TITLE, htmlspecialchars( "$label ($shardLabel)" ) );
+            $output->setProperty( self::PROFILE_DISPLAY_TITLE, htmlspecialchars( "$label ($shardLabel)" ) );
             $variants = [ $key => $row ];
             if ( (int)$row->is_active ) {
                 $variants = NpcVariants::members( $key, $row->label, $row->source_path, $row->slayer ) ?: $variants;
@@ -143,6 +147,14 @@ final class Hooks {
             return;
         }
         $output->addHTML( CatalogShard::profileNav( $kind, $row, CatalogShard::profileSwitch( $kind, $row ) ) );
+        if ( $kind === 'class' || $kind === 'skill' ) {
+            $label = ClassSkillProfiles::label( $kind, $row );
+            $shard = CatalogShard::LABELS[CatalogShard::forKey( $key )];
+            $output->setProperty( self::PROFILE_DISPLAY_TITLE, htmlspecialchars( "$label ($shard)" ) );
+            $output->addHTML( ClassSkillProfiles::render( $kind, $row ) .
+                Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
+            return;
+        }
         $info = '';
         foreach ( Catalog::TYPES[$kind][3] as $field => $type ) {
             $value = $field === 'objtype' ? CatalogShard::rawKey( $row->entity_key ) : $row->$field;

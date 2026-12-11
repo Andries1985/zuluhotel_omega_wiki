@@ -77,12 +77,12 @@ final class CatalogShard {
         $shard = self::forKey( $row->entity_key );
         $other = $shard === self::OMEGA25 ? self::PRIMARY : self::OMEGA25;
         $raw = self::rawKey( $row->entity_key );
-        $label = $kind === 'npc' ? NpcVariants::listingLabel( $row->entity_key, $row->label ) : $row->label;
-        if ( (int)$row->is_active && ( $kind === 'npc' || ( $kind === 'item' && $raw === '0x0f0e' ) ) ) {
+        $hasProfile = in_array( $kind, [ 'npc', 'class', 'skill' ], true );
+        if ( (int)$row->is_active && ( $hasProfile || ( $kind === 'item' && $raw === '0x0f0e' ) ) ) {
             $key = $other === self::OMEGA25 ? self::OMEGA25 . '/' . $raw : $raw;
             $record = Catalog::row( $kind, $key );
             if ( $record && (int)$record->is_active &&
-                ( $kind !== 'npc' || NpcVariants::listingLabel( $key, $record->label ) === $label )
+                ( !$hasProfile || self::profileLabel( $kind, $record ) === self::profileLabel( $kind, $row ) )
             ) {
                 $title = Catalog::publicTitle( $kind, $key );
                 if ( $title->exists() ) {
@@ -100,8 +100,16 @@ final class CatalogShard {
                 }
             }
         }
-        return $kind === 'npc' ? null :
-            [ 'href' => self::catalogUrl( $other, $kind, $label ), 'text' => 'Search ' . self::LABELS[$other] ];
+        return $hasProfile ? null :
+            [ 'href' => self::catalogUrl( $other, $kind, $row->label ), 'text' => 'Search ' . self::LABELS[$other] ];
+    }
+
+    public static function profileLabel( string $kind, object $row ): string {
+        return match ( $kind ) {
+            'npc' => NpcVariants::listingLabel( $row->entity_key, $row->label ),
+            'class', 'skill' => ClassSkillProfiles::label( $kind, $row ),
+            default => $row->label,
+        };
     }
 
     public static function profileNav( string $kind, object $row, ?array $switch ): string {
