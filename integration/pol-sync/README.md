@@ -50,7 +50,7 @@ The shard catalog and categories list one entry per NPC variant group. Grouping 
 
 The NPC catalog opens with category tiles for the selected shard. The tiles use the existing family, subgroup, and boss assignments, and count grouped NPCs rather than individual templates. Active records without a public category appear under **Other NPCs**. Open a tile for a paginated grid of NPC profiles and search within that category. Search from the tile overview to find an NPC across the selected shard.
 
-The breadcrumb links back to the selected shard's NPC overview and, when browsing within one, the originating category. Profile links opened from a category carry that browsing context through the NPC variant links. Opening a profile directly shows its shard's overview as the parent.
+The breadcrumb links back to the selected shard's NPC overview and, when browsing within one, the originating category. Profile links opened from a category carry that browsing context through the NPC variant links. A shard switch keeps the category when it also contains the destination NPC group. Otherwise the destination breadcrumb links to that shard's NPC overview. Opening a profile directly shows its shard's overview as the parent.
 
 A category reuses an existing legacy profile when it links to the group and is already listed there. Otherwise it uses the oldest eligible catalog record. A variant with a category of its own remains discoverable there. Both profile types use the same variant grouping, and each variant retains its stable article URL and notes.
 

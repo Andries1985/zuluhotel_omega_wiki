@@ -73,7 +73,7 @@ final class CatalogShard {
             Html::rawElement( 'ol', [ 'role' => 'list' ], $items ) );
     }
 
-    public static function profileSwitch( string $kind, object $row ): ?array {
+    public static function profileSwitch( string $kind, object $row, string $category = '' ): ?array {
         $shard = self::forKey( $row->entity_key );
         $other = $shard === self::OMEGA25 ? self::PRIMARY : self::OMEGA25;
         $raw = self::rawKey( $row->entity_key );
@@ -86,7 +86,17 @@ final class CatalogShard {
             ) {
                 $title = Catalog::publicTitle( $kind, $key );
                 if ( $title->exists() ) {
-                    return [ 'href' => $title->getLocalURL(), 'text' => 'View on ' . self::LABELS[$other] ];
+                    $query = [];
+                    if ( $kind === 'npc' && $category !== '' &&
+                        ( NpcCategories::hasBrowseCategory( [ $record ], $category ) ||
+                            NpcCategories::hasBrowseCategory(
+                                NpcVariants::members( $key, $record->label, $record->source_path, $record->slayer ),
+                                $category
+                            ) )
+                    ) {
+                        $query['category'] = $category;
+                    }
+                    return [ 'href' => $title->getLocalURL( $query ), 'text' => 'View on ' . self::LABELS[$other] ];
                 }
             }
         }

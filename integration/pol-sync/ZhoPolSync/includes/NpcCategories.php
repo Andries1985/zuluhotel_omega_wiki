@@ -91,6 +91,15 @@ final class NpcCategories {
         return $categories ?: [ 'Other NPCs' ];
     }
 
+    public static function hasBrowseCategory( array $variants, string $category ): bool {
+        foreach ( $variants as $variant ) {
+            if ( (int)$variant->is_active && in_array( $category, self::browseNames( $variant ), true ) ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static function categorize( $parser, &$text, $stripState ): void {
         $pageTitle = $parser->getTitle();
         $identity = $pageTitle ? Catalog::keyFromTitle( $pageTitle ) : null;

@@ -130,17 +130,8 @@ final class Hooks {
             $request = $article->getContext()->getRequest();
             $browseShard = $request->getVal( 'shard' ) === 'all' ? 'all' : $shard;
             $requestedCategory = mb_substr( trim( $request->getVal( 'category', '' ) ), 0, 80 );
-            $category = '';
-            if ( $requestedCategory !== '' ) {
-                foreach ( $variants as $variant ) {
-                    if ( (int)$variant->is_active &&
-                        in_array( $requestedCategory, NpcCategories::browseNames( $variant ), true )
-                    ) {
-                        $category = $requestedCategory;
-                        break;
-                    }
-                }
-            }
+            $category = $requestedCategory !== '' && NpcCategories::hasBrowseCategory( $variants, $requestedCategory ) ?
+                $requestedCategory : '';
             $catalogContext = $category !== '' ? [ 'shard' => $browseShard, 'category' => $category ] :
                 ( $browseShard === 'all' ? [ 'shard' => 'all' ] : [] );
             $output->addHTML( CatalogShard::npcBreadcrumb( $browseShard, $category, $label ) .
@@ -208,7 +199,7 @@ final class Hooks {
             $publicUrl = Catalog::publicTitle( 'npc', $key )->getLocalURL( $catalogContext );
             $url = $legacyTitle ? $legacyTitle->getLocalURL( [ 'npcvariant' => $key ] ) : $publicUrl;
             $links[$index] = $url . '#zho-npc-card';
-            $switchLinks[$index] = CatalogShard::profileSwitch( 'npc', $variant );
+            $switchLinks[$index] = CatalogShard::profileSwitch( 'npc', $variant, $catalogContext['category'] ?? '' );
             $notes = $legacyTitle || $total > 1 ? Html::element( 'a', [
                 'class' => 'zho-pol-legacy-links',
                 'href' => ( $legacyTitle || $index !== $selected ? $publicUrl : '' ) . '#zho-pol-notes'
