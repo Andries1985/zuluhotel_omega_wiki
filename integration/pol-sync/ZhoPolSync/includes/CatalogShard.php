@@ -77,11 +77,13 @@ final class CatalogShard {
         $shard = self::forKey( $row->entity_key );
         $other = $shard === self::OMEGA25 ? self::PRIMARY : self::OMEGA25;
         $raw = self::rawKey( $row->entity_key );
-        $hasProfile = in_array( $kind, [ 'npc', 'class', 'skill' ], true );
+        $playerItem = $kind === 'item' && PlayerItemCatalog::data( $row ) !== null;
+        $hasProfile = $playerItem || in_array( $kind, [ 'npc', 'class', 'skill' ], true );
         if ( (int)$row->is_active && ( $hasProfile || ( $kind === 'item' && $raw === '0x0f0e' ) ) ) {
             $key = $other === self::OMEGA25 ? self::OMEGA25 . '/' . $raw : $raw;
             $record = Catalog::row( $kind, $key );
             if ( $record && (int)$record->is_active &&
+                ( !$playerItem || ( PlayerItemCatalog::data( $record ) !== null && $record->item_class === $row->item_class ) ) &&
                 ( !$hasProfile || self::profileLabel( $kind, $record ) === self::profileLabel( $kind, $row ) )
             ) {
                 $title = Catalog::publicTitle( $kind, $key );
@@ -108,6 +110,7 @@ final class CatalogShard {
         return match ( $kind ) {
             'npc' => NpcVariants::listingLabel( $row->entity_key, $row->label ),
             'class', 'skill' => ClassSkillProfiles::label( $kind, $row ),
+            'item' => PlayerItemCatalog::label( $row ),
             default => $row->label,
         };
     }

@@ -27,6 +27,10 @@ final class SpecialCatalog extends SpecialPage {
             $kind = 'npc';
         }
         $search = mb_substr( trim( $this->getRequest()->getVal( 'q', '' ) ), 0, 100 );
+        if ( $kind === 'item' && ( $counts = PlayerItemCatalog::counts( $shard ) ) ) {
+            $this->showPlayerItems( $shard, $search, $counts );
+            return;
+        }
         $category = $kind === 'npc' ? mb_substr( trim( $this->getRequest()->getVal( 'category', '' ) ), 0, 80 ) : '';
         $browseCategories = $kind === 'npc' && $category === '' && $search === '';
         $offset = max( 0, $this->getRequest()->getInt( 'offset' ) );
@@ -98,6 +102,84 @@ final class SpecialCatalog extends SpecialPage {
                 'class' => $category !== '' ? 'zho-pol-nav zho-catalog-pages' : 'zho-pol-nav',
                 'aria-label' => 'Result pages',
             ], $pages ) ) );
+    }
+
+    private function showPlayerItems( string $shard, string $search, array $counts ): void {
+        $request = $this->getRequest();
+        $category = $request->getVal( 'category', '' );
+        $category = isset( PlayerItemCatalog::CATEGORIES[$category] ) ? $category : '';
+        $source = $request->getVal( 'source', '' );
+        $source = isset( PlayerItemCatalog::SOURCES[$source] ) ? $source : '';
+        $title = $this->getPageTitle();
+        $navigation = PlayerItemCatalog::breadcrumb( $shard, $category ) .
+            CatalogShard::nav( $shard, 'item', $search, $category );
+        $options = Html::element( 'option', [ 'value' => '' ], 'Any source' );
+        foreach ( PlayerItemCatalog::SOURCES as $key => $label ) {
+            $options .= Html::element( 'option', [ 'value' => $key, 'selected' => $source === $key ], $label );
+        }
+        $form = Html::rawElement( 'form', [
+            'method' => 'get', 'action' => $title->getLocalURL(), 'class' => 'zho-catalog-search', 'role' => 'search',
+        ], Html::hidden( 'title', $title->getPrefixedText() ) . Html::hidden( 'type', 'item' ) .
+            Html::hidden( 'shard', $shard ) . Html::hidden( 'category', $category ) .
+            Html::element( 'label', [ 'for' => 'zho-item-query' ], 'Item name' ) .
+            Html::input( 'q', $search, 'search', [ 'id' => 'zho-item-query', 'maxlength' => 100 ] ) .
+            Html::element( 'label', [ 'for' => 'zho-item-source' ], 'How to get it' ) .
+            Html::rawElement( 'select', [ 'name' => 'source', 'id' => 'zho-item-source' ], $options ) .
+            Html::element( 'button', [ 'type' => 'submit' ], 'Search' ) );
+        $output = $this->getOutput();
+        if ( $category === '' && $search === '' && $source === '' ) {
+            $tiles = '';
+            foreach ( PlayerItemCatalog::CATEGORIES as $key => $label ) {
+                if ( !isset( $counts[$key] ) ) {
+                    continue;
+                }
+                $tiles .= Html::rawElement( 'li', [], Html::rawElement( 'a', [
+                    'href' => CatalogShard::catalogUrl( $shard, 'item', '', $key ),
+                ], Html::element( 'strong', [], $label ) .
+                    Html::element( 'small', [], $counts[$key] . ( $counts[$key] === 1 ? ' item' : ' items' ) ) ) );
+            }
+            $output->addHTML( $navigation . $form . Html::element( 'h2', [], 'Browse items' ) .
+                Html::rawElement( 'ul', [ 'class' => 'zho-catalog-category-grid' ], $tiles ) );
+            return;
+        }
+
+        $offset = max( 0, $request->getInt( 'offset' ) );
+        $size = self::SEARCH_PAGE_SIZE;
+        $rows = PlayerItemCatalog::query( $shard, $search, $category, $source, [ 'entity_key', 'label', 'detail' ] )
+            ->offset( $offset )->limit( $size + 1 )->caller( __METHOD__ )->fetchResultSet();
+        $cards = '';
+        $count = 0;
+        foreach ( $rows as $row ) {
+            if ( $count++ === $size ) {
+                break;
+            }
+            $data = PlayerItemCatalog::data( $row );
+            $types = array_intersect_key( PlayerItemCatalog::SOURCES, $data['sources'] ?? [] );
+            $detail = PlayerItemCatalog::CATEGORIES[$data['category']] ?? '';
+            if ( $shard === 'all' ) {
+                $detail .= ' · ' . CatalogShard::LABELS[CatalogShard::forKey( $row->entity_key )];
+            }
+            $item = Catalog::publicTitle( 'item', $row->entity_key );
+            $cards .= Html::rawElement( 'li', [], Html::element( 'a', [ 'href' => $item->getLocalURL() ],
+                PlayerItemCatalog::label( $row ) ) .
+                Html::element( 'small', [], $detail . ( $types ? ' · ' . implode( ', ', $types ) : '' ) ) );
+        }
+        $paging = '';
+        foreach ( [ 'Previous' => $offset - $size, 'Next' => $offset + $size ] as $label => $next ) {
+            if ( $next >= 0 && ( $label !== 'Next' || $count > $size ) ) {
+                $paging .= Html::element( 'a', [ 'href' => $title->getLocalURL( [
+                    'shard' => $shard, 'type' => 'item', 'category' => $category, 'source' => $source,
+                    'q' => $search, 'offset' => $next,
+                ] ) ], $label );
+            }
+        }
+        $output->addHTML( $navigation . $form .
+            Html::element( 'h2', [], PlayerItemCatalog::CATEGORIES[$category] ?? 'Items' ) .
+            ( $cards === '' ? Html::element( 'p', [], 'No items match these filters.' ) :
+                Html::rawElement( 'ul', [ 'class' => 'zho-catalog-npc-grid' ], $cards ) ) .
+            ( $paging === '' ? '' : Html::rawElement( 'nav', [
+                'class' => 'zho-pol-nav zho-catalog-pages', 'aria-label' => 'Result pages',
+            ], $paging ) ) );
     }
 
     private function categoryPages( string $shard, string $category, string $search, int $page, int $last ): string {

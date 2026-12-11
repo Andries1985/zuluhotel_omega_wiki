@@ -75,7 +75,7 @@ final class NpcCard {
             Html::element( 'h3', [], $name ) . Html::rawElement( 'dl', [], $list ) );
     }
 
-    private static function diceRange( string $value ): string {
+    public static function diceRange( string $value ): string {
         if ( !preg_match( '/^(\d{0,9})\s*d\s*([1-9]\d{0,8})(?:\s*([+-])\s*(\d{1,9}))?$/iD', $value, $roll ) ) {
             return $value;
         }

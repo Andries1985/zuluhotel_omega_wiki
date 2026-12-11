@@ -112,7 +112,8 @@ final class Hooks {
     public static function catalogViewport( array &$tags, $output ): void {
         $title = $output->getTitle();
         if ( self::isCurrentMainPage( $output ) || self::isClassCategory( $output ) || $title?->isSpecial( 'PolCatalog' ) ||
-            in_array( $title?->getNamespace(), [ Catalog::TYPES['class'][0], Catalog::TYPES['skill'][0] ], true )
+            in_array( $title?->getNamespace(),
+                [ Catalog::TYPES['class'][0], Catalog::TYPES['skill'][0], Catalog::TYPES['item'][0] ], true )
         ) {
             $tags['meta-viewport'] = Html::element( 'meta', [
                 'name' => 'viewport', 'content' => 'width=device-width, initial-scale=1',
@@ -159,6 +160,17 @@ final class Hooks {
             $output->addHTML( CatalogShard::npcBreadcrumb( $browseShard, $category, $label ) .
                 self::npcCard( $row, $variants, catalogContext: $catalogContext ) .
                 Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
+            return;
+        }
+        $playerItem = $kind === 'item' && (int)$row->is_active ? PlayerItemCatalog::data( $row ) : null;
+        if ( $playerItem !== null ) {
+            $shard = CatalogShard::forKey( $key );
+            $label = PlayerItemCatalog::label( $row );
+            $output->setProperty( self::PROFILE_DISPLAY_TITLE,
+                htmlspecialchars( $label . ' (' . CatalogShard::LABELS[$shard] . ')' ) );
+            $output->addHTML( PlayerItemCatalog::breadcrumb( $shard, $playerItem['category'], $label ) .
+                CatalogShard::profileNav( $kind, $row, CatalogShard::profileSwitch( $kind, $row ) ) .
+                PlayerItemCatalog::render( $row ) . Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
             return;
         }
         $output->addHTML( CatalogShard::profileNav( $kind, $row, CatalogShard::profileSwitch( $kind, $row ) ) );

@@ -16,7 +16,7 @@ fi
 install -d -m 755 /opt/zho-pol-sync
 install -d -m 700 /etc/zho-pol-sync
 install -d -m 700 -o zho-pol-sync -g zho-pol-sync /var/lib/zho-pol-sync
-for file in sync.py pol_catalog.py skill_requirements.py skill-requirements.json source-paths; do
+for file in sync.py pol_catalog.py player_items.py skill_requirements.py skill-requirements.json source-paths; do
     install -m 644 "$stage/code/$file" "/opt/zho-pol-sync/$file"
 done
 install -m 755 "$stage/code/run-sync.sh" /opt/zho-pol-sync/run-sync.sh

@@ -36,6 +36,12 @@
     box-sizing: border-box;
     inline-size: min(100%, 20rem);
 }
+.zho-catalog-search select {
+    background: var(--background-color-base, #fff);
+    color: var(--color-base, #202122);
+    border: 1px solid var(--border-color-base, #a2a9b1);
+    padding: .2rem .35rem;
+}
 
 .skin-vector-2022 .mw-logo-icon {
     object-fit: contain;

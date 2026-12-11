@@ -7,6 +7,8 @@ import re
 import subprocess
 from pathlib import Path, PurePosixPath
 
+from player_items import INPUTS as PLAYER_ITEM_INPUTS, add_player_items
+
 
 RECIPE_FILES = {
     "pkg/std/alchemy/alchemymenu.cfg": "alchemy",
@@ -200,7 +202,7 @@ def selected_path(path, shard="omega3"):
     spawn_files = OMEGA25_SPAWN_FILES if shard == "omega25" else SPAWN_FILES
     recipes = OMEGA25_RECIPE_FILES if shard == "omega25" else RECIPE_FILES
     skills = OMEGA25_SKILLS if shard == "omega25" else SKILLS
-    return path in spawn_files or path in recipes or path in {CLASSES, skills, SPELL_CIRCLES, SPELLS} or (
+    return path in spawn_files or path in recipes or path in PLAYER_ITEM_INPUTS or path in {CLASSES, skills, SPELL_CIRCLES, SPELLS} or (
         path in ({OMEGA25_FISHING, OMEGA25_ALCHEMY} if shard == "omega25" else {FISH_CATCHES, POISON_BREWING})
     ) or (
         lower in {NPC_INPUT, ITEM_INPUT}
@@ -271,6 +273,7 @@ def make_catalog(inputs, shard="omega3"):
     recipes = OMEGA25_RECIPE_FILES if omega25 else RECIPE_FILES
     skills = OMEGA25_SKILLS if omega25 else SKILLS
     skill_inputs = {}
+    player_item_inputs = {}
 
     def add(kind, key, label, source, data, **extra):
         key = prefix + key
@@ -285,6 +288,9 @@ def make_catalog(inputs, shard="omega3"):
 
     for path, blocks in inputs:
         source_paths.add(path)
+        if path in PLAYER_ITEM_INPUTS:
+            player_item_inputs[path] = blocks
+            continue
         if path in SKILL_DATA_FILES:
             skill_inputs[path] = blocks
             continue
@@ -390,6 +396,7 @@ def make_catalog(inputs, shard="omega3"):
             objtype=objtype, graphic=number(fields.get("graphic")), item_class=kind,
             weight=fields.get("weight"), armor=number(fields.get("ar")))
     supplement_skills(rows, prefix, skill_inputs)
+    add_player_items(rows, player_item_inputs)
     missing = {NPC_INPUT, ITEM_INPUT, *spawn_files} - source_paths
     if missing:
         raise ValueError(f"Required source files missing: {', '.join(sorted(missing))}")
