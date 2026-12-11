@@ -70,7 +70,11 @@ final class SpecialCatalog extends SpecialPage {
         foreach ( $result as $row ) {
             $items .= self::resultItem( $this->getLinkRenderer(), $kind, $row, $profileContext );
         }
-        $heading = $kind === 'class' ? Html::element( 'h2', [], 'Classes' ) : '';
+        $heading = match ( $kind ) {
+            'class' => Html::element( 'h2', [], 'Classes' ),
+            'skill' => Html::element( 'h2', [], 'Skills' ),
+            default => '',
+        };
         if ( $category !== '' ) {
             $heading = Html::element( 'h2', [], $category );
         } elseif ( $shard === CatalogShard::OMEGA25 && $kind === 'item' ) {
@@ -82,7 +86,9 @@ final class SpecialCatalog extends SpecialPage {
             ( $search === '' ? 'No records have been imported in this section.' : 'No records match your search.' );
         $output->addHTML( $navigation . $form . $heading .
             ( $items === '' ? Html::element( 'p', [], $empty ) : Html::rawElement( 'ul', [
-                'class' => $category !== '' || $kind === 'class' ? 'zho-catalog-npc-grid' : 'zho-pol-directory',
+                'class' => $category !== '' || in_array( $kind, [ 'class', 'skill' ], true ) ?
+                    'zho-catalog-npc-grid' : 'zho-pol-directory',
+                'role' => 'list',
             ], $items ) ) . $pages );
     }
 
