@@ -11,6 +11,7 @@
         const slideWindow = card.querySelector( '.zho-npc-slide-window' );
         const templates = card.querySelectorAll( '.zho-npc-variant-template' );
         const count = controls.querySelector( '.zho-npc-variant-count' );
+        const shardSwitch = document.querySelector( '[data-zho-shard-switch]' );
         const length = templates.length;
         let current = Number( card.dataset.selected );
         let active = slideWindow.firstElementChild;
@@ -30,6 +31,10 @@
             }
             const previous = active;
             active = templates[current].content.firstElementChild.cloneNode( true );
+            if ( shardSwitch && templates[current].dataset.shardHref ) {
+                shardSwitch.href = templates[current].dataset.shardHref;
+                shardSwitch.textContent = templates[current].dataset.shardText;
+            }
             controls.querySelectorAll( '[data-step]' ).forEach( ( control ) => {
                 control.href = templates[index( Number( control.dataset.step ) )].dataset.href;
             } );

@@ -9,7 +9,6 @@ final class CatalogShard {
     public const PRIMARY = 'omega3';
     public const OMEGA25 = 'omega25';
     public const LABELS = [ self::PRIMARY => 'Omega 3', self::OMEGA25 => 'Omega 2.5', 'all' => 'Both shards' ];
-    private const COUNTERPARTS = [ 'npc' => [ 'core/dragon1', 'core/dragon2' ], 'item' => [ '0x0f0e' ] ];
 
     public static function forKey( string $key ): string {
         return str_starts_with( $key, self::OMEGA25 . '/' ) ? self::OMEGA25 : self::PRIMARY;
@@ -45,25 +44,35 @@ final class CatalogShard {
         ], $links );
     }
 
-    public static function profileNav( string $kind, object $row ): string {
+    public static function profileSwitch( string $kind, object $row ): array {
         $shard = self::forKey( $row->entity_key );
         $other = $shard === self::OMEGA25 ? self::PRIMARY : self::OMEGA25;
         $raw = self::rawKey( $row->entity_key );
-        $match = null;
-        if ( in_array( $raw, self::COUNTERPARTS[$kind] ?? [], true ) ) {
+        $label = $kind === 'npc' ? Catalog::npcLabel( $row->label ) : $row->label;
+        if ( (int)$row->is_active && ( $kind === 'npc' || ( $kind === 'item' && $raw === '0x0f0e' ) ) ) {
             $key = $other === self::OMEGA25 ? self::OMEGA25 . '/' . $raw : $raw;
             $record = Catalog::row( $kind, $key );
-            if ( $record && (int)$record->is_active ) {
-                $match = Catalog::publicTitle( $kind, $key );
+            if ( $record && (int)$record->is_active &&
+                ( $kind !== 'npc' || mb_strtolower( Catalog::npcLabel( $record->label ) ) === mb_strtolower( $label ) )
+            ) {
+                $title = Catalog::publicTitle( $kind, $key );
+                if ( $title->exists() ) {
+                    return [ 'href' => $title->getLocalURL(), 'text' => 'View on ' . self::LABELS[$other] ];
+                }
             }
         }
-        $label = $kind === 'npc' ? Catalog::npcLabel( $row->label ) : $row->label;
+        return [ 'href' => self::catalogUrl( $other, $kind, $label ), 'text' => 'Search ' . self::LABELS[$other] ];
+    }
+
+    public static function profileNav( string $kind, object $row, ?array $switch = null ): string {
+        $shard = self::forKey( $row->entity_key );
+        $switch ??= self::profileSwitch( $kind, $row );
         return Html::rawElement( 'nav', [
             'class' => 'zho-pol-nav zho-pol-shards', 'aria-label' => 'Profile shard',
         ], Html::element( 'strong', [], self::LABELS[$shard] ) .
             Html::element( 'a', [ 'href' => self::catalogUrl( $shard, $kind ) ], 'Browse shard catalog' ) .
             Html::element( 'a', [
-                'href' => $match ? $match->getLocalURL() : self::catalogUrl( $other, $kind, $label ),
-            ], ( $match ? 'View on ' : 'Search ' ) . self::LABELS[$other] ) );
+                'href' => $switch['href'], 'data-zho-shard-switch' => '1',
+            ], $switch['text'] ) );
     }
 }

@@ -94,7 +94,6 @@ final class Hooks {
         }
         $output = $article->getContext()->getOutput();
         $output->enableClientCache( false );
-        $output->addHTML( CatalogShard::profileNav( $kind, $row ) );
         if ( $kind === 'npc' ) {
             $variants = [ $key => $row ];
             if ( (int)$row->is_active ) {
@@ -107,6 +106,7 @@ final class Hooks {
                 Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
             return;
         }
+        $output->addHTML( CatalogShard::profileNav( $kind, $row ) );
         $info = '';
         foreach ( Catalog::TYPES[$kind][3] as $field => $type ) {
             $value = $field === 'objtype' ? CatalogShard::rawKey( $row->entity_key ) : $row->$field;
@@ -157,12 +157,14 @@ final class Hooks {
         $total = count( $keys );
         $links = [];
         $slides = [];
+        $switchLinks = [];
         $portraits = NpcPortrait::resolve( $variants );
         foreach ( array_values( $variants ) as $index => $variant ) {
             $key = $variant->entity_key;
             $publicUrl = Catalog::publicTitle( 'npc', $key )->getLocalURL();
             $url = $legacyTitle ? $legacyTitle->getLocalURL( [ 'npcvariant' => $key ] ) : $publicUrl;
             $links[$index] = $url . '#zho-npc-card';
+            $switchLinks[$index] = CatalogShard::profileSwitch( 'npc', $variant );
             $notes = $legacyTitle || $total > 1 ? Html::element( 'a', [
                 'class' => 'zho-pol-legacy-links',
                 'href' => ( $legacyTitle || $index !== $selected ? $publicUrl : '' ) . '#zho-pol-notes'
@@ -185,11 +187,13 @@ final class Hooks {
                 ], 'Next ›' ) );
             foreach ( $slides as $index => $slide ) {
                 $html .= Html::rawElement( 'template', [
-                    'class' => 'zho-npc-variant-template', 'data-href' => $links[$index]
+                    'class' => 'zho-npc-variant-template', 'data-href' => $links[$index],
+                    'data-shard-href' => $switchLinks[$index]['href'],
+                    'data-shard-text' => $switchLinks[$index]['text'],
                 ], $slide );
             }
         }
-        return Html::rawElement( 'section', [
+        return CatalogShard::profileNav( 'npc', $row, $switchLinks[$selected] ) . Html::rawElement( 'section', [
             'class' => 'zho-pol-record zho-pol-npc', 'id' => 'zho-npc-card', 'data-selected' => $selected
         ], $html . Html::rawElement( 'div', [ 'class' => 'zho-npc-slide-window' ], $slides[$selected] ) );
     }
@@ -222,6 +226,6 @@ final class Hooks {
         }
         $requested = $article->getContext()->getRequest()->getVal( 'npcvariant', '' );
         $lead = $rows[$requested] ?? reset( $rows );
-        $output->addHTML( CatalogShard::profileNav( 'npc', $lead ) . self::npcCard( $lead, $rows, $article->getTitle() ) );
+        $output->addHTML( self::npcCard( $lead, $rows, $article->getTitle() ) );
     }
 }
