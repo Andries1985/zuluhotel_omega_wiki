@@ -3,66 +3,77 @@
 namespace MediaWiki\Extension\ZhoPolSync;
 
 use MediaWiki\Title\Title;
-use Wikimedia\Rdbms\IDatabase;
 
 final class NpcVariants {
-    private const CORE_SOURCE = 'config/npcdesc.cfg';
-    private const NUMBERED_GROUPS = [
-        'Orc' => [ 'orc', 'Orc', '(orc[0-9]+|(an? |the )?orc)' ],
-        'Orc Warrior' => [ 'orc', 'Orc', '(an? |the )?orc warrior' ],
-        'Ratman' => [ 'ratman', 'Ratkin', '(ratman[0-9]+|(an? |the )?ratman)' ],
-        'Troll' => [ 'troll', 'Troll', '(an? |the )?troll' ],
-        'Undead Mare' => [ 'undeadmare', 'Undead', '(an? |the )?undead mare' ],
-    ];
+    public const IDENTITY_FIELDS = [ 'entity_key', 'label', 'source_path', 'slayer' ];
 
-    private static function keyPattern( string $stem ): string {
-        return '^(omega25/)?core/' . $stem . '[0-9]+$';
+    private static function compactName( string $name ): string {
+        return mb_strtolower( preg_replace( '/[^\p{L}\p{N}]+/u', '', $name ) ?? $name );
     }
 
-    public static function group( string $key, string $label, string $source, ?string $family ): ?string {
-        if ( $source === self::CORE_SOURCE ) {
-            foreach ( self::NUMBERED_GROUPS as $name => [ $stem, $slayer, $pattern ] ) {
-                if ( $family === $slayer && preg_match( '~' . self::keyPattern( $stem ) . '~D', $key ) &&
-                    preg_match( '~^' . $pattern . '$~iD', $label ) ) {
-                    return $name;
-                }
+    public static function listingLabel( string $key, string $label ): string {
+        $label = Catalog::npcLabel( $label );
+        $id = basename( $key );
+        $stem = rtrim( $id, '0123456789' );
+        if ( $stem !== '' && $stem !== $id ) {
+            $base = preg_replace( '/[\s_-]*[0-9]+$/D', '', $label ) ?? $label;
+            if ( $base !== '' && self::compactName( $base ) === self::compactName( $stem ) ) {
+                $label = $base;
             }
         }
-        return null;
+        return mb_convert_case( $label, MB_CASE_TITLE, 'UTF-8' );
     }
 
-    private static function groupCondition( IDatabase $db, string $group ): string {
-        [ $stem, $slayer, $pattern ] = self::NUMBERED_GROUPS[$group];
-        return 'entity_key REGEXP ' . $db->addQuotes( self::keyPattern( $stem ) ) .
-            ' AND source_path = ' . $db->addQuotes( self::CORE_SOURCE ) .
-            ' AND slayer = ' . $db->addQuotes( $slayer ) .
-            ' AND label REGEXP ' . $db->addQuotes( '(?i)^' . $pattern . '$' );
+    public static function group( string $key, string $label, string $source, ?string $family ): string {
+        $name = self::compactName( self::listingLabel( $key, $label ) );
+        return json_encode( [ dirname( $key ), $source, $family, $name === '' ? $key : $name ], JSON_THROW_ON_ERROR );
     }
 
-    public static function groupExpression( IDatabase $db ): string {
-        $sql = 'CASE';
-        foreach ( self::NUMBERED_GROUPS as $group => $definition ) {
-            $sql .= ' WHEN ' . self::groupCondition( $db, $group ) . ' THEN ' . $db->addQuotes( $group );
+    public static function search( string $term, string $shard, int $offset, int $limit ): array {
+        $rows = Catalog::search( 'npc', $term, $shard, self::IDENTITY_FIELDS )
+            ->caller( __METHOD__ )->fetchResultSet();
+        $needle = trim( preg_replace( '/[\s_]+/u', ' ', $term ) ?? $term );
+        $phrase = str_contains( $needle, ' ' );
+        $groups = [];
+        foreach ( $rows as $row ) {
+            $group = self::group( $row->entity_key, $row->label, $row->source_path, $row->slayer );
+            $name = self::listingLabel( $row->entity_key, $row->label );
+            $key = CatalogShard::rawKey( $row->entity_key );
+            $exact = strcasecmp( $needle, $key ) === 0 || strcasecmp( $needle, basename( $key ) ) === 0;
+            $rank = $exact ? 0 : ( !$phrase || mb_stripos( $name, $needle ) !== false ? 1 : 2 );
+            $current = $groups[$group] ?? null;
+            if ( !$current || $rank < $current[0] ||
+                ( $rank === $current[0] && strnatcasecmp( $row->entity_key, $current[2]->entity_key ) < 0 ) ) {
+                $groups[$group] = [ $rank, $name, $row ];
+            }
         }
-        return $sql . ' END';
-    }
 
-    public static function listingLabel( string $key, string $label, string $source, ?string $family ): string {
-        return self::group( $key, $label, $source, $family ) ?? Catalog::npcLabel( $label );
+        usort( $groups, static fn ( array $a, array $b ) =>
+            ( $a[0] <=> $b[0] ) ?: strnatcasecmp( $a[1], $b[1] ) ?:
+            strnatcasecmp( $a[2]->entity_key, $b[2]->entity_key )
+        );
+        return array_map( static fn ( array $group ) => $group[2], array_slice( $groups, $offset, $limit ) );
     }
 
     public static function members( string $key, string $label, string $source, ?string $family ): array {
-        $rows = [];
         $group = self::group( $key, $label, $source, $family );
-        $query = Catalog::query( 'npc', [ 'source_path' => $source, 'slayer' => $family, 'is_active' => 1 ] );
-        $query->andWhere( $group ? self::groupCondition( \CargoUtils::getDB(), $group ) : [ 'label' => $label ] );
-        $matches = $query->caller( __METHOD__ )->fetchResultSet();
-        foreach ( $matches as $row ) {
-            if ( dirname( $row->entity_key ) === dirname( $key ) &&
-                self::group( $row->entity_key, $row->label, $row->source_path, $row->slayer ) === $group &&
-                ( $group !== null || $row->label === $label ) ) {
-                $rows[$row->entity_key] = $row;
+        $candidates = Catalog::query( 'npc', [ 'source_path' => $source, 'slayer' => $family, 'is_active' => 1 ],
+            [ ...self::IDENTITY_FIELDS, '_pageID' ] )->caller( __METHOD__ )->fetchResultSet();
+        $ids = [];
+        foreach ( $candidates as $candidate ) {
+            if ( self::group( $candidate->entity_key, $candidate->label, $candidate->source_path,
+                $candidate->slayer ) === $group ) {
+                $ids[] = $candidate->_pageID;
             }
+        }
+        if ( !$ids ) {
+            return [];
+        }
+        $rows = [];
+        $matches = Catalog::query( 'npc', [ '_pageID' => $ids, 'is_active' => 1 ] )
+            ->caller( __METHOD__ )->fetchResultSet();
+        foreach ( $matches as $row ) {
+            $rows[$row->entity_key] = $row;
         }
         uksort( $rows, 'strnatcasecmp' );
         return $rows;

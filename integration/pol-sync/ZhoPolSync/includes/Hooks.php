@@ -102,7 +102,7 @@ final class Hooks {
         $output = $article->getContext()->getOutput();
         $output->enableClientCache( false );
         if ( $kind === 'npc' ) {
-            $label = NpcVariants::listingLabel( $key, $row->label, $row->source_path, $row->slayer );
+            $label = NpcVariants::listingLabel( $key, $row->label );
             $shard = CatalogShard::LABELS[CatalogShard::forKey( $key )];
             $output->setProperty( self::NPC_DISPLAY_TITLE, htmlspecialchars( "$label ($shard)" ) );
             $variants = [ $key => $row ];

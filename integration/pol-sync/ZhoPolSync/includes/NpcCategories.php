@@ -95,7 +95,7 @@ final class NpcCategories {
             return;
         }
         $family = $record['slayer'] ?? null;
-        $label = NpcVariants::listingLabel( $record['key'], $record['label'], $record['source'], $family );
+        $label = NpcVariants::listingLabel( $record['key'], $record['label'] );
         $siblings = NpcVariants::members( $record['key'], $record['label'], $record['source'], $family );
         $keys = array_keys( $siblings + [ $record['key'] => true ] );
         if ( !$omega25 ) {
@@ -152,12 +152,10 @@ final class NpcCategories {
         static $labels = null;
         if ( $labels === null ) {
             $labels = [];
-            $matches = Catalog::query( 'npc', [ 'is_active' => 1 ], [ 'entity_key', 'label', 'source_path', 'slayer' ] )
+            $matches = Catalog::query( 'npc', [ 'is_active' => 1 ], [ 'entity_key', 'label' ] )
                 ->caller( __METHOD__ )->fetchResultSet();
             foreach ( $matches as $row ) {
-                $labels[$row->entity_key] = NpcVariants::listingLabel(
-                    $row->entity_key, $row->label, $row->source_path, $row->slayer
-                );
+                $labels[$row->entity_key] = NpcVariants::listingLabel( $row->entity_key, $row->label );
             }
         }
         $key = $page->getDBkey();

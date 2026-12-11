@@ -33,8 +33,9 @@ final class SpecialCatalog extends SpecialPage {
                 ], $label );
             }
         }
-        $result = Catalog::search( $kind, $search, $shard )->offset( $offset )->limit( 51 )
-            ->caller( __METHOD__ )->fetchResultSet();
+        $result = $kind === 'npc' ? NpcVariants::search( $search, $shard, $offset, 51 ) :
+            Catalog::search( $kind, $search, $shard )->offset( $offset )->limit( 51 )
+                ->caller( __METHOD__ )->fetchResultSet();
         $items = '';
         $index = 0;
         foreach ( $result as $row ) {
@@ -84,8 +85,7 @@ final class SpecialCatalog extends SpecialPage {
             return;
         }
         $shard = CatalogShard::selection( $specialSearch->getRequest()->getVal( 'shard', CatalogShard::PRIMARY ) );
-        $matches = Catalog::search( 'npc', $term, $shard )
-            ->limit( 8 )->caller( __METHOD__ )->fetchResultSet();
+        $matches = NpcVariants::search( $term, $shard, 0, 8 );
         $renderer = MediaWikiServices::getInstance()->getLinkRenderer();
         $items = '';
         foreach ( $matches as $row ) {
@@ -102,11 +102,10 @@ final class SpecialCatalog extends SpecialPage {
 
     private static function resultItem( LinkRenderer $renderer, string $kind, object $row ): string {
         $title = Catalog::publicTitle( $kind, $row->entity_key );
-        $label = $kind === 'npc' ?
-            NpcVariants::listingLabel( $row->entity_key, $row->label, $row->source_path, $row->slayer ) : $row->label;
+        $label = $kind === 'npc' ? NpcVariants::listingLabel( $row->entity_key, $row->label ) : $row->label;
+        $shard = CatalogShard::LABELS[CatalogShard::forKey( $row->entity_key )];
         return Html::rawElement( 'li', [],
             $renderer->makeKnownLink( $title, $label ) . Html::element( 'small', [],
-                CatalogShard::LABELS[CatalogShard::forKey( $row->entity_key )] . ' · ' .
-                    CatalogShard::rawKey( $row->entity_key ) ) );
+                $kind === 'npc' ? $shard : $shard . ' · ' . CatalogShard::rawKey( $row->entity_key ) ) );
     }
 }

@@ -48,12 +48,12 @@ final class CatalogShard {
         $shard = self::forKey( $row->entity_key );
         $other = $shard === self::OMEGA25 ? self::PRIMARY : self::OMEGA25;
         $raw = self::rawKey( $row->entity_key );
-        $label = $kind === 'npc' ? Catalog::npcLabel( $row->label ) : $row->label;
+        $label = $kind === 'npc' ? NpcVariants::listingLabel( $row->entity_key, $row->label ) : $row->label;
         if ( (int)$row->is_active && ( $kind === 'npc' || ( $kind === 'item' && $raw === '0x0f0e' ) ) ) {
             $key = $other === self::OMEGA25 ? self::OMEGA25 . '/' . $raw : $raw;
             $record = Catalog::row( $kind, $key );
             if ( $record && (int)$record->is_active &&
-                ( $kind !== 'npc' || mb_strtolower( Catalog::npcLabel( $record->label ) ) === mb_strtolower( $label ) )
+                ( $kind !== 'npc' || NpcVariants::listingLabel( $key, $record->label ) === $label )
             ) {
                 $title = Catalog::publicTitle( $kind, $key );
                 if ( $title->exists() ) {

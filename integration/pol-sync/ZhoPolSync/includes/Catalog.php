@@ -90,50 +90,19 @@ final class Catalog {
             ->where( $where + [ '_pageNamespace' => self::DATA_NS ] );
     }
 
-    public static function search( string $kind, string $search, string $shard = CatalogShard::PRIMARY ) {
-        $query = self::query( $kind, [ 'is_active' => 1 ] );
+    public static function search( string $kind, string $search, string $shard, ?array $fields = null ) {
+        $query = self::query( $kind, [ 'is_active' => 1 ], $fields );
         $db = CargoUtils::getDB();
         if ( $shard !== 'all' ) {
             $omega25 = 'entity_key ' . $db->buildLike( CatalogShard::OMEGA25 . '/', $db->anyString() );
             $query->andWhere( $shard === CatalogShard::OMEGA25 ? $omega25 : "NOT ($omega25)" );
         }
         $terms = preg_split( '/[\s_]+/u', $search, -1, PREG_SPLIT_NO_EMPTY ) ?: [];
-        $orderedTerms = [ $db->anyString() ];
         foreach ( $terms as $term ) {
             $pattern = $db->buildLike( $db->anyString(), $term, $db->anyString() );
             $query->andWhere( $db->makeList( [ "label $pattern", "entity_key $pattern" ], IDatabase::LIST_OR ) );
-            $orderedTerms[] = $term;
-            $orderedTerms[] = $db->anyString();
         }
-        $sortLabel = 'label';
-        if ( $kind === 'npc' ) {
-            $groupExpr = NpcVariants::groupExpression( $db );
-            $groupMatches = ( clone $query )->andWhere( "($groupExpr) IS NOT NULL" )
-                ->caller( __METHOD__ )->fetchResultSet();
-            $groups = [];
-            foreach ( $groupMatches as $row ) {
-                $group = NpcVariants::group( $row->entity_key, $row->label, $row->source_path, $row->slayer );
-                $groups[CatalogShard::forKey( $row->entity_key )][$group][] = $row->entity_key;
-            }
-            foreach ( $groups as $shardGroups ) {
-                foreach ( $shardGroups as $keys ) {
-                    natsort( $keys );
-                    foreach ( array_slice( $keys, 1 ) as $duplicate ) {
-                        $query->andWhere( $db->expr( 'entity_key', '!=', $duplicate ) );
-                    }
-                }
-            }
-            $random = $db->addQuotes( '(?i)' . self::NPC_RANDOM_NAME );
-            $prefix = $db->addQuotes( '(?i)' . self::NPC_LEADING_PREFIX );
-            $label = "TRIM(REGEXP_REPLACE(label, $random, ' '))";
-            $sortLabel = "COALESCE(($groupExpr), NULLIF(REGEXP_REPLACE($label, $prefix, ''), ''), label)";
-        }
-        $order = [ $sortLabel, 'entity_key' ];
-        if ( $kind === 'npc' && count( $terms ) > 1 ) {
-            $phrase = $db->buildLike( ...$orderedTerms );
-            array_unshift( $order, "CASE WHEN label $phrase THEN 0 ELSE 1 END" );
-        }
-        return $query->orderBy( $order );
+        return $query->orderBy( [ 'label', 'entity_key' ] );
     }
 
     public static function npcLabel( string $label ): string {
