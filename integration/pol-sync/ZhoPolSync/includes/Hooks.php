@@ -79,7 +79,7 @@ final class Hooks {
             $output->setPageTitle( $profileTitle );
             $output->setDisplayTitle( $profileTitle );
         }
-        $output->addModuleStyles( 'ext.zhopolsync.styles' );
+        $output->addModuleStyles( 'ext.zhopolsync.catalog.styles' );
         if ( self::isCurrentMainPage( $output ) ) {
             $output->addModuleStyles( 'ext.zhopolsync.home' );
             $output->addBodyClasses( 'zho-home-view' );

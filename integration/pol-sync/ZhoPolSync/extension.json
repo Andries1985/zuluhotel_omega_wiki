@@ -49,6 +49,7 @@
   "SpecialPages": { "PolCatalog": "MediaWiki\\Extension\\ZhoPolSync\\SpecialCatalog" },
   "ResourceFileModulePaths": { "localBasePath": "", "remoteExtPath": "ZhoPolSync" },
   "ResourceModules": {
+    "ext.zhopolsync.catalog.styles": { "styles": ["resources/catalog.css"] },
     "ext.zhopolsync.styles": { "styles": ["resources/catalog.css"] },
     "ext.zhopolsync.home": { "styles": ["resources/home.css", "resources/home-icons.less"] },
     "ext.zhopolsync.legacyNpc": { "styles": ["resources/legacyNpc.css"] },
