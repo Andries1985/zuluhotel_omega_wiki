@@ -149,6 +149,9 @@ final class NpcCard {
             }
         }
         $label = Catalog::npcLabel( $row->label );
+        if ( $label === basename( $row->entity_key ) ) {
+            $label = NpcVariants::listingLabel( $row->entity_key, $row->label, $row->source_path, $row->slayer );
+        }
         $html = Html::element( 'h2', [], $label ) . self::image( $portrait, $label );
         if ( !(int)$row->is_active ) {
             $html .= Html::element( 'p', [ 'class' => 'zho-pol-retired' ], 'Retired from the current source.' );

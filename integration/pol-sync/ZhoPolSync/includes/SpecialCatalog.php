@@ -102,7 +102,8 @@ final class SpecialCatalog extends SpecialPage {
 
     private static function resultItem( LinkRenderer $renderer, string $kind, object $row ): string {
         $title = Catalog::publicTitle( $kind, $row->entity_key );
-        $label = $kind === 'npc' ? Catalog::npcLabel( $row->label ) : $row->label;
+        $label = $kind === 'npc' ?
+            NpcVariants::listingLabel( $row->entity_key, $row->label, $row->source_path, $row->slayer ) : $row->label;
         return Html::rawElement( 'li', [],
             $renderer->makeKnownLink( $title, $label ) . Html::element( 'small', [],
                 CatalogShard::LABELS[CatalogShard::forKey( $row->entity_key )] . ' · ' .

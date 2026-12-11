@@ -48,6 +48,8 @@ Run this from `integration/pol-sync/` using the shard checkout and selected sour
 
 Each category lists one page per NPC variant group. A group shares a display label, source file, package and source family. The category reuses an existing legacy profile when it links to the group and is already listed there. Otherwise it uses the oldest eligible catalog record. A variant with a category of its own remains discoverable there. Both types of profile use the same variant grouping, and each variant retains its stable article URL and notes.
 
+On each shard, numbered core Orc templates from `config/npcdesc.cfg` with the Orc family share one **Orc** entry in lists and open in a shared variant slider. An exact template search such as `orc2` opens that variant. Other Orc profiles such as Orc Mage remain separate.
+
 NPC display names and sort keys omit generated name markers, leftover leading commas, and leading `a`, `an`, and `the`. For example, `<random>, an Undead Pirate` appears as **Undead Pirate**. Commas within a name are preserved. The catalog keeps the original labels for source records and variant matching.
 
 ## Verify NPC coverage and navigation
