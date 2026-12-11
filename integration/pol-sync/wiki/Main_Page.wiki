@@ -4,7 +4,7 @@ __NOEDITSECTION__
 <div class="zho-home-intro">
 <div>
 <h1 class="zho-home-title">Zuluhotel Omega Wiki</h1>
-<p>Find creatures, gear, skills, and recipes for your Ultima Online shard.</p>
+<p>Zuluhotel Omega is home to two custom Ultima Online shards, Omega 3 and Omega 2.5. This wiki covers getting started, character builds, crafting, housing, PvP, and monster hunting, with shard-specific details on creatures, equipment, and loot.</p>
 </div>
 <div class="zho-home-sprite">[[File:Npc-body-12.gif|alt=|link=]]</div>
 </div>
