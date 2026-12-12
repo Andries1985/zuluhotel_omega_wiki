@@ -61,8 +61,8 @@ final class HousingCatalog {
 
     private static function imageTitle( array $house ): ?Title {
         $name = preg_replace( '/\b(\w+)[ -]story\b/i', '$1-Story', str_replace( '/', ' and ', $house['name'] ) );
-        $name = str_ireplace( [ 'Small Stone Shop', 'Small Marble Shop' ],
-            [ 'Small Stone Workshop', 'Small Marble Workshop' ], $name );
+        $name = str_ireplace( [ 'Small Stone Shop', 'Small Marble Shop', 'Large Patio house' ],
+            [ 'Small Stone Workshop', 'Small Marble Workshop', 'Large Patio House' ], $name );
         return Title::makeTitleSafe( NS_FILE, self::label( [ 'name' => $name ] + $house ) . '.png' );
     }
 

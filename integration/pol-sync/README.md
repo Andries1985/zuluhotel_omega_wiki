@@ -157,6 +157,8 @@ The Housing cards on the homepage and shard overviews show deeds offered by the 
 
 Housing uses the existing item keys and Cargo rows. The hourly import updates the gallery and deed profiles along with the other item data. Upload a screenshot to MediaWiki as `<house name>.png`, for example `Small Stone House.png`. The catalog reuses existing files with matching names and shows an image placeholder otherwise. The [Omega 2.5 houses reference](https://zuluhotelomega.com/infovault/misc/houses/) documents the original gallery layout. Purchase availability and figures come from each shard's source.
 
+The [house image manifest](wiki/house-image-matches.tsv) records the verified UOFiddler archive member, deed key, model ID and published filename for 56 Omega 3 houses. The Omega 2.5 Large Patio house uses the shared `Large Patio House.png` image for model `0x008C`.
+
 ## Vanity Shop
 
 The [Vanity Shop guide](wiki/Vanity_Shop.wiki) selects a shard. The catalog uses `VanityCost` from item definitions and follows the shard's `GetConfigItems` rules for exclusions and bundle sizes. Bundle prices multiply the configured unit price by the item count. Omega 3 supplies shop categories in `pkg/opt/vanityshop/categories.cfg`. House listings open the same deed pages used by the Housing catalog.
