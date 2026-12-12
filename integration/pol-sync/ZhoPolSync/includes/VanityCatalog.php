@@ -21,17 +21,20 @@ final class VanityCatalog {
             $entry = $detail['vanity'];
             $house = $detail['housing'] ?? null;
             $label = $house ? HousingCatalog::label( $house ) : Catalog::displayName( $entry['name'] );
-            $cost = array_map( static fn ( int $amount ) =>
-                ( $amount === 1 ? '' : "$amount for " ) . number_format( $entry['price'] * $amount ) . ' Omega Tokens',
-                $entry['amounts']
-            );
             $caption = $entry['category'] !== '' ? $entry['category'] . ' · ' : '';
             $cards .= Html::rawElement( 'li', [], Html::element( 'a',
                 [ 'href' => Catalog::publicTitle( 'item', $item->entity_key )->getLocalURL() ], $label ) .
-                Html::element( 'small', [], $caption . implode( ' · ', $cost ) ) );
+                Html::element( 'small', [], $caption . self::prices( $entry ) ) );
         }
         return $cards === '' ? Html::element( 'p', [], 'Vanity Shop listings are awaiting their first import.' ) :
             Html::rawElement( 'ul', [ 'class' => 'zho-catalog-npc-grid', 'role' => 'list' ], $cards ) .
             $pager->render( $page, [ 'shard' => $shard, 'type' => 'vanity' ] );
+    }
+
+    public static function prices( array $entry ): string {
+        return implode( ' · ', array_map( static fn ( int $amount ) =>
+            ( $amount === 1 ? '' : "$amount for " ) . number_format( $entry['price'] * $amount ) . ' Omega Tokens',
+            $entry['amounts']
+        ) );
     }
 }

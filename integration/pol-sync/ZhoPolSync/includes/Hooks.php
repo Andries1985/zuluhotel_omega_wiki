@@ -163,13 +163,12 @@ final class Hooks {
                 Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
             return;
         }
-        $playerItem = $kind === 'item' && (int)$row->is_active ? PlayerItemCatalog::data( $row ) : null;
-        if ( $playerItem !== null ) {
+        if ( $kind === 'item' ) {
+            $playerItem = (int)$row->is_active ? PlayerItemCatalog::data( $row ) : null;
             $shard = CatalogShard::forKey( $key );
             $label = PlayerItemCatalog::label( $row );
-            $output->setProperty( self::PROFILE_DISPLAY_TITLE,
-                htmlspecialchars( $label . ' (' . CatalogShard::LABELS[$shard] . ')' ) );
-            $output->addHTML( PlayerItemCatalog::breadcrumb( $shard, $playerItem['category'], $label ) .
+            $output->setProperty( self::PROFILE_DISPLAY_TITLE, htmlspecialchars( $label ) );
+            $output->addHTML( PlayerItemCatalog::breadcrumb( $shard, $playerItem['category'] ?? '', $label ) .
                 CatalogShard::profileNav( $kind, $row, CatalogShard::profileSwitch( $kind, $row ) ) .
                 PlayerItemCatalog::render( $row ) . Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
             return;

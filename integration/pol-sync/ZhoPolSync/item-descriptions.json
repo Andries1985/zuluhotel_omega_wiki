@@ -1,0 +1,146 @@
+{
+  "pkg/opt/arcomage/itemdesc.cfg": {
+    "deck": {
+      "omega3": {
+        "use": [
+          "Challenge another player to a game of Arcomage from up to 3 tiles away.",
+          "First beat an NPC card player to unlock their rules. Double-click the deck in your backpack, target the other player, then choose an unlocked ruleset and a timed or untimed match. The deck is reusable."
+        ]
+      }
+    }
+  },
+  "pkg/opt/crafterboost/itemdesc.cfg": {
+    "refinement_gump": {
+      "omega3": {
+        "use": [
+          "Use the Refinement Generator to make alloys, varnishes, compounds, and oils. Choose a recipe and its materials in the crafting menu."
+        ]
+      }
+    },
+    "make_crafter_boosts": {
+      "omega25": {
+        "use": [
+          "Use the Smithy Retort to combine crafting materials into alloys, varnishes, compounds, and oils. Double-click the retort and target the starting material. Follow the prompts for any additional ingredients."
+        ]
+      }
+    }
+  },
+  "pkg/opt/omegacache/itemdesc.cfg": {
+    ":omegacache:placecache": {
+      "shared": {
+        "use": [
+          "Places an Omega Cache for storing crafting supplies and other items. Double-click the deed inside a house you own or co-own and choose a spot within that house. The house needs an available cache slot. The deed is consumed when placement succeeds."
+        ]
+      }
+    }
+  },
+  "pkg/opt/omegamounts/itemdesc.cfg": {
+    ":omegamounts:certificate": {
+      "omega3": {
+        "use": [
+          "Adds this mount to your Omega Mount Whistle. Double-click the certificate in your backpack and target the whistle. The certificate is consumed when the mount is added."
+        ]
+      }
+    },
+    ":omegamounts:whistle": {
+      "omega3": {
+        "use": [
+          "Summons your default Omega Mount or dismisses the mount that is already out. Keep the whistle at the top level of your backpack. The first use binds the whistle to you."
+        ]
+      }
+    },
+    ":omegamounts:randomdyeuse": {
+      "omega3": {
+        "use": [
+          "The Vanity Shop gives you a Mount Dye in a random colour. Double-click the dye in your backpack and target a nearby Mount Dye Station to unlock that colour for your account."
+        ]
+      }
+    },
+    ":omegamounts:mountdye": {
+      "omega3": {
+        "use": [
+          "Unlocks this colour for your account. Double-click the dye in your backpack and target a nearby Mount Dye Station. Use the Omega Mount Whistle menu near a station to recolour a mount."
+        ]
+      }
+    }
+  },
+  "pkg/opt/vanityshop/itemdesc.cfg": {
+    "runebookdye": {
+      "shared": {
+        "use": [
+          "Changes the colour of a runebook. Double-click the tub, then target the runebook you want to recolour."
+        ],
+        "charges": true
+      }
+    },
+    "customitemdye": {
+      "shared": {
+        "use": [
+          "Copies a colour from one item to another. Double-click the dye, target the colour source first, then target the item in your backpack that you want to recolour."
+        ],
+        "charges": true
+      }
+    },
+    "customitemname": {
+      "shared": {
+        "use": [
+          "Renames an eligible item in your backpack. Double-click the pen, select the item, and enter its new name. An item that already has a custom name cannot be renamed with the pen."
+        ],
+        "charges": true
+      }
+    },
+    "runebookcopy": {
+      "omega3": {
+        "use": [
+          "Copies rune entries into an empty book of the same kind. Keep both books in your backpack. Double-click the scroll, target the source book, then target the empty book. The scroll is consumed on a successful copy."
+        ]
+      }
+    },
+    "mountstone": {
+      "omega25": {
+        "use": [
+          "Summons or stores the mount bound to this item. Summon it in town or in your house. Reviving a dead mount uses one rebirth charge. Use Rebirth Potions to refill the item."
+        ]
+      }
+    }
+  },
+  "pkg/opt/powerscrolls/itemdesc.cfg": {
+    ":powerscrolls:powerscroll": {
+      "shared": {
+        "use": [
+          "Gives you a chance to raise the tome’s associated skill cap by 5 points. Double-click it in your backpack and confirm. Use .showcaps to check your current caps."
+        ]
+      }
+    },
+    ":powerscrolls:statpotion": {
+      "shared": {
+        "use": [
+          "Improves one attribute, either Strength, Dexterity, or Intelligence. Double-click the potion in your backpack and confirm to drink it."
+        ]
+      }
+    },
+    ":powerscrolls:randomtome": {
+      "shared": {
+        "use": [
+          "Converts into a Power Tome when used from the top level of your backpack. Leave space for the new tome before using it."
+        ]
+      }
+    },
+    ":powerscrolls:transcendscroll": {
+      "shared": {
+        "use": [
+          "Raises a selected skill toward its current cap. Double-click the scroll in your backpack and choose the skill you want to train."
+        ]
+      }
+    }
+  },
+  "pkg/opt/warriorforhire/itemdesc.cfg": {
+    ":warriorforhire:resetwfhdeaths": {
+      "shared": {
+        "use": [
+          "Resets your current Warrior for Hire’s death count. The item is consumed when the count is reset."
+        ]
+      }
+    }
+  }
+}

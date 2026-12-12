@@ -34,7 +34,8 @@ final class PlayerItemCatalog {
     }
 
     private static function itemName( string $name, ?string $grade ): string {
-        return Catalog::displayName( ( $grade ?? '' ) . ' ' . preg_replace( '/%[^%]*%|%[a-z]+\b/i', '', $name ) );
+        $name = Catalog::displayName( ( $grade ?? '' ) . ' ' . preg_replace( '/%[^%]*%|%[a-z]+\b/i', '', $name ) );
+        return $name === '' || preg_match( '/^(?:0x[0-9a-f]+|[0-9]+)$/iD', $name ) ? 'Unnamed item' : $name;
     }
 
     public static function linkedItems( array $keys, string $shard ): array {
@@ -191,10 +192,18 @@ final class PlayerItemCatalog {
     }
 
     public static function render( object $row ): string {
-        $detail = json_decode( $row->detail, true );
-        $data = $detail['player_item'];
+        if ( !(int)$row->is_active ) {
+            return Html::element( 'p', [ 'class' => 'zho-pol-retired' ], 'Retired from the current source.' );
+        }
+        $detail = json_decode( $row->detail, true ) ?? [];
+        $data = $detail['player_item'] ?? [];
         $shard = CatalogShard::forKey( $row->entity_key );
         $acquisition = '';
+        $vanity = $detail['vanity'] ?? null;
+        if ( $vanity !== null ) {
+            $link = Html::element( 'a', [ 'href' => CatalogShard::catalogUrl( $shard, 'vanity' ) ], 'Vanity Shop' );
+            $acquisition .= Html::rawElement( 'p', [], $link . ' · ' . htmlspecialchars( VanityCatalog::prices( $vanity ) ) );
+        }
         foreach ( self::SOURCES as $kind => $label ) {
             $entries = $data['sources'][$kind] ?? [];
             if ( !$entries ) {
@@ -269,8 +278,10 @@ final class PlayerItemCatalog {
                 'href' => Catalog::publicTitle( 'item', $data['base'] )->getLocalURL(),
             ], self::itemName( $row->label, null ) ) );
         }
+        $description = ItemDescriptions::render( $row, $detail );
         return Html::rawElement( 'section', [ 'class' => 'zho-pol-record' ],
-            Html::element( 'h2', [], 'How to get it' ) . $acquisition . self::stats( $row, $detail, $shard ) .
+            $description . ( $acquisition === '' ? '' : Html::element( 'h2', [], 'How to get it' ) . $acquisition ) .
+            ( $data ? self::stats( $row, $detail, $shard ) : '' ) .
             ( $variants !== '' ? Html::element( 'h3', [], 'Variants' ) . Html::rawElement( 'ul', [], $variants ) : '' ) );
     }
 }

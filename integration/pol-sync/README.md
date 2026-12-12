@@ -160,3 +160,5 @@ Housing uses the existing item keys and Cargo rows. The hourly import updates th
 ## Vanity Shop
 
 The [Vanity Shop guide](wiki/Vanity_Shop.wiki) selects a shard. The catalog uses `VanityCost` from item definitions and follows the shard's `GetConfigItems` rules for exclusions and bundle sizes. Bundle prices multiply the configured unit price by the item count. Omega 3 supplies shop categories in `pkg/opt/vanityshop/categories.cfg`. House listings open the same deed pages used by the Housing catalog.
+
+Player item pages use the item name for the heading and show usage, acquisition and gameplay stats where available. Object IDs and raw properties remain in the protected record and Cargo. The [reviewed descriptions](ZhoPolSync/item-descriptions.json) match item definition path, use script and shard. They were reviewed against Omega 3 at `427abb0b9fcd` and Omega 2.5 at `ee51441a7d39`. Review the matching gameplay scripts when they change. Ordinary records awaiting a usage description still keep their notes and known acquisition information.

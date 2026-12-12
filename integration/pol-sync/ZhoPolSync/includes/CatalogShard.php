@@ -91,13 +91,16 @@ final class CatalogShard {
         $other = $shard === self::OMEGA25 ? self::PRIMARY : self::OMEGA25;
         $raw = self::rawKey( $row->entity_key );
         $playerItem = $kind === 'item' && PlayerItemCatalog::data( $row ) !== null;
-        $hasProfile = $playerItem || in_array( $kind, [ 'npc', 'class', 'skill' ], true );
-        if ( (int)$row->is_active && ( $hasProfile || ( $kind === 'item' && $raw === '0x0f0e' ) ) ) {
+        $hasProfile = in_array( $kind, [ 'npc', 'item', 'class', 'skill' ], true );
+        if ( (int)$row->is_active && $hasProfile ) {
             $key = $other === self::OMEGA25 ? self::OMEGA25 . '/' . $raw : $raw;
             $record = Catalog::row( $kind, $key );
             if ( $record && (int)$record->is_active &&
-                ( !$playerItem || ( PlayerItemCatalog::data( $record ) !== null && $record->item_class === $row->item_class ) ) &&
-                ( !$hasProfile || self::profileLabel( $kind, $record ) === self::profileLabel( $kind, $row ) )
+                ( $kind !== 'item' || $record->item_class === $row->item_class ) &&
+                ( !$playerItem || PlayerItemCatalog::data( $record ) !== null ) &&
+                ( $kind === 'item' ?
+                    mb_strtolower( self::profileLabel( $kind, $record ) ) === mb_strtolower( self::profileLabel( $kind, $row ) ) :
+                    self::profileLabel( $kind, $record ) === self::profileLabel( $kind, $row ) )
             ) {
                 $title = Catalog::publicTitle( $kind, $key );
                 if ( $title->exists() ) {
