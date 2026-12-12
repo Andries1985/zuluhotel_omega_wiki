@@ -27,6 +27,13 @@ final class SpecialCatalog extends SpecialPage {
             $this->showOverview( $shard );
             return;
         }
+        if ( $kind === 'house' ) {
+            $output->setPageTitle( 'Housing (' . CatalogShard::LABELS[$shard] . ')' );
+            $output->addHTML( CatalogShard::breadcrumb( $shard, 'house' ) . CatalogShard::nav( $shard, 'house' ) .
+                Html::element( 'p', [], 'Prices are for deeds sold by the configured vendors.' ) .
+                HousingCatalog::gallery( $shard, $this->getRequest(), $this->getPageTitle() ) );
+            return;
+        }
         if ( !isset( Catalog::TYPES[$kind] ) || Catalog::TYPES[$kind][0] === null ) {
             $kind = 'npc';
         }

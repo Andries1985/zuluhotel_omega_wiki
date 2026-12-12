@@ -1,0 +1,6 @@
+Choose a shard to browse its house deeds.
+
+* [{{fullurl:Special:PolCatalog|shard=omega25&type=house}} Zuluhotel Omega 2.5 housing]
+* [{{fullurl:Special:PolCatalog|shard=omega3&type=house}} Zuluhotel Omega 3 housing]
+
+The catalogs list houses available from configured vendors. See [[Rules#Housing and Boats|housing rules]] before placing a house.

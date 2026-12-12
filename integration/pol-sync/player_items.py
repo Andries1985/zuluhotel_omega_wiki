@@ -100,7 +100,38 @@ def champion_bag(text):
     )]]
 
 
-def add_player_items(rows, inputs):
+def house_profile(item, stock, global_teleporters):
+    fields = {name.lower(): value for name, value in item["data"]["properties"]}
+    script = fields.get("script", "").lower()
+    custom = script == "scripts/customhousedeed" and item["source"] == "pkg/multis/customhousing/config/itemdesc.cfg"
+    if not custom and (not fields.get("houseobjtype") or script not in {
+        "housedeed", ":house:multideed/use", "multideed/use",
+    }):
+        return None
+    gold = objtype(fields.get("vendorsellsfor", ""))
+    tokens = objtype(fields.get("vanitycost", ""))
+    if not (stock and gold or tokens):
+        return None
+    props = {name.lower(): value for name, value in item["data"]["cprops"]}
+    name = re.sub(r"^deed to (?:an? |the )?", "", item["label"], flags=re.I)
+    if not name or objtype(name) is not None:
+        return None
+    data = {"name": name, "custom": custom}
+    if stock and gold:
+        data.update(gold=gold, vendors=sorted(stock))
+    if tokens:
+        data["tokens"] = tokens
+    teleport_field = "numtele" if script == "housedeed" else "numteleporters"
+    for field, key in (("numlockdowns", "lockdowns"), ("numsecure", "secure"), (teleport_field, "teleporters")):
+        value = objtype(props.get(field, "").removeprefix("i"))
+        if value is not None:
+            data[key] = value
+    if not custom and global_teleporters is not None:
+        data.setdefault("teleporters", global_teleporters)
+    return data
+
+
+def add_player_items(rows, inputs, global_teleporters=None):
     missing = INPUTS - inputs.keys()
     if missing:
         raise ValueError(f"Missing player item sources: {', '.join(sorted(missing))}")
@@ -182,6 +213,22 @@ def add_player_items(rows, inputs):
                                    if field.lower() == "item" and value and value.split()[1:2] != ["0"]}
         elif kind.lower() == "merchanttype":
             merchant_types[name.lower()] = [value.lower() for field, value in entries if field.lower() == "sells"]
+
+    deed_stock = defaultdict(set)
+    for merchant, groups in merchant_types.items():
+        for group in groups:
+            for item_id in stock.get(group, set()) - {None}:
+                deed_stock[item_id].add(merchant)
+    house_names = defaultdict(list)
+    for item_id, item in items.items():
+        profile = house_profile(item, deed_stock[item_id], global_teleporters)
+        if profile:
+            item["data"]["housing"] = profile
+            house_names[profile["name"].casefold()].append((item_id, profile))
+    for variants in house_names.values():
+        for index, (_, profile) in enumerate(sorted(variants), 1):
+            if index > 1:
+                profile["variant"] = index
 
     loot = loot_targets(inputs[LOOT], resolve)
     for npc in npcs:

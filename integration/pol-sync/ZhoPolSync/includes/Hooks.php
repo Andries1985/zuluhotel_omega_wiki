@@ -153,6 +153,16 @@ final class Hooks {
                 Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
             return;
         }
+        $housing = $kind === 'item' && (int)$row->is_active ? HousingCatalog::data( $row ) : null;
+        if ( $housing !== null ) {
+            $shard = CatalogShard::forKey( $key );
+            $label = HousingCatalog::label( $housing );
+            $output->setProperty( self::PROFILE_DISPLAY_TITLE,
+                htmlspecialchars( $label . ' (' . CatalogShard::LABELS[$shard] . ')' ) );
+            $output->addHTML( CatalogShard::breadcrumb( $shard, 'house', '', $label ) . HousingCatalog::profile( $housing ) .
+                Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
+            return;
+        }
         $playerItem = $kind === 'item' && (int)$row->is_active ? PlayerItemCatalog::data( $row ) : null;
         if ( $playerItem !== null ) {
             $shard = CatalogShard::forKey( $key );
@@ -182,7 +192,7 @@ final class Hooks {
             }
         }
         $detail = json_decode( $row->detail ?? '', true );
-        $html = Html::element( 'h2', [], $row->label );
+        $html = Html::element( 'h2', [], CatalogShard::profileLabel( $kind, $row ) );
         if ( !(int)$row->is_active ) {
             $html .= Html::element( 'p', [ 'class' => 'zho-pol-retired' ], 'Retired from the current source.' );
         }

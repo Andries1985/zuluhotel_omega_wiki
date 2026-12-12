@@ -19,6 +19,7 @@ __NOEDITSECTION__
 <li class="zho-home-icon-class">[{{fullurl:Special:PolCatalog|shard=omega25&type=class}} Classes]</li>
 <li class="zho-home-icon-skill">[{{fullurl:Special:PolCatalog|shard=omega25&type=skill}} Skills]</li>
 <li class="zho-home-icon-crafting">[{{fullurl:Special:PolCatalog|shard=omega25&type=recipe}} Crafting]</li>
+<li class="zho-home-icon-house">[{{fullurl:Special:PolCatalog|shard=omega25&type=house}} Housing]</li>
 </ul>
 </div>
 <div class="zho-home-card" role="group" aria-labelledby="zho-home-omega3">
@@ -29,6 +30,7 @@ __NOEDITSECTION__
 <li class="zho-home-icon-class">[{{fullurl:Special:PolCatalog|shard=omega3&type=class}} Classes]</li>
 <li class="zho-home-icon-skill">[{{fullurl:Special:PolCatalog|shard=omega3&type=skill}} Skills]</li>
 <li class="zho-home-icon-crafting">[{{fullurl:Special:PolCatalog|shard=omega3&type=recipe}} Crafting]</li>
+<li class="zho-home-icon-house">[{{fullurl:Special:PolCatalog|shard=omega3&type=house}} Housing]</li>
 </ul>
 </div>
 </div>

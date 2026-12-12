@@ -109,6 +109,11 @@ final class Catalog {
         return $clean === '' ? $label : $clean;
     }
 
+    public static function displayName( string $name ): string {
+        $name = trim( $name );
+        return mb_strtoupper( mb_substr( $name, 0, 1 ) ) . mb_substr( $name, 1 );
+    }
+
     public static function encode( array $record ): string {
         return rtrim( strtr( base64_encode( json_encode( $record, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE ) ),
             '+/', '-_' ), '=' );

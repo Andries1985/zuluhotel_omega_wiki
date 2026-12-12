@@ -48,6 +48,7 @@ SKILL_DATA_FILES = {SPELL_CIRCLES, SPELLS, FISH_CATCHES, OMEGA25_FISHING, OMEGA2
 NPC_INPUT = "config/npcdesc.cfg"
 CLIENT_RESERVED_SKILLS = range(49, 57)
 ITEM_INPUT = "config/itemdesc.cfg"
+HOUSING_EXTRAS = "pkg/items/houseExtras/config/settings.cfg"
 ITEM_TYPES = {"item", "container", "spellbook", "door", "house", "boat", "map", "weapon", "armor"}
 COMMENT_OR_TEXT = re.compile(r'"(?:\\.|[^"\\])*"|\x27(?:\\.|[^\x27\\])*\x27|(?<!\S)(?://|#).*|/\*.*?\*/')
 CLASS_ID = re.compile(r'^\s*const\s+(CLASSEID_[A-Z_]+)\s*:=\s*"([^"]+)"', re.M)
@@ -203,7 +204,7 @@ def selected_path(path, shard="omega3"):
     recipes = OMEGA25_RECIPE_FILES if shard == "omega25" else RECIPE_FILES
     skills = OMEGA25_SKILLS if shard == "omega25" else SKILLS
     return path in spawn_files or path in recipes or path in PLAYER_ITEM_INPUTS or path in {
-        CLASSES, skills, SPELL_CIRCLES, SPELLS, CHAMPION_REWARDS
+        CLASSES, skills, SPELL_CIRCLES, SPELLS, CHAMPION_REWARDS, HOUSING_EXTRAS
     } or (
         path in ({OMEGA25_FISHING, OMEGA25_ALCHEMY} if shard == "omega25" else {FISH_CATCHES, POISON_BREWING})
     ) or (
@@ -278,6 +279,7 @@ def make_catalog(inputs, shard="omega3"):
     skills = OMEGA25_SKILLS if omega25 else SKILLS
     skill_inputs = {}
     player_item_inputs = {}
+    global_teleporters = None
 
     def add(kind, key, label, source, data, **extra):
         key = prefix + key
@@ -292,6 +294,11 @@ def make_catalog(inputs, shard="omega3"):
 
     for path, blocks in inputs:
         source_paths.add(path)
+        if path == HOUSING_EXTRAS:
+            config = {key.lower(): value for _, _, entries in blocks for key, value in entries}
+            if config.get("allowhouseteleporters") == "1" and config.get("limithouseteleporters") == "1":
+                global_teleporters = number(config.get("maxhouseteleporters"))
+            continue
         if path in PLAYER_ITEM_INPUTS or path == CHAMPION_REWARDS:
             player_item_inputs[path] = blocks
             continue
@@ -402,7 +409,7 @@ def make_catalog(inputs, shard="omega3"):
             objtype=objtype, graphic=number(fields.get("graphic")), item_class=kind,
             weight=fields.get("weight"), armor=number(fields.get("ar")))
     supplement_skills(rows, prefix, skill_inputs)
-    add_player_items(rows, player_item_inputs)
+    add_player_items(rows, player_item_inputs, global_teleporters)
     missing = {NPC_INPUT, ITEM_INPUT, *spawn_files} - source_paths
     if missing:
         raise ValueError(f"Required source files missing: {', '.join(sorted(missing))}")

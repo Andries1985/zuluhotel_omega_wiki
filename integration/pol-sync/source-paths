@@ -1,6 +1,7 @@
 /config/npcdesc.cfg
 /config/itemdesc.cfg
 /config/mrcspawn.cfg
+/pkg/items/houseExtras/config/settings.cfg
 /config/nlootgroup.cfg
 /pkg/opt/omegacache/categories.cfg
 /pkg/**/npcdesc.cfg

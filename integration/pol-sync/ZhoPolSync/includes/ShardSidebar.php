@@ -21,7 +21,7 @@ final class ShardSidebar {
         }
         if ( $catalog ) {
             $kind = $request->getVal( 'type', 'npc' );
-            if ( $kind !== 'overview' && ( !isset( Catalog::TYPES[$kind] ) || Catalog::TYPES[$kind][0] === null ) ) {
+            if ( !isset( CatalogShard::SECTIONS[$kind] ) && !in_array( $kind, [ 'overview', 'spawn' ], true ) ) {
                 $kind = 'npc';
             }
         }
@@ -37,9 +37,7 @@ final class ShardSidebar {
                 $kind === $section );
         }
         $guides = [
-            self::guide( 'home', 'Home', Title::newMainPage(), $title ),
             self::guide( 'new-player', 'New Player Guide', Title::makeTitle( NS_MAIN, 'New Player Guide' ), $title ),
-            self::guide( 'housing', 'Housing', Title::makeTitle( NS_CATEGORY, 'Houses' ), $title ),
             self::guide( 'features', 'Custom Features', Title::makeTitle( NS_CATEGORY, 'Custom Content' ), $title ),
             self::guide( 'rules', 'Rules', Title::makeTitle( NS_MAIN, 'Rules' ), $title ),
         ];

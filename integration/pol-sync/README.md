@@ -147,4 +147,10 @@ Recipe profiles link to their products and ingredients when the source provides 
 
 The shard catalog uses numbered links with 100 results per category page and 50 results per search or other catalog page. The links preserve the shard, search, category, and acquisition filter. Spawn profiles also paginate member lists at 100 entries. Existing offset links open the page containing that offset.
 
-The Vector sidebar uses the current catalog, search or profile to select a shard. Shared pages default to Omega 3. The two shard links open their own overviews, with the same NPCs, Items, Classes, Skills, and Crafting sections as the homepage. Section-level shard switches keep the current category, search, and acquisition filter and restart on page one. Search switches retain the search term. Moderation links require the `moderation` right. Tools & Logs requires a block, delete, or protect right.
+The Vector sidebar uses the current catalog, search or profile to select a shard. Shared pages default to Omega 3. The two shard links open their own overviews, with the same NPCs, Items, Classes, Skills, Crafting, and Housing sections as the homepage. Section-level shard switches keep the current category, search, and acquisition filter and restart on page one. Search switches retain the search term. Moderation links require the `moderation` right. Tools & Logs requires a block, delete, or protect right.
+
+## Housing
+
+The Housing cards on the homepage and shard overviews show deeds offered by the shard's configured vendors. The importer joins house deeds in `itemdesc.cfg` with active `Sells` groups in `config/mrcspawn.cfg`. Gold prices come from `VendorSellsFor` and Omega Token prices come from `VanityCost`. Storage limits come from the deed properties. Omega 3's house teleporter setting supplies the fallback for standard deeds.
+
+Housing uses the existing item keys and Cargo rows. The hourly import updates the gallery and deed profiles along with the other item data. Upload a screenshot to MediaWiki as `<house name>.png`, for example `Small Stone House.png`. The catalog reuses existing files with matching names and shows an image placeholder otherwise. The [Omega 2.5 houses reference](https://zuluhotelomega.com/infovault/misc/houses/) documents the original gallery layout. Purchase availability and figures come from each shard's source.

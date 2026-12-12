@@ -12,6 +12,7 @@ final class CatalogShard {
     public const LABELS = [ self::OMEGA25 => 'Omega 2.5', self::PRIMARY => 'Omega 3' ];
     public const SECTIONS = [
         'npc' => 'NPCs', 'item' => 'Items', 'class' => 'Classes', 'skill' => 'Skills', 'recipe' => 'Crafting',
+        'house' => 'Housing',
     ];
 
     public static function forKey( string $key ): string {
@@ -123,7 +124,7 @@ final class CatalogShard {
             'npc' => NpcVariants::listingLabel( $row->entity_key, $row->label ),
             'class', 'skill' => ClassSkillProfiles::label( $kind, $row ),
             'item' => PlayerItemCatalog::label( $row ),
-            default => $row->label,
+            default => Catalog::displayName( $row->label ),
         };
     }
 

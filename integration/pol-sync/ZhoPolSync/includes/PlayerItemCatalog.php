@@ -34,7 +34,7 @@ final class PlayerItemCatalog {
     }
 
     private static function itemName( string $name, ?string $grade ): string {
-        return trim( ( $grade ?? '' ) . ' ' . preg_replace( '/%[^%]*%|%[a-z]+\b/i', '', $name ) );
+        return Catalog::displayName( ( $grade ?? '' ) . ' ' . preg_replace( '/%[^%]*%|%[a-z]+\b/i', '', $name ) );
     }
 
     public static function linkedItems( array $keys, string $shard ): array {
@@ -267,7 +267,7 @@ final class PlayerItemCatalog {
         if ( isset( $data['base'] ) ) {
             $variants .= Html::rawElement( 'li', [], Html::element( 'a', [
                 'href' => Catalog::publicTitle( 'item', $data['base'] )->getLocalURL(),
-            ], $row->label ) );
+            ], self::itemName( $row->label, null ) ) );
         }
         return Html::rawElement( 'section', [ 'class' => 'zho-pol-record' ],
             Html::element( 'h2', [], 'How to get it' ) . $acquisition . self::stats( $row, $detail, $shard ) .

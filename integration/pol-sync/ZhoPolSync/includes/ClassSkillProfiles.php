@@ -38,8 +38,8 @@ final class ClassSkillProfiles {
     ];
 
     public static function label( string $kind, object $row ): string {
-        return ( $kind === 'skill' ? self::SKILL_NAMES[(int)$row->skill_id] ?? null : null ) ??
-            preg_replace( '/(?<=[a-z])(?=[A-Z])/', ' ', $row->label );
+        return Catalog::displayName( ( $kind === 'skill' ? self::SKILL_NAMES[(int)$row->skill_id] ?? null : null ) ??
+            preg_replace( '/(?<=[a-z])(?=[A-Z])/', ' ', $row->label ) );
     }
 
     public static function searchSkillId( string $name ): ?int {
@@ -89,7 +89,8 @@ final class ClassSkillProfiles {
     }
 
     private static function link( string $kind, string $key, string $label ): string {
-        return Html::element( 'a', [ 'href' => Catalog::publicTitle( $kind, $key )->getLocalURL() ], $label );
+        return Html::element( 'a', [ 'href' => Catalog::publicTitle( $kind, $key )->getLocalURL() ],
+            Catalog::displayName( $label ) );
     }
 
     private static function classSkillList( object $row ): string {
