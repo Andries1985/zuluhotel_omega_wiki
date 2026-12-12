@@ -114,8 +114,13 @@ final class Hooks {
         $identity = Catalog::keyFromTitle( $title );
         if ( !$identity ) {
             if ( $title->getNamespace() === NS_MAIN ) {
-                $article->getContext()->getOutput()->addHTML( ClassSkillProfiles::legacyGuide( $title ) );
-                self::legacyNpc( $article );
+                $request = $article->getContext()->getRequest();
+                if ( !$request->getCheck( 'oldid' ) && !$request->getCheck( 'diff' ) &&
+                    $request->getVal( 'redirect' ) !== 'no'
+                ) {
+                    $article->getContext()->getOutput()->addHTML( ClassSkillProfiles::legacyGuide( $title ) );
+                    self::legacyNpc( $article );
+                }
             }
             return;
         }
@@ -143,7 +148,7 @@ final class Hooks {
             $category = $requestedCategory !== '' && NpcCategories::hasBrowseCategory( $variants, $requestedCategory ) ?
                 $requestedCategory : '';
             $catalogContext = $category !== '' ? [ 'category' => $category ] : [];
-            $output->addHTML( CatalogShard::npcBreadcrumb( $shard, $category, $label ) .
+            $output->addHTML( CatalogShard::breadcrumb( $shard, 'npc', $category, $label ) .
                 self::npcCard( $row, $variants, catalogContext: $catalogContext ) .
                 Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
             return;
@@ -284,8 +289,10 @@ final class Hooks {
         if ( !$content instanceof \MediaWiki\Content\WikitextContent ) {
             return;
         }
+        $text = $content->getText();
+        $keys = NpcVariants::legacyKeys( $text );
         $rows = [];
-        foreach ( array_slice( NpcVariants::legacyKeys( $content->getText() ), 0, 30 ) as $key ) {
+        foreach ( array_slice( $keys, 0, 30 ) as $key ) {
             if ( isset( $rows[$key] ) ) {
                 continue;
             }
@@ -300,13 +307,26 @@ final class Hooks {
             return;
         }
         $output->enableClientCache( false );
+        $requested = $article->getContext()->getRequest()->getVal( 'npcvariant', '' );
+        $lead = $rows[$requested] ?? reset( $rows );
+        if ( count( $keys ) <= 30 && !array_diff( $keys, array_keys( $rows ) ) &&
+            NpcVariants::isStandaloneLegacyCard( $text )
+        ) {
+            $group = NpcVariants::group( $lead->entity_key, $lead->label, $lead->source_path, $lead->slayer );
+            $sameGroup = array_filter( $rows, static fn ( $row ) =>
+                NpcVariants::group( $row->entity_key, $row->label, $row->source_path, $row->slayer ) === $group
+            );
+            $target = Catalog::publicTitle( 'npc', $lead->entity_key );
+            if ( count( $sameGroup ) === count( $rows ) && $target->exists() ) {
+                $output->redirect( $target->getFullURL(), 302 );
+                return;
+            }
+        }
         $output->addBodyClasses( 'zho-pol-hide-legacy-npc' );
         $output->addModuleStyles( 'ext.zhopolsync.legacyNpc' );
         if ( count( $rows ) > 1 ) {
             $output->addModules( 'ext.zhopolsync.variants' );
         }
-        $requested = $article->getContext()->getRequest()->getVal( 'npcvariant', '' );
-        $lead = $rows[$requested] ?? reset( $rows );
         $output->addHTML( self::npcCard( $lead, $rows, $article->getTitle() ) );
     }
 }

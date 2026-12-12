@@ -125,7 +125,9 @@ final class PlayerItemCatalog {
     public static function breadcrumb( string $shard, string $category, string $label = '' ): string {
         $home = Html::element( 'a', [ 'href' => Title::newMainPage()->getLocalURL() ], 'Home' );
         $items = 'Items (' . CatalogShard::LABELS[$shard] . ')';
-        $parts = [ $home, $category === '' && $label === '' ? Html::element( 'span', [ 'aria-current' => 'page' ], $items ) :
+        $overview = Html::element( 'a', [ 'href' => CatalogShard::catalogUrl( $shard, 'overview' ) ],
+            CatalogShard::LABELS[$shard] );
+        $parts = [ $home, $overview, $category === '' && $label === '' ? Html::element( 'span', [ 'aria-current' => 'page' ], $items ) :
             Html::element( 'a', [ 'href' => CatalogShard::catalogUrl( $shard, 'item' ) ], $items ) ];
         if ( isset( self::CATEGORIES[$category] ) ) {
             $parts[] = $label === '' ? Html::element( 'span', [ 'aria-current' => 'page' ], self::CATEGORIES[$category] ) :

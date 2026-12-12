@@ -8,10 +8,6 @@ use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\Title\Title;
 
 final class ShardSidebar {
-    private const SECTIONS = [
-        'npc' => 'NPCs', 'item' => 'Items', 'class' => 'Classes', 'skill' => 'Skills', 'recipe' => 'Crafting',
-    ];
-
     public static function build( Skin $skin, array &$sidebar ): void {
         $title = $skin->getTitle() ?? Title::newMainPage();
         $request = $skin->getRequest();
@@ -20,42 +16,23 @@ final class ShardSidebar {
         $searchPage = $title->isSpecial( 'Search' );
         $kind = $profile[0] ?? '';
         $shard = $profile ? CatalogShard::forKey( $profile[1] ) : CatalogShard::PRIMARY;
-        $search = '';
-        $category = '';
-        $source = '';
         if ( $searchPage || $catalog ) {
             $shard = CatalogShard::selection( $request->getVal( 'shard', CatalogShard::PRIMARY ) );
         }
         if ( $catalog ) {
             $kind = $request->getVal( 'type', 'npc' );
-            if ( !isset( Catalog::TYPES[$kind] ) || Catalog::TYPES[$kind][0] === null ) {
+            if ( $kind !== 'overview' && ( !isset( Catalog::TYPES[$kind] ) || Catalog::TYPES[$kind][0] === null ) ) {
                 $kind = 'npc';
-            }
-            $search = mb_substr( trim( $request->getVal( 'q', '' ) ), 0, 100 );
-        }
-        if ( $catalog || $profile ) {
-            $category = mb_substr( trim( $request->getVal( 'category', '' ) ), 0, 80 );
-            if ( $kind === 'item' ) {
-                $category = isset( PlayerItemCatalog::CATEGORIES[$category] ) ? $category : '';
-                $source = $request->getVal( 'source', '' );
-                $source = isset( PlayerItemCatalog::SOURCES[$source] ) ? $source : '';
-                if ( $profile && $category === '' ) {
-                    $item = Catalog::row( 'item', $profile[1] );
-                    $category = $item ? ( PlayerItemCatalog::data( $item )['category'] ?? '' ) : '';
-                }
-            } elseif ( $kind !== 'npc' ) {
-                $category = '';
             }
         }
 
         $shards = [];
         foreach ( CatalogShard::LABELS as $target => $label ) {
-            $url = $searchPage ? CatalogShard::searchUrl( $target, $request->getVal( 'search', '' ) ) :
-                CatalogShard::catalogUrl( $target, $kind ?: 'npc', $search, $category, $source );
+            $url = CatalogShard::catalogUrl( $target, 'overview' );
             $shards[] = self::link( "shard-$target", $label, $url, $shard === $target );
         }
         $browse = [];
-        foreach ( self::SECTIONS as $section => $name ) {
+        foreach ( CatalogShard::SECTIONS as $section => $name ) {
             $browse[] = self::link( "browse-$section", $name, CatalogShard::catalogUrl( $shard, $section ),
                 $kind === $section );
         }

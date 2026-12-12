@@ -101,4 +101,22 @@ final class NpcVariants {
         return array_map( static fn ( string $name ) => 'core/' . $name,
             array_unique( array_map( 'strtolower', $files[1] ) ) );
     }
+
+    public static function isStandaloneLegacyCard( string $text ): bool {
+        if ( !preg_match( '/\A(?:\s|\[\[Category:[^\]\r\n]+\]\])*' .
+            '(<div class="uo-profile-card">.*<\/div>)\s*\z/is', $text, $match )
+        ) {
+            return false;
+        }
+        // A second HTML block after the card may contain editorial notes.
+        preg_match_all( '/<\/?div\b[^>]*>/i', $match[1], $tags, PREG_OFFSET_CAPTURE );
+        $depth = 0;
+        foreach ( $tags[0] as [ $tag, $offset ] ) {
+            $depth += str_starts_with( $tag, '</' ) ? -1 : 1;
+            if ( $depth === 0 ) {
+                return $offset + strlen( $tag ) === strlen( $match[1] );
+            }
+        }
+        return false;
+    }
 }

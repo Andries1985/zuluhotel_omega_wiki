@@ -23,6 +23,10 @@ final class SpecialCatalog extends SpecialPage {
         $output->enableClientCache( false );
         $shard = CatalogShard::selection( $this->getRequest()->getVal( 'shard', CatalogShard::PRIMARY ) );
         $kind = $this->getRequest()->getVal( 'type', 'npc' );
+        if ( $kind === 'overview' ) {
+            $this->showOverview( $shard );
+            return;
+        }
         if ( !isset( Catalog::TYPES[$kind] ) || Catalog::TYPES[$kind][0] === null ) {
             $kind = 'npc';
         }
@@ -35,8 +39,8 @@ final class SpecialCatalog extends SpecialPage {
         $browseCategories = $kind === 'npc' && $category === '' && $search === '';
         $categoryIndex = $browseCategories || $category !== '' ? NpcCategories::browseIndex( $shard ) : [];
         $form = $this->searchForm( $shard, $kind, $search, $category );
-        $breadcrumb = $kind === 'npc' ?
-            CatalogShard::npcBreadcrumb( $shard, $category, $search !== '' ? 'Search results' : null ) : '';
+        $breadcrumb = isset( CatalogShard::SECTIONS[$kind] ) ?
+            CatalogShard::breadcrumb( $shard, $kind, $category, $search !== '' ? 'Search results' : null ) : '';
         $navigation = $breadcrumb . CatalogShard::nav( $shard, $kind, $search, $category );
         if ( $browseCategories ) {
             $output->addHTML( $navigation . $form . self::categoryTiles( $shard, $categoryIndex ) );
@@ -90,6 +94,22 @@ final class SpecialCatalog extends SpecialPage {
                     'zho-catalog-npc-grid' : 'zho-pol-directory',
                 'role' => 'list',
             ], $items ) ) . $pages );
+    }
+
+    private function showOverview( string $shard ): void {
+        $output = $this->getOutput();
+        $output->setPageTitle( 'Zuluhotel ' . CatalogShard::LABELS[$shard] );
+        $output->addModuleStyles( 'ext.zhopolsync.home' );
+        $links = '';
+        foreach ( CatalogShard::SECTIONS as $kind => $label ) {
+            $icon = $kind === 'recipe' ? 'crafting' : $kind;
+            $links .= Html::rawElement( 'li', [ 'class' => "zho-home-icon-$icon" ],
+                Html::element( 'a', [ 'href' => CatalogShard::catalogUrl( $shard, $kind ) ], $label ) );
+        }
+        $output->addHTML( CatalogShard::nav( $shard, 'overview' ) .
+            Html::rawElement( 'div', [ 'class' => 'zho-home' ],
+                Html::rawElement( 'nav', [ 'class' => 'zho-home-card', 'aria-label' => 'Shard catalog sections' ],
+                    Html::rawElement( 'ul', [ 'class' => 'zho-home-links' ], $links ) ) ) );
     }
 
     private function showPlayerItems( string $shard, string $search, array $counts ): void {

@@ -10,6 +10,9 @@ final class CatalogShard {
     public const PRIMARY = 'omega3';
     public const OMEGA25 = 'omega25';
     public const LABELS = [ self::OMEGA25 => 'Omega 2.5', self::PRIMARY => 'Omega 3' ];
+    public const SECTIONS = [
+        'npc' => 'NPCs', 'item' => 'Items', 'class' => 'Classes', 'skill' => 'Skills', 'recipe' => 'Crafting',
+    ];
 
     public static function forKey( string $key ): string {
         return str_starts_with( $key, self::OMEGA25 . '/' ) ? self::OMEGA25 : self::PRIMARY;
@@ -57,13 +60,16 @@ final class CatalogShard {
         ], $links );
     }
 
-    public static function npcBreadcrumb( string $shard, string $category = '', ?string $current = null ): string {
+    public static function breadcrumb(
+        string $shard, string $kind, string $category = '', ?string $current = null
+    ): string {
         $crumbs = [
             [ 'Home', Title::newMainPage()->getLocalURL() ],
-            [ 'NPCs (' . self::LABELS[$shard] . ')', self::catalogUrl( $shard ) ],
+            [ self::LABELS[$shard], self::catalogUrl( $shard, 'overview' ) ],
+            [ self::SECTIONS[$kind], self::catalogUrl( $shard, $kind ) ],
         ];
         if ( $category !== '' ) {
-            $crumbs[] = [ $category, self::catalogUrl( $shard, 'npc', '', $category ) ];
+            $crumbs[] = [ $category, self::catalogUrl( $shard, $kind, '', $category ) ];
         }
         if ( $current !== null ) {
             $crumbs[] = [ $current, null ];

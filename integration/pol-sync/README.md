@@ -128,6 +128,10 @@ The guide pages under `wiki/skill-guides/` preserve the legacy prose while point
 
 The public Info Vault documents Omega 2.5. Both hourly jobs build independent profiles from the matching GitHub source. Skill ID links and player notes remain on their respective shard pages.
 
+The [legacy catalog redirects](wiki/legacy-catalog-redirects.tsv) send old class article URLs, the Animal Taming overview, and the static Blacksmithy recipe table to the corresponding Omega 3 profile. The profile's shard switch opens the Omega 2.5 counterpart. The legacy articles' revision histories retain the previous text. Independent guides with additional instructions or mechanics still link to the current shard-specific data.
+
+Old main-namespace creature cards route to the Omega 3 NPC profile when the old article contains only a generated card and its category links, and all referenced variants belong to one active catalog group. An explicit variant selection carries through to the matching NPC URL. Use page history or `?redirect=no` to see the legacy card. Articles containing additional notes or unmatched variants keep their existing view.
+
 The Weapons tables filter the intrinsic Wrestling attack and weapons whose configured equip script rejects players because of a `noloot` property. Ordinary weapons can appear in both NPC outfits and player skill tables. Item pages and the Parrying shield table remain available independently of this filter.
 
 Structured data such as spells, potion recipes, cooking, and fishing is rebuilt from the tracked config or recognized script pattern. Omega 2.5 alchemy comes from `pkg/std/alchemy/alchemy.cfg`, which maps reagents to potions and provides each potion's roll difficulty. Cooking recipes show the configured preparation method and food value. Omega 3 Throwing uses the weapon catalog; reserved client skills without advancement are hidden from the player catalog.
@@ -143,4 +147,4 @@ Recipe profiles link to their products and ingredients when the source provides 
 
 The shard catalog uses numbered links with 100 results per category page and 50 results per search or other catalog page. The links preserve the shard, search, category, and acquisition filter. Spawn profiles also paginate member lists at 100 entries. Existing offset links open the page containing that offset.
 
-The Vector sidebar uses the current catalog, search or profile to select a shard. Shared pages default to Omega 3. Shard switches in the catalog keep the section, category, search, and acquisition filter and restart on page one. Search switches retain the search term. The extension supplies the Shard, Browse, Guides, Wiki tools, and Staff sections. Moderation links require the `moderation` right. Tools & Logs requires a block, delete, or protect right.
+The Vector sidebar uses the current catalog, search or profile to select a shard. Shared pages default to Omega 3. The two shard links open their own overviews, with the same NPCs, Items, Classes, Skills, and Crafting sections as the homepage. Section-level shard switches keep the current category, search, and acquisition filter and restart on page one. Search switches retain the search term. Moderation links require the `moderation` right. Tools & Logs requires a block, delete, or protect right.

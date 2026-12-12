@@ -123,20 +123,7 @@ final class ClassSkillProfiles {
     public static function legacyGuide( Title $title ): string {
         $name = $title->getText();
         $body = '';
-        if ( str_ends_with( $name, ' Class' ) ) {
-            $classKey = self::key( substr( $name, 0, -6 ) );
-            foreach ( [ CatalogShard::OMEGA25 . '/', '' ] as $prefix ) {
-                $row = Catalog::row( 'class', $prefix . $classKey );
-                if ( $row && (int)$row->is_active ) {
-                    $shard = CatalogShard::forKey( $row->entity_key );
-                    $body .= Html::rawElement( 'h3', [],
-                        self::link( 'class', $row->entity_key, CatalogShard::LABELS[$shard] ) ) . self::classSkillList( $row );
-                }
-            }
-            if ( $body !== '' ) {
-                $body = Html::element( 'h2', [], 'Class skills by shard' ) . $body;
-            }
-        } elseif ( isset( self::LEGACY_SKILLS[$name] ) ) {
+        if ( isset( self::LEGACY_SKILLS[$name] ) ) {
             $links = '';
             foreach ( [ CatalogShard::OMEGA25, CatalogShard::PRIMARY ] as $shard ) {
                 $skill = self::skillIndex( $shard )[self::LEGACY_SKILLS[$name]] ?? null;
