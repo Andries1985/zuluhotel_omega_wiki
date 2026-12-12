@@ -34,6 +34,13 @@ final class SpecialCatalog extends SpecialPage {
                 HousingCatalog::gallery( $shard, $this->getRequest(), $this->getPageTitle() ) );
             return;
         }
+        if ( $kind === 'vanity' ) {
+            $output->setPageTitle( 'Vanity Shop (' . CatalogShard::LABELS[$shard] . ')' );
+            $output->addHTML( CatalogShard::nav( $shard, 'vanity' ) .
+                Html::element( 'p', [], 'Say “buy” to a Vanity vendor to see what the shop offers.' ) .
+                VanityCatalog::gallery( $shard, $this->getRequest(), $this->getPageTitle() ) );
+            return;
+        }
         if ( !isset( Catalog::TYPES[$kind] ) || Catalog::TYPES[$kind][0] === null ) {
             $kind = 'npc';
         }

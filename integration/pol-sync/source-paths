@@ -4,6 +4,8 @@
 /pkg/items/houseExtras/config/settings.cfg
 /config/nlootgroup.cfg
 /pkg/opt/omegacache/categories.cfg
+/pkg/opt/vanityshop/categories.cfg
+/pkg/opt/vanityshop/vanityshop.src
 /pkg/**/npcdesc.cfg
 /pkg/**/itemdesc.cfg
 /pkg/opt/spawnpoint/config/groups.cfg

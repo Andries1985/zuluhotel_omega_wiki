@@ -7,7 +7,10 @@ import re
 import subprocess
 from pathlib import Path, PurePosixPath
 
-from player_items import CHAMPION_REWARDS, INPUTS as PLAYER_ITEM_INPUTS, add_player_items, champion_bag
+from player_items import (
+    CHAMPION_REWARDS, INPUTS as PLAYER_ITEM_INPUTS, VANITY_CATEGORIES, VANITY_SCRIPT,
+    add_player_items, champion_bag, vanity_rules,
+)
 
 
 RECIPE_FILES = {
@@ -204,7 +207,7 @@ def selected_path(path, shard="omega3"):
     recipes = OMEGA25_RECIPE_FILES if shard == "omega25" else RECIPE_FILES
     skills = OMEGA25_SKILLS if shard == "omega25" else SKILLS
     return path in spawn_files or path in recipes or path in PLAYER_ITEM_INPUTS or path in {
-        CLASSES, skills, SPELL_CIRCLES, SPELLS, CHAMPION_REWARDS, HOUSING_EXTRAS
+        CLASSES, skills, SPELL_CIRCLES, SPELLS, CHAMPION_REWARDS, HOUSING_EXTRAS, VANITY_SCRIPT, VANITY_CATEGORIES
     } or (
         path in ({OMEGA25_FISHING, OMEGA25_ALCHEMY} if shard == "omega25" else {FISH_CATCHES, POISON_BREWING})
     ) or (
@@ -251,6 +254,8 @@ def input_blocks(repo, commit, cache, shard="omega3"):
                           for symbol, value in CLASS_ID.findall(text)]
             elif path == CHAMPION_REWARDS:
                 blocks = champion_bag(text)
+            elif path == VANITY_SCRIPT:
+                blocks = vanity_rules(text)
             elif path == OMEGA25_FISHING:
                 function = re.search(r"(?ims)^function\s+RandomFish\(character\)\s*(.*?)^endfunction", text)
                 blocks = omega25_fishing_bands(function[1]) if function else []
@@ -279,6 +284,7 @@ def make_catalog(inputs, shard="omega3"):
     skills = OMEGA25_SKILLS if omega25 else SKILLS
     skill_inputs = {}
     player_item_inputs = {}
+    craft_materials = {34: [], 44: []}
     global_teleporters = None
 
     def add(kind, key, label, source, data, **extra):
@@ -299,7 +305,7 @@ def make_catalog(inputs, shard="omega3"):
             if config.get("allowhouseteleporters") == "1" and config.get("limithouseteleporters") == "1":
                 global_teleporters = number(config.get("maxhouseteleporters"))
             continue
-        if path in PLAYER_ITEM_INPUTS or path == CHAMPION_REWARDS:
+        if path in PLAYER_ITEM_INPUTS or path in {CHAMPION_REWARDS, VANITY_SCRIPT, VANITY_CATEGORIES}:
             player_item_inputs[path] = blocks
             continue
         if path in SKILL_DATA_FILES:
@@ -335,6 +341,15 @@ def make_catalog(inputs, shard="omega3"):
             elif path == CLASSES:
                 name = raw_key.removeprefix("Is")
                 add("class", component(name), name, path, {**data, "identifier": raw_key})
+            elif path in {"pkg/std/carpentry/carpentry.cfg", "pkg/std/tailoring/tailoring.cfg"} and (
+                number(raw_key) is not None and number(fields.get("difficulty")) is not None
+                and re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", fields.get("quality", ""))
+            ):
+                material_skill = 44 if kind == "carpentry" else 34
+                key = prefix + object_key(number(raw_key))
+                craft_materials[material_skill].append([
+                    key, fields.get("name", ""), number(fields["difficulty"]), fields["quality"], data["cprops"],
+                ])
             elif path in recipes and number(raw_key) is not None and (
                 "skill" in fields or "material" in fields or omega25 and "scroll" in fields
             ):
@@ -409,6 +424,9 @@ def make_catalog(inputs, shard="omega3"):
             objtype=objtype, graphic=number(fields.get("graphic")), item_class=kind,
             weight=fields.get("weight"), armor=number(fields.get("ar")))
     supplement_skills(rows, prefix, skill_inputs)
+    for skill_id, materials in craft_materials.items():
+        if materials:
+            rows[f"skill/{prefix}{skill_id}"]["data"]["craft_materials"] = sorted(materials, key=lambda row: (row[2], row[0]))
     add_player_items(rows, player_item_inputs, global_teleporters)
     missing = {NPC_INPUT, ITEM_INPUT, *spawn_files} - source_paths
     if missing:

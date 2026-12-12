@@ -21,7 +21,7 @@ final class ShardSidebar {
         }
         if ( $catalog ) {
             $kind = $request->getVal( 'type', 'npc' );
-            if ( !isset( CatalogShard::SECTIONS[$kind] ) && !in_array( $kind, [ 'overview', 'spawn' ], true ) ) {
+            if ( !isset( CatalogShard::SECTIONS[$kind] ) && !in_array( $kind, [ 'overview', 'spawn', 'vanity' ], true ) ) {
                 $kind = 'npc';
             }
         }
@@ -38,6 +38,8 @@ final class ShardSidebar {
         }
         $guides = [
             self::guide( 'new-player', 'New Player Guide', Title::makeTitle( NS_MAIN, 'New Player Guide' ), $title ),
+            self::link( 'vanity', 'Vanity Shop', CatalogShard::catalogUrl( $shard, 'vanity' ),
+                $catalog && $kind === 'vanity' ),
             self::guide( 'rules', 'Rules', Title::makeTitle( NS_MAIN, 'Rules' ), $title ),
         ];
         $tools = '';

@@ -119,8 +119,8 @@ The homepage links directly to the classes for each shard. `Category:Classes` ke
 | Herding | The template taming value or its `tamableAt` property sets the base roll difficulty. The herding scripts also check the target in game. |
 | Snooping, Stealing | Omega 3 reads NPC template fields, and Omega 2.5 reads the NPC object properties. The tables expose configured NPC baselines. The generated item can carry its own Stealing difficulty. |
 | Archery, Fencing, Mace Fighting, Swordsmanship, Parrying | Show configured weapon damage and speed or shield armor from the active item catalog. |
-| Mining, Lumberjacking | Show harvesting difficulty and, for ore, smelting difficulty from the respective package's `itemdesc.cfg`. |
-| Alchemy, Blacksmithy, Bowcraft and Fletching, Carpentry, Cooking, Inscription, Tailoring, Tinkering | Show synced recipes, minimum skill and any materials indexed by the recipe parser. |
+| Mining, Lumberjacking | Show harvesting difficulty from each package's `itemdesc.cfg`. Mining also shows smelting difficulty. Lumberjacking joins the log item IDs to Carpentry material difficulty and quality in `pkg/std/carpentry/carpentry.cfg`. |
+| Alchemy, Blacksmithy, Bowcraft and Fletching, Carpentry, Cooking, Inscription, Tailoring, Tinkering | Show synced recipes, minimum skill and any materials indexed by the recipe parser. Tailoring also shows hide material difficulty, crafting quality and the configured properties applied to crafted gear. |
 | Magery | The updater adds the 64 standard spells from `pkg/std/spells/spells.cfg` and joins each to `config/circles.cfg` for casting difficulty and base mana. |
 | Fishing | The Omega 3 updater adds locations, realms, and minimum effective skill from `pkg/std/fishing/catchtable.cfg`. For Omega 2.5 it reads the catch roll bands from `RandomFish` in `pkg/std/fishing/fishing.inc`. |
 
@@ -128,7 +128,7 @@ The guide pages under `wiki/skill-guides/` preserve the legacy prose while point
 
 The public Info Vault documents Omega 2.5. Both hourly jobs build independent profiles from the matching GitHub source. Skill ID links and player notes remain on their respective shard pages.
 
-The [legacy catalog redirects](wiki/legacy-catalog-redirects.tsv) send old class article URLs, the Animal Taming overview, and the static Blacksmithy recipe table to the corresponding Omega 3 profile. The profile's shard switch opens the Omega 2.5 counterpart. The legacy articles' revision histories retain the previous text. Independent guides with additional instructions or mechanics still link to the current shard-specific data.
+The [legacy catalog redirects](wiki/legacy-catalog-redirects.tsv) send old class article URLs and the Animal Taming, Blacksmithy, Logs and Hides pages to the corresponding Omega 3 profiles. The profile's shard switch opens the Omega 2.5 counterpart. The legacy articles' revision histories retain the previous text. Independent guides with additional instructions or mechanics still link to the current shard-specific data.
 
 The [legacy guide redirects](wiki/legacy-guide-redirects.tsv) consolidate duplicate guide titles and send the old housing pages to the shard selector at `Category:Houses`. Each redirect retains the previous article revision in page history.
 
@@ -156,3 +156,7 @@ The Vector sidebar uses the current catalog, search or profile to select a shard
 The Housing cards on the homepage and shard overviews show deeds offered by the shard's configured vendors. The importer joins house deeds in `itemdesc.cfg` with active `Sells` groups in `config/mrcspawn.cfg`. Gold prices come from `VendorSellsFor` and Omega Token prices come from `VanityCost`. Storage limits come from the deed properties. Omega 3's house teleporter setting supplies the fallback for standard deeds.
 
 Housing uses the existing item keys and Cargo rows. The hourly import updates the gallery and deed profiles along with the other item data. Upload a screenshot to MediaWiki as `<house name>.png`, for example `Small Stone House.png`. The catalog reuses existing files with matching names and shows an image placeholder otherwise. The [Omega 2.5 houses reference](https://zuluhotelomega.com/infovault/misc/houses/) documents the original gallery layout. Purchase availability and figures come from each shard's source.
+
+## Vanity Shop
+
+The [Vanity Shop guide](wiki/Vanity_Shop.wiki) selects a shard. The catalog uses `VanityCost` from item definitions and follows the shard's `GetConfigItems` rules for exclusions and bundle sizes. Bundle prices multiply the configured unit price by the item count. Omega 3 supplies shop categories in `pkg/opt/vanityshop/categories.cfg`. House listings open the same deed pages used by the Housing catalog.

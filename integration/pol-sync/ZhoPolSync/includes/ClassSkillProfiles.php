@@ -312,36 +312,62 @@ final class ClassSkillProfiles {
         ) : '';
     }
 
-    private static function harvestTable( string $shard, int $id ): string {
+    private static function harvestTable( string $shard, int $id, array $materials ): string {
         $mining = $id === 45;
         $source = $mining ? 'pkg/std/mining/itemdesc.cfg' : 'pkg/std/lumberjacking/itemdesc.cfg';
         $items = Catalog::search( 'item', '', $shard, [ 'entity_key', 'label', 'detail' ] )
             ->andWhere( [ 'source_path' => $source ] )->caller( __METHOD__ )->fetchResultSet();
         $entries = [];
+        $craft = array_column( $materials, null, 0 );
         foreach ( $items as $item ) {
             $props = array_change_key_case( array_column( self::properties( $item ), 1, 0 ) );
             $harvest = $props['harvestdiff'] ?? null;
             $smelt = $mining ? ( $props['smeltdiff'] ?? null ) : null;
-            if ( $harvest !== null || $smelt !== null ) {
-                $entries[] = [ $item, $harvest, $smelt ];
+            $material = $craft[$item->entity_key] ?? null;
+            if ( $harvest !== null || $smelt !== null || $material !== null ) {
+                $entries[] = [ $item, $harvest, $smelt, $material ];
             }
         }
         usort( $entries, static fn ( array $a, array $b ) =>
-            ( (int)( $a[1] ?? $a[2] ) <=> (int)( $b[1] ?? $b[2] ) ) ?:
+            ( (int)( $a[1] ?? $a[2] ?? $a[3][2] ) <=> (int)( $b[1] ?? $b[2] ?? $b[3][2] ) ) ?:
             strnatcasecmp( $a[0]->label, $b[0]->label ) );
         $rows = [];
-        foreach ( $entries as [ $item, $harvest, $smelt ] ) {
-            $row = [ self::link( 'item', $item->entity_key, $item->label ), htmlspecialchars( $harvest ?? '—' ) ];
+        foreach ( $entries as [ $item, $harvest, $smelt, $material ] ) {
+            $row = [ self::link( 'item', $item->entity_key, PlayerItemCatalog::label( $item ) ),
+                htmlspecialchars( $harvest ?? '—' ) ];
             if ( $mining ) {
                 $row[] = htmlspecialchars( $smelt ?? '—' );
+            } else {
+                $row[] = htmlspecialchars( (string)( $material[2] ?? '—' ) );
+                $row[] = htmlspecialchars( isset( $material[3] ) ? $material[3] . '×' : '—' );
             }
             $rows[] = $row;
         }
         return $rows ? self::table(
             $mining ? 'Ores' : 'Logs',
-            $mining ? [ 'Ore', 'Harvest difficulty', 'Smelting difficulty' ] : [ 'Log', 'Harvest difficulty' ],
+            $mining ? [ 'Ore', 'Harvest difficulty', 'Smelting difficulty' ] :
+                [ 'Log', 'Harvest difficulty', 'Carpentry difficulty', 'Crafting quality' ],
             $rows
         ) : '';
+    }
+
+    private static function hideTable( array $materials ): string {
+        $rows = [];
+        foreach ( $materials as [ $key, $label, $difficulty, $quality, $properties ] ) {
+            if ( CatalogShard::rawKey( $key ) === '0x1765' ) {
+                continue;
+            }
+            $label = $label ?: 'Leather';
+            $bonuses = [];
+            foreach ( $properties as [ $property, $value ] ) {
+                $name = preg_replace( '/(?<=[a-z])(?=[A-Z])/', ' ', $property );
+                $bonuses[] = Catalog::displayName( $name ) . ' ' . $value;
+            }
+            $rows[] = [ self::link( 'item', $key, $label ), (string)$difficulty,
+                htmlspecialchars( $quality . '×' ), htmlspecialchars( implode( ', ', $bonuses ) ?: '—' ) ];
+        }
+        return $rows ? self::table( 'Hide materials',
+            [ 'Hide', 'Tailoring difficulty', 'Crafting quality', 'Properties on crafted gear' ], $rows ) : '';
     }
 
     private static function sourceTable( object $skill, int $id ): string {
@@ -470,11 +496,14 @@ final class ClassSkillProfiles {
                 in_array( $id, [ 20, 28, 33 ], true ) || isset( self::BARD_FIELDS[$id] ) =>
                     self::creatureDifficultyTable( $shard, $id ),
                 $id === 5 || isset( self::WEAPON_ATTRIBUTES[$id] ) => self::equipmentTable( $shard, $id ),
-                $id === 44 || $id === 45 => self::harvestTable( $shard, $id ),
+                $id === 44 || $id === 45 => self::harvestTable( $shard, $id, $skillData['craft_materials'] ?? [] ),
                 $id === 18 || $id === 25 => self::sourceTable( $row, $id ),
                 isset( self::RECIPE_SKILLS[$id] ) => self::recipeTable( $shard, self::RECIPE_SKILLS[$id] ),
                 default => '',
             };
+            if ( $id === 34 ) {
+                $body .= self::hideTable( $skillData['craft_materials'] ?? [] );
+            }
             $body .= self::additionalRequirements( $row );
             $rows = [];
             $attributes = [ 'StrAdv' => 'Strength', 'DexAdv' => 'Dexterity', 'IntAdv' => 'Intelligence' ];

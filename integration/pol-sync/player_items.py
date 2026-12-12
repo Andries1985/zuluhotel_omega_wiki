@@ -8,6 +8,8 @@ LOOT = "config/nlootgroup.cfg"
 CACHE_CATEGORIES = "pkg/opt/omegacache/categories.cfg"
 INPUTS = {MERCHANTS, LOOT, CACHE_CATEGORIES}
 CHAMPION_REWARDS = "pkg/opt/champspawns/include/rewards.inc"
+VANITY_SCRIPT = "pkg/opt/vanityshop/vanityshop.src"
+VANITY_CATEGORIES = "pkg/opt/vanityshop/categories.cfg"
 
 MATERIALS = {"cloth", "clothandfibre", "gems", "hides", "ingots", "logs", "ores", "seeds", "reagents"}
 CONSUMABLES = {"bandages", "food", "potions", "rawfoodandherbs", "fish", "crustaceans"}
@@ -98,6 +100,27 @@ def champion_bag(text):
     return [["Bag", threshold[1], re.findall(
         r'\bAddChampionReward\s*\(\s*(?:bag|rewards)\s*,\s*"([A-Za-z0-9_]+)"\s*,', bag[0]
     )]]
+
+
+def vanity_rules(text):
+    """Read the explicit overrides to the shop's regular one-of-each listing."""
+    function = re.search(r"(?ims)^function\s+GetConfigItems\([^\n]*\).*?^endfunction", text)
+    if not function:
+        raise ValueError("Vanity Shop stock function is missing")
+    source = re.sub(r"//[^\n]*", "", function[0])
+    branches = re.split(r'(?im)^\s*(?:if|elseif)\s*\(\s*key\s*==\s*"(0x[0-9a-f]+)"\s*\)', source)
+    if len(branches) == 1 or not re.search(
+        r"(?im)^\s*else\s*\n\s*AddVanityItem\(key, element, clean_desc, 1\);", branches[-1]
+    ):
+        raise ValueError("Vanity Shop default stock rules need review")
+    rules = []
+    for key, body in zip(branches[1::2], branches[2::2], strict=True):
+        body = re.split(r"(?im)^\s*else\s*$", body, maxsplit=1)[0].strip()
+        amounts = re.findall(r"(?im)^\s*AddVanityItem\(key, element, clean_desc, ([1-9]\d*)\);\s*$", body)
+        if body and len(amounts) != len(body.splitlines()):
+            raise ValueError(f"Unrecognized Vanity Shop stock rule for {key}")
+        rules.append(["Vanity", key, [["Amount", n] for n in amounts]])
+    return rules
 
 
 def house_profile(item, stock, global_teleporters):
@@ -229,6 +252,25 @@ def add_player_items(rows, inputs, global_teleporters=None):
         for index, (_, profile) in enumerate(sorted(variants), 1):
             if index > 1:
                 profile["variant"] = index
+
+    vanity_amounts = {objtype(key): [int(amount) for _, amount in entries]
+                      for _, key, entries in inputs[VANITY_SCRIPT]}
+    vanity_labels = {}
+    for _, _, entries in inputs.get(VANITY_CATEGORIES, []):
+        for field, value in entries:
+            parts = value.split(maxsplit=1)
+            if field.lower() == "category" and len(parts) == 2:
+                vanity_labels[parts[0].lower()] = parts[1]
+    fallback = next(reversed(vanity_labels), "")
+    for item_id, item in items.items():
+        fields = {name.lower(): value for name, value in item["data"]["properties"]}
+        price = objtype(fields.get("vanitycost", ""))
+        amounts = vanity_amounts.get(item_id, [1])
+        if price and amounts:
+            category = fields.get("vanitycategory", "").lower()
+            label = fields.get("desc", item["label"]).split("%", 1)[0].strip()
+            item["data"]["vanity"] = {"name": label or item["label"], "price": price, "amounts": amounts,
+                                      "category": vanity_labels.get(category, vanity_labels.get(fallback, ""))}
 
     loot = loot_targets(inputs[LOOT], resolve)
     for npc in npcs:

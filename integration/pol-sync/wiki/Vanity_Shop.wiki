@@ -1,0 +1,9 @@
+Say ''buy'' to a Vanity vendor to see what the shop offers. Purchases use Omega Tokens, which can be earned through activities such as champion spawns.
+
+* [{{fullurl:Special:PolCatalog|shard=omega25&type=vanity}} Zuluhotel Omega 2.5 Vanity Shop]
+* [{{fullurl:Special:PolCatalog|shard=omega3&type=vanity}} Zuluhotel Omega 3 Vanity Shop]
+
+See [[:Category:Houses|Housing]] for deed layouts, storage limits and price comparisons by shard.
+
+[[Category:Misc]]
+[[Category:Mechanics]]
