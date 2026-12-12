@@ -130,6 +130,8 @@ The public Info Vault documents Omega 2.5. Both hourly jobs build independent pr
 
 The [legacy catalog redirects](wiki/legacy-catalog-redirects.tsv) send old class article URLs, the Animal Taming overview, and the static Blacksmithy recipe table to the corresponding Omega 3 profile. The profile's shard switch opens the Omega 2.5 counterpart. The legacy articles' revision histories retain the previous text. Independent guides with additional instructions or mechanics still link to the current shard-specific data.
 
+The [legacy guide redirects](wiki/legacy-guide-redirects.tsv) consolidate duplicate guide titles and send the old housing pages to the shard selector at `Category:Houses`. Each redirect retains the previous article revision in page history.
+
 Old main-namespace creature cards route to the Omega 3 NPC profile when the old article contains only a generated card and its category links, and all referenced variants belong to one active catalog group. An explicit variant selection carries through to the matching NPC URL. Use page history or `?redirect=no` to see the legacy card. Articles containing additional notes or unmatched variants keep their existing view.
 
 The Weapons tables filter the intrinsic Wrestling attack and weapons whose configured equip script rejects players because of a `noloot` property. Ordinary weapons can appear in both NPC outfits and player skill tables. Item pages and the Parrying shield table remain available independently of this filter.
