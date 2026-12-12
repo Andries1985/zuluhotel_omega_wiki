@@ -9,7 +9,7 @@ use MediaWiki\Title\Title;
 final class CatalogShard {
     public const PRIMARY = 'omega3';
     public const OMEGA25 = 'omega25';
-    public const LABELS = [ self::PRIMARY => 'Omega 3', self::OMEGA25 => 'Omega 2.5', 'all' => 'Both shards' ];
+    public const LABELS = [ self::OMEGA25 => 'Omega 2.5', self::PRIMARY => 'Omega 3' ];
 
     public static function forKey( string $key ): string {
         return str_starts_with( $key, self::OMEGA25 . '/' ) ? self::OMEGA25 : self::PRIMARY;
@@ -36,14 +36,17 @@ final class CatalogShard {
         return SpecialPage::getTitleFor( 'PolCatalog' )->getLocalURL( $params );
     }
 
+    public static function searchUrl( string $shard, string $term ): string {
+        return SpecialPage::getTitleFor( 'Search' )->getLocalURL( [
+            'search' => $term, 'shard' => $shard, 'fulltext' => 1,
+        ] );
+    }
+
     public static function nav(
-        ?string $current = null, string $kind = 'npc', string $search = '', string $category = '', string $source = ''
+        string $current, string $kind = 'npc', string $search = '', string $category = '', string $source = ''
     ): string {
         $links = '';
         foreach ( self::LABELS as $shard => $label ) {
-            if ( $shard === 'all' && $current === null ) {
-                continue;
-            }
             $links .= Html::element( 'a', [
                 'href' => self::catalogUrl( $shard, $kind, $search, $category, $source ),
                 'aria-current' => $current === $shard ? 'page' : null,

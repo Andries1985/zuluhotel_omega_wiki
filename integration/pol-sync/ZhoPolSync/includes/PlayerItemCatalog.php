@@ -69,9 +69,9 @@ final class PlayerItemCatalog {
 
     public static function npcDrops( array $keys, string $shard ): string {
         $links = self::linkedItems( $keys, $shard );
-        return $links ? Html::rawElement( 'details', [ 'class' => 'zho-npc-section' ],
-            Html::element( 'summary', [], 'Possible drops (' . count( $links ) . ')' ) .
-            Html::rawElement( 'ul', [], implode( '', array_map(
+        return $links ? Html::rawElement( 'section', [ 'class' => 'zho-npc-section' ],
+            Html::element( 'h3', [], 'Possible drops (' . count( $links ) . ')' ) .
+            Html::rawElement( 'ul', [ 'class' => 'zho-npc-drop-list', 'tabindex' => '0' ], implode( '', array_map(
                 static fn ( $link ) => Html::rawElement( 'li', [], $link ), $links
             ) ) )
         ) : '';
@@ -254,12 +254,8 @@ final class PlayerItemCatalog {
             $additional = $total > count( $links ) ?
                 Html::element( 'small', [], 'Showing ' . count( $links ) . " of $total sources" ) : '';
             $acquisition .= Html::element( 'h4', [], $label ) .
-                Html::rawElement( 'ul', [], implode( '', array_slice( $links, 0, 8 ) ) ) . $additional;
-            if ( count( $links ) > 8 ) {
-                $acquisition .= Html::rawElement( 'details', [],
-                    Html::element( 'summary', [], 'Show more creatures' ) .
-                    Html::rawElement( 'ul', [], implode( '', array_slice( $links, 8 ) ) ) );
-            }
+                Html::rawElement( 'ul', [ 'class' => $kind === 'loot' ? 'zho-item-loot-creatures' : null ],
+                    implode( '', $links ) ) . $additional;
         }
         $variants = '';
         foreach ( $data['variants'] ?? [] as [ $grade, $key ] ) {

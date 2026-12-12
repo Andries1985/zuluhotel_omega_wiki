@@ -17,17 +17,20 @@ final class ShardSidebar {
         $request = $skin->getRequest();
         $profile = Catalog::keyFromTitle( $title );
         $catalog = $title->isSpecial( 'PolCatalog' );
+        $searchPage = $title->isSpecial( 'Search' );
         $kind = $profile[0] ?? '';
-        $shard = $profile ? CatalogShard::forKey( $profile[1] ) : 'all';
+        $shard = $profile ? CatalogShard::forKey( $profile[1] ) : CatalogShard::PRIMARY;
         $search = '';
         $category = '';
         $source = '';
+        if ( $searchPage || $catalog ) {
+            $shard = CatalogShard::selection( $request->getVal( 'shard', CatalogShard::PRIMARY ) );
+        }
         if ( $catalog ) {
             $kind = $request->getVal( 'type', 'npc' );
             if ( !isset( Catalog::TYPES[$kind] ) || Catalog::TYPES[$kind][0] === null ) {
                 $kind = 'npc';
             }
-            $shard = CatalogShard::selection( $request->getVal( 'shard', CatalogShard::PRIMARY ) );
             $search = mb_substr( trim( $request->getVal( 'q', '' ) ), 0, 100 );
         }
         if ( $catalog || $profile ) {
@@ -46,9 +49,10 @@ final class ShardSidebar {
         }
 
         $shards = [];
-        foreach ( [ CatalogShard::OMEGA25, CatalogShard::PRIMARY, 'all' ] as $target ) {
-            $shards[] = self::link( "shard-$target", CatalogShard::LABELS[$target],
-                CatalogShard::catalogUrl( $target, $kind ?: 'npc', $search, $category, $source ), $shard === $target );
+        foreach ( CatalogShard::LABELS as $target => $label ) {
+            $url = $searchPage ? CatalogShard::searchUrl( $target, $request->getVal( 'search', '' ) ) :
+                CatalogShard::catalogUrl( $target, $kind ?: 'npc', $search, $category, $source );
+            $shards[] = self::link( "shard-$target", $label, $url, $shard === $target );
         }
         $browse = [];
         foreach ( self::SECTIONS as $section => $name ) {

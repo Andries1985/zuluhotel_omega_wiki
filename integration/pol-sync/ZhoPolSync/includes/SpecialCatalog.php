@@ -66,8 +66,7 @@ final class SpecialCatalog extends SpecialPage {
             'shard' => $shard, 'type' => $kind, 'category' => $category, 'q' => $search,
         ] );
         $items = '';
-        $profileContext = $category !== '' ? [ 'category' => $category, 'shard' => $shard ] :
-            ( $kind === 'npc' && $shard === 'all' ? [ 'shard' => $shard ] : [] );
+        $profileContext = $category !== '' ? [ 'category' => $category ] : [];
         foreach ( $result as $row ) {
             $items .= self::resultItem( $this->getLinkRenderer(), $kind, $row, $profileContext );
         }
@@ -141,9 +140,6 @@ final class SpecialCatalog extends SpecialPage {
             $data = PlayerItemCatalog::data( $row );
             $types = array_intersect_key( PlayerItemCatalog::SOURCES, $data['sources'] ?? [] );
             $detail = PlayerItemCatalog::CATEGORIES[$data['category']] ?? '';
-            if ( $shard === 'all' ) {
-                $detail .= ' · ' . CatalogShard::LABELS[CatalogShard::forKey( $row->entity_key )];
-            }
             $item = Catalog::publicTitle( 'item', $row->entity_key );
             $cards .= Html::rawElement( 'li', [], Html::element( 'a', [ 'href' => $item->getLocalURL() ],
                 PlayerItemCatalog::label( $row ) ) .
@@ -206,15 +202,12 @@ final class SpecialCatalog extends SpecialPage {
         ) {
             return;
         }
-        $shard = CatalogShard::selection( $specialSearch->getRequest()->getVal( 'shard', 'all' ) );
+        $shard = CatalogShard::selection( $specialSearch->getRequest()->getVal( 'shard', CatalogShard::PRIMARY ) );
         $renderer = MediaWikiServices::getInstance()->getLinkRenderer();
         $nav = '';
-        $searchTitle = self::getTitleFor( 'Search' );
         foreach ( CatalogShard::LABELS as $key => $label ) {
             $nav .= Html::element( 'a', [
-                'href' => $searchTitle->getLocalURL( [
-                    'search' => ( $kindFilter === '' ? '' : "$kindFilter:" ) . $term, 'shard' => $key, 'fulltext' => 1,
-                ] ),
+                'href' => CatalogShard::searchUrl( $key, ( $kindFilter === '' ? '' : "$kindFilter:" ) . $term ),
                 'aria-current' => $shard === $key ? 'page' : null,
             ], $label );
         }

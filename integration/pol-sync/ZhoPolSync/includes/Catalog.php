@@ -93,10 +93,8 @@ final class Catalog {
     public static function search( string $kind, string $search, string $shard, ?array $fields = null ) {
         $query = self::query( $kind, [ 'is_active' => 1 ], $fields );
         $db = CargoUtils::getDB();
-        if ( $shard !== 'all' ) {
-            $omega25 = 'entity_key ' . $db->buildLike( CatalogShard::OMEGA25 . '/', $db->anyString() );
-            $query->andWhere( $shard === CatalogShard::OMEGA25 ? $omega25 : "NOT ($omega25)" );
-        }
+        $omega25 = 'entity_key ' . $db->buildLike( CatalogShard::OMEGA25 . '/', $db->anyString() );
+        $query->andWhere( $shard === CatalogShard::OMEGA25 ? $omega25 : "NOT ($omega25)" );
         $terms = preg_split( '/[\s_]+/u', $search, -1, PREG_SPLIT_NO_EMPTY ) ?: [];
         foreach ( $terms as $term ) {
             $pattern = $db->buildLike( $db->anyString(), $term, $db->anyString() );

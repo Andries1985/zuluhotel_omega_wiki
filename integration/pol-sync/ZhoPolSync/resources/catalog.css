@@ -326,10 +326,15 @@
 .zho-pol-npc details.zho-npc-section > p {
     padding-inline: .65rem;
 }
-.zho-pol-npc details.zho-npc-section > ul {
+.zho-pol-npc .zho-npc-drop-list {
     max-block-size: 15rem;
     overflow: auto;
 }
+.zho-item-loot-creatures {
+    columns: 15rem;
+    column-gap: 1.5rem;
+}
+.zho-item-loot-creatures > li { break-inside: avoid; }
 .zho-pol-npc details .zho-npc-section { margin-block-start: .5rem; }
 .mw-parser-output .uo-profile-card { max-width: 100% !important; }
 .zho-cargo-scroll {

@@ -139,13 +139,11 @@ final class Hooks {
                 $output->addModules( 'ext.zhopolsync.variants' );
             }
             $request = $article->getContext()->getRequest();
-            $browseShard = $request->getVal( 'shard' ) === 'all' ? 'all' : $shard;
             $requestedCategory = mb_substr( trim( $request->getVal( 'category', '' ) ), 0, 80 );
             $category = $requestedCategory !== '' && NpcCategories::hasBrowseCategory( $variants, $requestedCategory ) ?
                 $requestedCategory : '';
-            $catalogContext = $category !== '' ? [ 'shard' => $browseShard, 'category' => $category ] :
-                ( $browseShard === 'all' ? [ 'shard' => 'all' ] : [] );
-            $output->addHTML( CatalogShard::npcBreadcrumb( $browseShard, $category, $label ) .
+            $catalogContext = $category !== '' ? [ 'category' => $category ] : [];
+            $output->addHTML( CatalogShard::npcBreadcrumb( $shard, $category, $label ) .
                 self::npcCard( $row, $variants, catalogContext: $catalogContext ) .
                 Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
             return;
