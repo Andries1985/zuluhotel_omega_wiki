@@ -38,7 +38,6 @@ final class ShardSidebar {
         }
         $guides = [
             self::guide( 'new-player', 'New Player Guide', Title::makeTitle( NS_MAIN, 'New Player Guide' ), $title ),
-            self::guide( 'features', 'Custom Features', Title::makeTitle( NS_CATEGORY, 'Custom Content' ), $title ),
             self::guide( 'rules', 'Rules', Title::makeTitle( NS_MAIN, 'Rules' ), $title ),
         ];
         $tools = '';
