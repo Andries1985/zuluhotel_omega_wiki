@@ -206,7 +206,13 @@ final class CraftOfOmega {
         }
         $head = '';
         foreach ( [ 'stat' => 'Stat', 'reference' => 'Base', 'preview' => 'Preview' ] as $key => $label ) {
-            $head .= Html::element( 'th', [ 'scope' => 'col', 'data-column' => $key ], $label );
+            $heading = Html::element( 'span', [ 'data-column-label' => '' ], $label );
+            if ( $key !== 'stat' ) {
+                $heading .= Html::rawElement( 'div', [ 'data-build-header' => '', 'hidden' => true ],
+                    Html::element( 'strong', [ 'data-' . ( $key === 'reference' ? 'saved' : 'current' ) . '-name' => '' ] ) .
+                    Html::element( 'small', [ 'data-build-meta' => '' ] ) );
+            }
+            $head .= Html::rawElement( 'th', [ 'scope' => 'col', 'data-column' => $key ], $heading );
         }
         $stats = '';
         foreach ( self::STATS as $key => $label ) {
@@ -227,15 +233,16 @@ final class CraftOfOmega {
             ] );
         $result = Html::rawElement( 'section', [ 'class' => 'zho-craft-omega-result', 'aria-live' => 'polite' ],
             Html::rawElement( 'header', [], Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-preview-context' ],
-                Html::element( 'strong', [], 'Item preview' ) .
+                Html::element( 'strong', [ 'data-preview-heading' => '' ], 'Item preview' ) .
                 Html::element( 'small', [ 'data-preview-mode' => '' ] ) ) .
-                Html::element( 'h2', [ 'data-item-name' => '' ] ) . Html::element( 'small', [ 'data-item-skill' => '' ] ) .
-                Html::element( 'p', [ 'data-saved-name' => '', 'class' => 'zho-craft-omega-saved', 'hidden' => true ] ) ) .
+                Html::rawElement( 'div', [ 'data-preview-identity' => '' ],
+                    Html::element( 'h2', [ 'data-item-name' => '' ] ) . Html::element( 'small', [ 'data-item-skill' => '' ] ) ) ) .
             $table . Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-effects', 'hidden' => true ],
-                Html::element( 'h3', [ 'data-effect-heading' => '' ], 'Applied effects' ) .
-                Html::element( 'dl', [ 'data-item-effects' => '' ] ) .
                 Html::rawElement( 'div', [ 'data-saved-effects' => '', 'hidden' => true ],
-                    Html::element( 'h3', [], 'Saved build effects' ) . Html::element( 'dl' ) ) ) . $actions );
+                    Html::element( 'h3', [], 'Saved build effects' ) . Html::element( 'dl' ) ) .
+                Html::rawElement( 'div', [ 'data-current-effects' => '' ],
+                    Html::element( 'h3', [ 'data-effect-heading' => '' ], 'Applied effects' ) .
+                    Html::element( 'dl', [ 'data-item-effects' => '' ] ) ) ) . $actions );
         $settings = [
             'weapons' => $weapons, 'modifiers' => self::MODIFIERS, 'effects' => $effects, 'ores' => $ores,
             'stats' => array_keys( self::STATS ), 'requested' => $aliases[$requested] ?? $requested,

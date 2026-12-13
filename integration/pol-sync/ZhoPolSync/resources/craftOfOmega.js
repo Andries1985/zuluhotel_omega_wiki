@@ -20,10 +20,14 @@ $( () => {
 	const status = root.querySelector( '[data-build-status]' );
 	const savedName = root.querySelector( '[data-saved-name]' );
 	const referenceHeader = root.querySelector( '[data-column="reference"]' );
+	const currentHeader = root.querySelector( '[data-column="preview"]' );
+	const currentName = currentHeader.querySelector( '[data-current-name]' );
+	const previewIdentity = root.querySelector( '[data-preview-identity]' );
+	const previewHeading = root.querySelector( '[data-preview-heading]' );
 	const effectHeading = root.querySelector( '[data-effect-heading]' );
 	const savedEffects = root.querySelector( '[data-saved-effects]' );
 	const savedEffectList = savedEffects.querySelector( 'dl' );
-	const effectPanel = details.parentElement;
+	const effectPanel = details.closest( '.zho-craft-omega-effects' );
 	const previewMode = root.querySelector( '[data-preview-mode]' );
 	const enchantNote = root.querySelector( '[data-enchant-note]' );
 	const ritualNote = root.querySelector( '[data-ritual-note]' );
@@ -115,6 +119,19 @@ $( () => {
 			return value[ 0 ] === value[ 1 ] ? String( value[ 0 ] ) : value.join( '–' );
 		}
 		return String( value ?? '—' );
+	}
+
+	function statChange( before, after ) {
+		const pattern = /^(-?\d+(?:\.\d+)?)(?:–(-?\d+(?:\.\d+)?))?$/;
+		const prior = pattern.exec( before );
+		const current = pattern.exec( after );
+		if ( !prior || !current ) {
+			return '';
+		}
+		const low = Number( ( Number( current[ 1 ] ) - Number( prior[ 1 ] ) ).toFixed( 2 ) );
+		const high = Number( ( Number( current[ 2 ] ?? current[ 1 ] ) - Number( prior[ 2 ] ?? prior[ 1 ] ) ).toFixed( 2 ) );
+		const signed = ( value ) => value < 0 ? '−' + Math.abs( value ) : ( value > 0 ? '+' : '' ) + value;
+		return low === high ? signed( low ) : signed( low ) + ' min · ' + signed( high ) + ' max';
 	}
 
 	function readPinned() {
@@ -232,7 +249,6 @@ $( () => {
 		const preview = { ...selected, damage: selected.damage.map( ( value ) => Number( ( value + bonus + qualityBonus ).toFixed( 2 ) ) ) };
 		name.textContent = [ explanation && effect, ore?.name, selected.name, fury && 'of ' + fury + ' Fury', bonus && suffix ]
 			.filter( Boolean ).join( ' ' );
-		previewMode.textContent = shard + ' · ' + modes[ mode ];
 		skill.textContent = selected.skill;
 		itemLink.href = selected.url;
 		if ( ore && plannerRecipe ) {
@@ -242,14 +258,26 @@ $( () => {
 			plannerLink.href = planner.href;
 		}
 		plannerLink.hidden = !ore || !plannerRecipe;
-		savedName.hidden = !pinned;
-		savedName.textContent = pinned ? 'Saved build · ' + pinned.name : '';
-		referenceHeader.textContent = pinned ? 'Saved build' : 'Base';
+		root.classList.toggle( 'zho-craft-omega-comparing', !!pinned );
+		previewHeading.textContent = pinned ? 'Build comparison' : 'Item preview';
+		previewMode.textContent = pinned ? shard : shard + ' · ' + modes[ mode ];
+		previewIdentity.hidden = !!pinned;
+		for ( const header of [ referenceHeader, currentHeader ] ) {
+			header.querySelector( '[data-build-header]' ).hidden = !pinned;
+		}
+		referenceHeader.querySelector( '[data-column-label]' ).textContent = pinned ? 'Saved build' : 'Base';
+		currentHeader.querySelector( '[data-column-label]' ).textContent = pinned ? 'Current build' : 'Preview';
+		currentName.textContent = name.textContent;
+		savedName.textContent = pinned?.name ?? '';
+		const savedMode = pinned?.mode ?? ( pinned?.effects.some( ( [ title ] ) => title === 'Ingot requirement' ) ?
+			'Crafted' : 'Non-crafted' );
+		referenceHeader.querySelector( '[data-build-meta]' ).textContent = [ savedMode, pinned?.skill ].filter( Boolean ).join( ' · ' );
+		currentHeader.querySelector( '[data-build-meta]' ).textContent = [ modes[ mode ], selected.skill ].filter( Boolean ).join( ' · ' );
 		saveButton.textContent = pinned ? 'Replace saved build' : 'Save for comparison';
 		removeButton.hidden = !pinned;
 		const appliedEffects = [];
 		const addEffect = ( label, text ) => appliedEffects.push( [ label, text ] );
-		currentBuild = { name: name.textContent, stats: {}, effects: appliedEffects };
+		currentBuild = { name: name.textContent, mode: modes[ mode ], skill: selected.skill, stats: {}, effects: appliedEffects };
 
 		for ( const stat of stats ) {
 			const before = pinned ? pinned.stats[ stat ] : format( base[ stat ] );
@@ -259,6 +287,14 @@ $( () => {
 			const cell = root.querySelector( '[data-preview="' + stat + '"]' );
 			cell.textContent = after;
 			cell.classList.toggle( 'zho-craft-omega-changed', before !== after );
+			const delta = pinned && before !== after ? statChange( before, after ) : '';
+			if ( delta ) {
+				const change = document.createElement( 'small' );
+				change.className = 'zho-craft-omega-delta';
+				change.textContent = delta;
+				change.setAttribute( 'aria-label', 'Change from saved build: ' + delta );
+				cell.append( change );
+			}
 		}
 		if ( variant ) {
 			const delta = selected.speed === null || base.speed === null ? 0 : selected.speed - base.speed;
