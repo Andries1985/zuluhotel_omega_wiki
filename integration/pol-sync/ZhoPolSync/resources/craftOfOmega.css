@@ -27,11 +27,29 @@
     justify-content: space-between;
     gap: .35rem .7rem;
 }
-.zho-craft-omega-modes {
+.zho-craft-omega-toolbar,
+.zho-craft-omega-modes,
+.zho-craft-omega-dexterity {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: .4rem;
+}
+.zho-craft-omega-toolbar {
+    justify-content: space-between;
     margin-block-end: .85rem;
+}
+.zho-craft-omega-dexterity { gap: .5rem; }
+.zho-craft-omega-dexterity input {
+    box-sizing: border-box;
+    inline-size: 5rem;
+    min-block-size: 2rem;
+    padding: .25rem .4rem;
+    border: 1px solid var(--zho-border);
+    border-radius: .35rem;
+    background: var(--zho-inset);
+    color: var(--zho-ink);
+    font: inherit;
 }
 .zho-craft-omega-field-label {
     position: relative;
@@ -156,6 +174,15 @@
 .zho-craft-omega-result td { font-variant-numeric: tabular-nums; }
 .zho-craft-omega-result td:last-child { font-weight: 700; }
 .zho-craft-omega-result .zho-craft-omega-changed { color: var(--zho-link); }
+.skin-vector-2022 .zho-craft-omega-result table .zho-craft-omega-dps-row :is(th,td) {
+    background: var(--zho-raised);
+    font-weight: 700;
+}
+.zho-craft-omega-dps-help {
+    margin: .55rem 1rem 0;
+    color: var(--zho-muted);
+    font-size: .9em;
+}
 .skin-vector-2022 .zho-craft-omega-comparing .zho-craft-omega-result thead th {
     vertical-align: top;
 }

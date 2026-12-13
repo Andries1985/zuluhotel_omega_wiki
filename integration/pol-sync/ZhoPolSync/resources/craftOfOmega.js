@@ -35,6 +35,7 @@ $( () => {
 	const shardLinks = document.querySelectorAll( '.zho-craft-omega-shards a' );
 	const modeButtons = [ ...root.querySelectorAll( '[data-mode]' ) ];
 	const modeFields = [ ...root.querySelectorAll( '[data-build-fields]' ) ];
+	const dexInput = root.querySelector( '#zho-craft-omega-dexterity' );
 	const modes = { 'non-crafted': 'Non-crafted', crafted: 'Crafted' };
 	const weaponsByMode = {
 		'non-crafted': Object.entries( weapons ).filter( ( [ , item ] ) =>
@@ -42,6 +43,8 @@ $( () => {
 		crafted: Object.entries( weapons ).filter( ( [ , item ] ) => item.smithable )
 	};
 	const params = Object.fromEntries( new URLSearchParams( location.search ) );
+	let dexterity = normalizeDexterity( params.dexterity, 100 );
+	dexInput.value = dexterity;
 	const storageKey = 'zho-craft-of-omega-comparison:' + shard;
 	let pinned = readPinned();
 	let currentBuild;
@@ -121,17 +124,52 @@ $( () => {
 		return String( value ?? '—' );
 	}
 
+	function normalizeDexterity( input, fallback ) {
+		const value = String( input ?? '' ).trim();
+		return value && Number.isFinite( Number( value ) ) ? Math.min( 6000, Math.max( 0, Math.round( Number( value ) ) ) ) : fallback;
+	}
+
+	function statRange( value ) {
+		const match = /^(-?\d+(?:\.\d+)?)(?:–(-?\d+(?:\.\d+)?))?$/.exec( value );
+		return match ? [ Number( match[ 1 ] ), Number( match[ 2 ] ?? match[ 1 ] ) ] : null;
+	}
+
+	function estimateDps( weapon ) {
+		const damage = statRange( weapon.damage );
+		const speed = Number( weapon.speed );
+		if ( !damage || !Number.isFinite( speed ) || speed <= 0 ) {
+			return '—';
+		}
+		// POL's speed-based swing interval, with the displayed weapon speed.
+		const secondsPerSwing = 15000 / ( ( dexterity + 100 ) * speed );
+		return ( ( damage[ 0 ] + damage[ 1 ] ) / 2 / secondsPerSwing ).toFixed( 1 );
+	}
+
 	function statChange( before, after ) {
-		const pattern = /^(-?\d+(?:\.\d+)?)(?:–(-?\d+(?:\.\d+)?))?$/;
-		const prior = pattern.exec( before );
-		const current = pattern.exec( after );
+		const prior = statRange( before );
+		const current = statRange( after );
 		if ( !prior || !current ) {
 			return '';
 		}
-		const low = Number( ( Number( current[ 1 ] ) - Number( prior[ 1 ] ) ).toFixed( 2 ) );
-		const high = Number( ( Number( current[ 2 ] ?? current[ 1 ] ) - Number( prior[ 2 ] ?? prior[ 1 ] ) ).toFixed( 2 ) );
+		const low = Number( ( current[ 0 ] - prior[ 0 ] ).toFixed( 2 ) );
+		const high = Number( ( current[ 1 ] - prior[ 1 ] ).toFixed( 2 ) );
 		const signed = ( value ) => value < 0 ? '−' + Math.abs( value ) : ( value > 0 ? '+' : '' ) + value;
 		return low === high ? signed( low ) : signed( low ) + ' min · ' + signed( high ) + ' max';
+	}
+
+	function renderStat( stat, before, after ) {
+		root.querySelector( '[data-base="' + stat + '"]' ).textContent = before;
+		const cell = root.querySelector( '[data-preview="' + stat + '"]' );
+		cell.textContent = after;
+		cell.classList.toggle( 'zho-craft-omega-changed', before !== after );
+		const delta = pinned && before !== after ? statChange( before, after ) : '';
+		if ( delta ) {
+			const change = document.createElement( 'small' );
+			change.className = 'zho-craft-omega-delta';
+			change.textContent = delta;
+			change.setAttribute( 'aria-label', 'Change from saved build: ' + delta );
+			cell.append( change );
+		}
 	}
 
 	function readPinned() {
@@ -279,23 +317,12 @@ $( () => {
 		const addEffect = ( label, text ) => appliedEffects.push( [ label, text ] );
 		currentBuild = { name: name.textContent, mode: modes[ mode ], skill: selected.skill, stats: {}, effects: appliedEffects };
 
+		const reference = pinned?.stats ?? Object.fromEntries( stats.map( ( stat ) => [ stat, format( base[ stat ] ) ] ) );
 		for ( const stat of stats ) {
-			const before = pinned ? pinned.stats[ stat ] : format( base[ stat ] );
-			const after = format( preview[ stat ] );
-			currentBuild.stats[ stat ] = String( after );
-			root.querySelector( '[data-base="' + stat + '"]' ).textContent = before;
-			const cell = root.querySelector( '[data-preview="' + stat + '"]' );
-			cell.textContent = after;
-			cell.classList.toggle( 'zho-craft-omega-changed', before !== after );
-			const delta = pinned && before !== after ? statChange( before, after ) : '';
-			if ( delta ) {
-				const change = document.createElement( 'small' );
-				change.className = 'zho-craft-omega-delta';
-				change.textContent = delta;
-				change.setAttribute( 'aria-label', 'Change from saved build: ' + delta );
-				cell.append( change );
-			}
+			currentBuild.stats[ stat ] = format( preview[ stat ] );
+			renderStat( stat, reference[ stat ], currentBuild.stats[ stat ] );
 		}
+		renderStat( 'dps', estimateDps( reference ), estimateDps( currentBuild.stats ) );
 		if ( variant ) {
 			const delta = selected.speed === null || base.speed === null ? 0 : selected.speed - base.speed;
 			addEffect( variant.label, delta ? ( delta > 0 ? '+' : '' ) + delta + ' weapon speed' : 'Weapon variant' );
@@ -367,6 +394,7 @@ $( () => {
 		url.searchParams.set( 'mode', mode );
 		url.searchParams.set( 'q', mode === 'non-crafted' && draft.variant ? draft.variant : draft.base );
 		url.searchParams.set( 'base', draft.base );
+		url.searchParams.set( 'dexterity', dexterity );
 		const keys = mode === 'crafted' ? [ 'ore' ] : [ 'modifier', 'effect' ];
 		if ( controls.blood ) {
 			keys.push( 'blood', 'theurgy' );
@@ -418,6 +446,9 @@ $( () => {
 	} );
 	root.addEventListener( 'change', ( event ) => {
 		const { name: field, value } = event.target;
+		if ( controls[ field ] !== event.target ) {
+			return;
+		}
 		const draft = drafts[ mode ];
 		if ( field === 'base' ) {
 			const grade = weapons[ draft.base ].variants[ draft.variant ]?.label;
@@ -427,9 +458,21 @@ $( () => {
 		updateControls();
 		render();
 	} );
+	dexInput.addEventListener( 'input', () => {
+		if ( Number.isInteger( dexInput.valueAsNumber ) && dexInput.validity.valid ) {
+			dexterity = dexInput.valueAsNumber;
+			render();
+		}
+	} );
+	dexInput.addEventListener( 'change', () => {
+		dexterity = normalizeDexterity( dexInput.value, dexterity );
+		dexInput.value = dexterity;
+		render();
+	} );
 	updateControls();
 	render();
 	window.addEventListener( 'pageshow', () => {
+		dexInput.value = dexterity;
 		updateControls();
 		render();
 	} );

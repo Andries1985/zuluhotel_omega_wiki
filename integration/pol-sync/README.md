@@ -226,6 +226,8 @@ Open **Craft of Omega** from Crafting, Weapons, or a supported weapon profile. T
 
 **Save for comparison** pins one preview per shard in the current browser. The comparison labels both builds above their stats and shows changes from the saved build. The effects panels sit side by side where space allows and stack on narrow screens. **Copy build link** shares the active build URL. On a crafted weapon with one supported Blacksmithy recipe, **Open in Blacksmithy planner** passes the recipe and selected ingot grade to the planner.
 
+The shared **Dexterity** input starts at 100 and applies to the base or saved build and the active preview. **Estimated DPS** divides average weapon damage by POL's speed-based swing interval, `15000 / ((Dexterity + 100) × weapon speed)` seconds. It assumes every swing hits and excludes character damage bonuses, target defenses, and procs. Saved builds keep their original weapon stats and recalculate at the current Dexterity. The build URL retains the Dexterity setting.
+
 The [source exporter](export_craft_of_omega.py) reads each shard’s slayers, ingot grades, and enchantable weapon names. It writes the two source commit hashes to `ZhoPolSync/craft-of-omega-rules.json`. Refresh both source checkouts and regenerate the file after the relevant shard configuration changes. The wiki deployment needs the new JSON with the extension files.
 
 ```bash

@@ -215,8 +215,9 @@ final class CraftOfOmega {
             $head .= Html::rawElement( 'th', [ 'scope' => 'col', 'data-column' => $key ], $heading );
         }
         $stats = '';
-        foreach ( self::STATS as $key => $label ) {
-            $stats .= Html::rawElement( 'tr', [], Html::element( 'th', [ 'scope' => 'row' ], $label ) .
+        foreach ( self::STATS + [ 'dps' => 'Estimated DPS' ] as $key => $label ) {
+            $stats .= Html::rawElement( 'tr', [ 'class' => $key === 'dps' ? 'zho-craft-omega-dps-row' : null ],
+                Html::element( 'th', [ 'scope' => 'row' ], $label ) .
                 Html::element( 'td', [ 'data-base' => $key ] ) . Html::element( 'td', [ 'data-preview' => $key ] ) );
         }
         $table = Html::rawElement( 'table', [], Html::rawElement( 'thead', [], Html::rawElement( 'tr', [], $head ) ) .
@@ -237,7 +238,9 @@ final class CraftOfOmega {
                 Html::element( 'small', [ 'data-preview-mode' => '' ] ) ) .
                 Html::rawElement( 'div', [ 'data-preview-identity' => '' ],
                     Html::element( 'h2', [ 'data-item-name' => '' ] ) . Html::element( 'small', [ 'data-item-skill' => '' ] ) ) ) .
-            $table . Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-effects', 'hidden' => true ],
+            $table . Html::element( 'p', [ 'id' => 'zho-craft-omega-dps-help', 'class' => 'zho-craft-omega-dps-help' ],
+                'DPS assumes every swing hits. It excludes character damage bonuses, target defenses, and on-hit effects.' ) .
+            Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-effects', 'hidden' => true ],
                 Html::rawElement( 'div', [ 'data-saved-effects' => '', 'hidden' => true ],
                     Html::element( 'h3', [], 'Saved build effects' ) . Html::element( 'dl' ) ) .
                 Html::rawElement( 'div', [ 'data-current-effects' => '' ],
@@ -253,14 +256,19 @@ final class CraftOfOmega {
         $mode = Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-modes', 'role' => 'group', 'aria-label' => 'Build type' ],
             Html::element( 'button', [ 'type' => 'button', 'data-mode' => 'non-crafted', 'aria-pressed' => 'true' ], 'Non-crafted' ) .
             Html::element( 'button', [ 'type' => 'button', 'data-mode' => 'crafted', 'aria-pressed' => 'false' ], 'Crafted' ) );
+        $dexterity = Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-dexterity' ],
+            Html::element( 'label', [ 'for' => 'zho-craft-omega-dexterity' ], 'Dexterity' ) .
+            Html::input( 'dexterity', '100', 'number', [
+                'id' => 'zho-craft-omega-dexterity', 'min' => 0, 'max' => 6000, 'step' => 1,
+                'inputmode' => 'numeric', 'autocomplete' => 'off', 'aria-describedby' => 'zho-craft-omega-dps-help',
+            ] ) );
         $build = Html::rawElement( 'section', [ 'class' => 'zho-craft-omega-build' ],
             Html::rawElement( 'header', [], Html::element( 'h2', [], 'Build an item' ) .
                 Html::element( 'button', [ 'type' => 'button', 'data-reset-build' => '' ], 'Reset build' ) ) . $inputs );
         return $nav . Html::rawElement( 'div', [
             'class' => 'zho-craft-omega', 'data-settings' => json_encode( $settings, JSON_THROW_ON_ERROR ), 'hidden' => true,
-        ], $mode . Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-grid' ], $build . $result ) ) .
-            Html::element( 'p', [ 'class' => 'zho-craft-omega-note' ],
-                'Weapon damage is shown before combat bonuses and target defenses. The preview does not show how to obtain a roll.' ) .
+        ], Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-toolbar' ], $mode . $dexterity ) .
+            Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-grid' ], $build . $result ) ) .
             Html::element( 'noscript', [], 'Enable JavaScript to preview a weapon build.' );
     }
 }
