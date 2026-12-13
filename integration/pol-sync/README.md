@@ -236,7 +236,7 @@ The [source exporter](export_craft_of_omega.py) reads each shard’s slayers, in
 python export_craft_of_omega.py /path/to/zuluhotel_omega_2.5 /path/to/zuluhotel_omega_3
 ```
 
-Omega 3 also previews Blood Seeking, Advanced Theurgy, Perilous Theurgy, and Racial Theurgy. Blood Seeking advances damage in +5 steps up to a total bonus of +30. Advanced Theurgy uses the next indexed variant. Perilous and Racial Theurgy require a weapon without another special hit effect. Racial Theurgy binds a randomly selected slayer family, while Executor ingots choose a family per hit. Omega 2.5 `Live-Shard` has no active equivalent ritual package. The old Ritual of Enhancement entry also remains disabled on Omega 3.
+Omega 3 also previews Blood Seeking, Perilous Theurgy, and Racial Theurgy. Blood Seeking advances damage in +5 steps up to a total bonus of +30. Use **Weapon variant** to preview the Mystical, Swift, or Stygian forms produced by Advanced Theurgy. Perilous and Racial Theurgy require a weapon without another special hit effect. Racial Theurgy binds a randomly selected slayer family, while Executor ingots choose a family per hit. Omega 2.5 `Live-Shard` has no active equivalent ritual package. The old Ritual of Enhancement entry also remains disabled on Omega 3.
 
 To verify a release, compare the Stygian Axe of Power on both shards. Check 24–48 damage and 50 speed. On Omega 3, apply Blood Seeking twice to reach 34–58 damage. Select Pyrite for a smithable weapon and verify the +4.5 quality bonus, 20% fire damage, and the Ophidian and Terathan slayer. Check that selecting Assassin’s prevents a simultaneous Theurgy hit effect.
 

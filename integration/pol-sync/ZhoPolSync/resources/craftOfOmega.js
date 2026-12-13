@@ -32,7 +32,6 @@ $( () => {
 	const previewMode = root.querySelector( '[data-preview-mode]' );
 	const enchantNote = root.querySelector( '[data-enchant-note]' );
 	const ritualNote = root.querySelector( '[data-ritual-note]' );
-	const advance = root.querySelector( '[data-next-variant]' );
 	const shardLinks = document.querySelectorAll( '.zho-craft-omega-shards a' );
 	const modeButtons = [ ...root.querySelectorAll( '[data-mode]' ) ];
 	const modeFields = [ ...root.querySelectorAll( '[data-build-fields]' ) ];
@@ -269,11 +268,6 @@ $( () => {
 		}
 	}
 
-	function nextVariant( grade, variants ) {
-		const next = { Standard: 'Mystical', Mystical: 'Swift', Swift: 'Stygian' }[ grade ];
-		return Object.entries( variants ).find( ( [ , item ] ) => item.label === next )?.[ 0 ];
-	}
-
 	function render() {
 		status.textContent = '';
 		linkField.hidden = true;
@@ -302,7 +296,6 @@ $( () => {
 			controls.theurgy.disabled = occupied;
 			ritualNote.hidden = !occupied;
 			theurgy = occupied ? '' : draft.theurgy;
-			advance.disabled = !!ore || !nextVariant( variant?.label || 'Standard', variants );
 		}
 		const bonus = lootBonus + ritualBonus;
 		const [ suffix ] = Object.values( modifiers ).find( ( [ , amount ] ) => amount === bonus );
@@ -491,16 +484,6 @@ $( () => {
 		drafts[ mode ] = defaults( mode, drafts[ mode ].base );
 		updateControls();
 		render();
-	} );
-	advance?.addEventListener( 'click', () => {
-		const grade = controls.variant.selectedOptions[ 0 ].textContent;
-		const draft = drafts[ mode ];
-		const next = nextVariant( grade, weapons[ draft.base ].variants );
-		if ( next ) {
-			draft.variant = next;
-			updateControls();
-			render();
-		}
 	} );
 	root.addEventListener( 'change', ( event ) => {
 		const { name: field, value } = event.target;

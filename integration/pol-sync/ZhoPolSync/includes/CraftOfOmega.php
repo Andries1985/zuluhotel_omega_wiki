@@ -211,7 +211,6 @@ final class CraftOfOmega {
             $inputs .= self::picker( 'blood', 'Blood Seeking applications', [ '0', '1', '2', '3', '4', '5', '6' ],
                 'Each successful ritual adds +5 weapon damage. Blood Seeking and the damage suffix share a +30 cap. Of Power starts at +20, leaving room for two applications.' ) .
                 self::picker( 'theurgy', 'Ritual effect', self::THEURGY ) .
-                Html::element( 'button', [ 'type' => 'button', 'data-next-variant' => '' ], 'Apply Advanced Theurgy' ) .
                 Html::element( 'p', [ 'data-ritual-note' => '', 'class' => 'zho-craft-omega-note', 'hidden' => true ],
                     'The weapon already has a slayer or another hit effect.' );
         }
