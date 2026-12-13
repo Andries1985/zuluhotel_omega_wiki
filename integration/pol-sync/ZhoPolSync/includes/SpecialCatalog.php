@@ -32,6 +32,14 @@ final class SpecialCatalog extends SpecialPage {
             $this->showOverview( $shard );
             return;
         }
+        if ( $kind === CraftOfOmega::SECTION ) {
+            $output->setPageTitle( 'Craft of Omega' );
+            $output->addModules( 'ext.zhopolsync.craftOfOmega' );
+            $output->addModuleStyles( 'ext.zhopolsync.craftOfOmega.styles' );
+            $output->addHTML( CatalogShard::breadcrumb( $shard, 'recipe', '', 'Craft of Omega' ) .
+                CraftOfOmega::render( $shard, $this->getRequest()->getVal( 'q', '' ) ) );
+            return;
+        }
         if ( isset( CraftingPlanner::PROFESSIONS[$kind] ) ) {
             $label = CraftingPlanner::PROFESSIONS[$kind] . ' planner';
             $output->setPageTitle( $label . ' (' . CatalogShard::LABELS[$shard] . ')' );
@@ -182,6 +190,9 @@ final class SpecialCatalog extends SpecialPage {
             Html::rawElement( 'select', [ 'name' => 'source', 'id' => 'zho-item-source' ], $options ) .
             Html::element( 'button', [ 'type' => 'submit' ], 'Search' ) );
         $output = $this->getOutput();
+        if ( $category === 'weapons' ) {
+            $form .= Html::rawElement( 'p', [], CraftOfOmega::link( $shard ) );
+        }
         if ( $category === '' && $search === '' && $source === '' ) {
             $tiles = '';
             foreach ( PlayerItemCatalog::CATEGORIES as $key => $label ) {

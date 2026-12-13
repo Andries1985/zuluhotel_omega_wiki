@@ -214,8 +214,13 @@ final class PlayerItemCatalog {
         return NpcCard::diceRange( self::fields( $row )['damage'] ?? '' );
     }
 
-    private static function fields( object $row ): array {
+    public static function fields( object $row ): array {
         return array_change_key_case( array_column( ( json_decode( $row->detail, true ) ?? [] )['properties'] ?? [], 1, 0 ) );
+    }
+
+    public static function weaponSkill( array $fields ): ?array {
+        $skillName = $fields['attribute'] ?? $fields['attackattribute'] ?? $fields['skill'] ?? '';
+        return self::SKILLS[strtolower( preg_replace( '/[^a-zA-Z0-9]/', '', $skillName ) )] ?? null;
     }
 
     public static function breadcrumb( string $shard, string $category, string $label = '' ): string {
@@ -282,8 +287,7 @@ final class PlayerItemCatalog {
         $fields = self::fields( $row );
         $stats = $row->item_class === 'weapon' ? [ 'Damage' => self::weaponDamage( $row ) ] :
             [ 'Base armor' => $row->armor ?: '' ];
-        $skillName = $fields['attribute'] ?? $fields['attackattribute'] ?? $fields['skill'] ?? '';
-        $skill = self::SKILLS[strtolower( preg_replace( '/[^a-zA-Z0-9]/', '', $skillName ) )] ?? null;
+        $skill = self::weaponSkill( $fields );
         if ( $skill ) {
             [ $id, $name ] = $skill;
             $title = Catalog::publicTitle( 'skill', ( $shard === CatalogShard::OMEGA25 ? 'omega25/' : '' ) . $id );
@@ -477,6 +481,9 @@ final class PlayerItemCatalog {
         }
         $primary = CraftingPlanner::itemActions( $row ) ?: ( $publicActions['craft'] ?? $publicActions['exchange'] ??
             $publicActions['vendor'] ?? $publicActions['gather'] ?? $publicActions['vanity'] ?? '' );
+        if ( ( $data['category'] ?? '' ) === 'weapons' && ( isset( $data['base'] ) || !empty( $data['variants'] ) ) ) {
+            $primary .= CraftOfOmega::link( $shard, CatalogShard::rawKey( $row->entity_key ) );
+        }
         $overview = ItemDescriptions::render( $row, $detail );
         $cards = ( $data ? self::stats( $row, $detail ) : '' ) .
             ( $acquisition === '' ? '' : self::itemSection( 'How to get it',

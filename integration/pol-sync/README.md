@@ -218,6 +218,14 @@ Recipe profiles link to their products and ingredients when the source provides 
 
 The shard catalog uses numbered links with 100 results per category page and 50 results per search or other catalog page. The links preserve the shard, search, category, and acquisition filter. Spawn profiles also paginate member lists at 100 entries. Existing offset links open the page containing that offset.
 
+### Craft of Omega
+
+Open **Craft of Omega** from Crafting, Weapons, or a supported weapon profile. The simulator compares a base weapon with its assembled preview. It reads active weapon records and linked variants from the selected shard, so newly indexed variants appear after the regular import. The first release covers weapons with indexed variants, the six weapon damage suffixes, and the Bloody and Assassin’s hit effects.
+
+The shared rules in `CraftOfOmega.php` were checked against Omega 3 and the Omega 2.5 `Live-Shard` branch. Review `pkg/systems/combat/config/modenchantdesc.cfg`, `scripts/include/starteqp.inc`, and the combat hit scripts before changing the supported modifiers. Weapon damage is the configured roll plus the flat bonus, before character damage bonuses or target defenses. The simulator does not publish loot sources or roll odds.
+
+To verify a release, open the Stygian Axe of Power on each shard. Check for 24–48 preview damage and 50 weapon speed compared with 4–28 and 33 for the base Axe. Switch between Bloody and Assassin’s and check the effect description. Open a supported weapon profile and confirm **Open in Craft of Omega** selects that weapon.
+
 The Vector sidebar uses the current catalog, search or profile to select a shard. Shared pages default to Omega 3. The two shard links open their own overviews, with the same NPCs, Items, Classes, Skills, Crafting, and Housing sections as the homepage. Section-level shard switches keep the current category, search, and acquisition filter and restart on page one. Search switches retain the search term. Moderation links require the `moderation` right. Tools & Logs requires a block, delete, or protect right.
 
 Browse Guides reads both shards’ active classes and NPCs from Cargo. Its Character classes links open the canonical class profiles. Its Monster manual uses the same category and variant grouping as the NPC catalog, with one expander per category and a link to the full catalog section.

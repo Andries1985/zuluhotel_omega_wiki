@@ -69,6 +69,8 @@
     },
     "ext.zhopolsync.searchResults": { "scripts": ["resources/searchResults.js"] },
     "ext.zhopolsync.searchResults.styles": { "styles": ["resources/searchResults.css"] },
+    "ext.zhopolsync.craftOfOmega": { "scripts": ["resources/craftOfOmega.js"] },
+    "ext.zhopolsync.craftOfOmega.styles": { "styles": ["resources/craftOfOmega.css"] },
     "ext.zhopolsync.search": {
       "packageFiles": ["resources/shardSearch.js"],
       "dependencies": ["ext.zhopolsync.searchContext", "skins.vector.search", "mediawiki.skinning.typeaheadSearch"]

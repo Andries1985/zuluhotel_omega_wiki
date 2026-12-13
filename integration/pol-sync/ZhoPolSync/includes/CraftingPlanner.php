@@ -16,6 +16,7 @@ final class CraftingPlanner {
                 'aria-current' => $current === $kind ? 'page' : null,
             ], $current === '' ? "$name planner" : $name );
         }
+        $links .= CraftOfOmega::link( $shard );
         return Html::rawElement( 'nav', [ 'class' => 'zho-pol-nav zho-pol-shards', 'aria-label' => 'Crafting profession' ], $links );
     }
 
