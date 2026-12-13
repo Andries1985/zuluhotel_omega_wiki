@@ -1,8 +1,11 @@
 .zho-craft-omega {
+    max-inline-size: 64rem;
+    container-type: inline-size;
+}
+.zho-craft-omega-grid {
     display: grid;
-    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
     gap: clamp(.85rem, 3vw, 1.4rem);
-    max-inline-size: 58rem;
 }
 .zho-craft-omega[hidden],
 .zho-craft-omega [hidden] { display: none; }
@@ -16,6 +19,20 @@
     color: var(--zho-ink);
 }
 .zho-craft-omega-build { padding: clamp(.75rem, 2vw, 1.15rem); }
+.zho-craft-omega-build header,
+.zho-craft-omega-preview-context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .35rem .7rem;
+}
+.zho-craft-omega-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    margin-block-end: .85rem;
+}
 .zho-craft-omega-build label {
     display: block;
     margin-block-start: .7rem;
@@ -34,8 +51,7 @@
     font: inherit;
 }
 .zho-craft-omega-build select:disabled { opacity: .65; }
-.zho-craft-omega-build button {
-    margin-block-start: .8rem;
+.zho-craft-omega :is(.zho-craft-omega-build, .zho-craft-omega-modes) button {
     padding: .35rem .6rem;
     border: 1px solid var(--zho-border);
     border-radius: .35rem;
@@ -43,6 +59,13 @@
     background: var(--zho-raised);
     font: inherit;
 }
+.zho-craft-omega-modes button[aria-pressed="true"] {
+    border-color: var(--zho-bronze);
+    background: var(--zho-hover);
+    font-weight: 700;
+}
+.zho-craft-omega button:is(:hover, :focus-visible):enabled { border-color: var(--zho-bronze); }
+.zho-craft-omega-build [data-next-variant] { margin-block-start: .8rem; }
 .zho-craft-omega-build button:disabled { opacity: .65; }
 .mw-body .zho-craft-omega h2 {
     margin: 0;
@@ -52,38 +75,57 @@
     font-size: 1.3rem;
 }
 .zho-craft-omega-result header {
-    padding: .8rem 1rem;
+    padding: .85rem 1rem 1rem;
     border-block-end: 1px solid var(--zho-border);
     border-radius: .45rem .45rem 0 0;
     background: var(--zho-raised);
 }
+.zho-craft-omega-preview-context {
+    margin-block-end: .45rem;
+    color: var(--zho-heading);
+    font-size: .88em;
+}
+.mw-body .zho-craft-omega-result header h2 {
+    font-size: clamp(1.2rem, 3vw, 1.65rem);
+    overflow-wrap: anywhere;
+}
 .zho-craft-omega-result small,
-.zho-craft-omega-note { color: var(--zho-muted); }
+.zho-craft-omega-note,
+.zho-craft-omega-help { color: var(--zho-muted); }
 .zho-craft-omega-result table {
     inline-size: 100%;
     border-collapse: collapse;
 }
-.zho-craft-omega-result :is(th,td) {
+.skin-vector-2022 .zho-craft-omega-result table :is(th,td) {
     padding: .42rem clamp(.55rem, 2vw, 1rem);
+    border: 0;
     border-block-end: 1px solid var(--zho-border);
     text-align: end;
+    background: transparent;
 }
-.zho-craft-omega-result th:first-child { text-align: start; }
+.skin-vector-2022 .zho-craft-omega-result th:first-child { text-align: start; }
 .zho-craft-omega-result th { color: var(--zho-muted); font-weight: 500; }
-.zho-craft-omega-result td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.zho-craft-omega-result td { font-variant-numeric: tabular-nums; }
 .zho-craft-omega-result td:last-child { font-weight: 700; }
 .zho-craft-omega-result .zho-craft-omega-changed { color: var(--zho-link); }
+.zho-craft-omega-effects { padding: .85rem 1rem 0; }
+.mw-body .zho-craft-omega-effects h3 {
+    margin: 0 0 .4rem;
+    color: var(--zho-heading);
+    font-size: 1rem;
+}
 .zho-craft-omega-result dl {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     gap: .4rem .8rem;
-    margin: .8rem 1rem 0;
+    margin: 0;
 }
 .zho-craft-omega-result dt { color: var(--zho-heading); }
 .zho-craft-omega-result dd { margin: 0; }
 .zho-craft-omega-result > a { display: inline-block; margin: .8rem 1rem; }
-.zho-craft-omega-note { font-size: .9em; margin-block: .8rem; }
+.zho-craft-omega-note,
+.zho-craft-omega-help { font-size: .9em; margin-block: .55rem 0; }
 .zho-item-primary-action:has(> a + a) { display: flex; flex-wrap: wrap; gap: .5rem; }
-@media (max-width: 650px) {
-    .zho-craft-omega { grid-template-columns: minmax(0, 1fr); }
+@container (max-width: 42rem) {
+    .zho-craft-omega-grid { grid-template-columns: minmax(0, 1fr); }
 }

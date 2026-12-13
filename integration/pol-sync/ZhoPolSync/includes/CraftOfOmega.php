@@ -105,14 +105,19 @@ final class CraftOfOmega {
         return $weapons;
     }
 
-    private static function picker( string $name, string $label, array $options ): string {
+    private static function picker( string $name, string $label, array $options, string $help = '' ): string {
         $html = '';
         foreach ( $options as $key => $text ) {
             $html .= Html::element( 'option', [ 'value' => $key ], $text );
         }
         $id = 'zho-craft-omega-' . $name;
         return Html::rawElement( 'div', [], Html::element( 'label', [ 'for' => $id ], $label ) .
-            Html::rawElement( 'select', [ 'name' => $name, 'id' => $id ], $html ) );
+            Html::rawElement( 'select', [
+                'name' => $name, 'id' => $id, 'autocomplete' => 'off',
+                'aria-describedby' => $help === '' ? null : $id . '-help',
+            ], $html ) . ( $help === '' ? '' : Html::element( 'p', [
+                'id' => $id . '-help', 'class' => 'zho-craft-omega-help',
+            ], $help ) ) );
     }
 
     public static function render( string $shard, string $requested ): string {
@@ -164,14 +169,20 @@ final class CraftOfOmega {
         }
         $inputs = self::picker( 'base', 'Base weapon',
             array_map( static fn ( array $weapon ) => $weapon['base']['name'], $weapons ) ) .
-            self::picker( 'ore', 'Ingot grade', [ '' => 'None' ] +
-                array_map( static fn ( array $ore ) => $ore['name'], $ores ) ) .
+            Html::rawElement( 'div', [ 'data-build-fields' => 'crafted' ],
+                self::picker( 'ore', 'Ingot grade', array_map( static fn ( array $ore ) => $ore['name'], $ores ) ) .
+                Html::element( 'p', [ 'class' => 'zho-craft-omega-help' ],
+                    'Standard crafting quality. The selected ingot supplies its own effects.' ) ) .
+            Html::rawElement( 'div', [ 'data-build-fields' => 'non-crafted' ],
             self::picker( 'variant', 'Weapon variant', [ '' => 'Standard' ] ) .
             self::picker( 'modifier', 'Damage modifier', array_map( static fn ( array $mod ) => $mod[0], self::MODIFIERS ) ) .
-            self::picker( 'effect', 'On-hit effect or slayer', array_map( static fn ( array $effect ) => $effect[0], $effects ) );
+            self::picker( 'effect', 'On-hit effect or slayer', array_map( static fn ( array $effect ) => $effect[0], $effects ) ) .
+            Html::element( 'p', [ 'data-enchant-note' => '', 'class' => 'zho-craft-omega-help', 'hidden' => true ],
+                'This weapon variant cannot roll a damage modifier or hit effect.' ) );
         if ( $shard === CatalogShard::PRIMARY ) {
-            $inputs .= self::picker( 'blood', 'Blood Seeking applications', [ '0', '1', '2', '3', '4', '5', '6' ] ) .
-                self::picker( 'theurgy', 'Theurgy effect', self::THEURGY ) .
+            $inputs .= self::picker( 'blood', 'Blood Seeking applications', [ '0', '1', '2', '3', '4', '5', '6' ],
+                'Each successful ritual adds +5 weapon damage. Blood Seeking and the damage suffix share a +30 cap. Of Power starts at +20, leaving room for two applications.' ) .
+                self::picker( 'theurgy', 'Ritual effect', self::THEURGY ) .
                 Html::element( 'button', [ 'type' => 'button', 'data-next-variant' => '' ], 'Apply Advanced Theurgy' ) .
                 Html::element( 'p', [ 'data-ritual-note' => '', 'class' => 'zho-craft-omega-note', 'hidden' => true ],
                     'The weapon already has a slayer or another hit effect.' );
@@ -188,20 +199,27 @@ final class CraftOfOmega {
         $table = Html::rawElement( 'table', [], Html::rawElement( 'thead', [], Html::rawElement( 'tr', [], $head ) ) .
             Html::rawElement( 'tbody', [], $stats ) );
         $result = Html::rawElement( 'section', [ 'class' => 'zho-craft-omega-result', 'aria-live' => 'polite' ],
-            Html::rawElement( 'header', [], Html::element( 'small', [], CatalogShard::LABELS[$shard] ) .
+            Html::rawElement( 'header', [], Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-preview-context' ],
+                Html::element( 'strong', [], 'Item preview' ) .
+                Html::element( 'small', [ 'data-preview-mode' => '' ] ) ) .
                 Html::element( 'h2', [ 'data-item-name' => '' ] ) . Html::element( 'small', [ 'data-item-skill' => '' ] ) ) .
-            $table . Html::element( 'dl', [ 'data-item-effects' => '', 'hidden' => true ] ) .
+            $table . Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-effects', 'hidden' => true ],
+                Html::element( 'h3', [], 'Applied effects' ) . Html::element( 'dl', [ 'data-item-effects' => '' ] ) ) .
             Html::element( 'a', [ 'data-item-link' => '' ], 'View item details' ) );
         $settings = [
             'weapons' => $weapons, 'modifiers' => self::MODIFIERS, 'effects' => $effects, 'ores' => $ores,
             'stats' => array_keys( self::STATS ), 'requested' => $aliases[$requested] ?? $requested,
+            'shard' => CatalogShard::LABELS[$shard],
         ];
+        $mode = Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-modes', 'role' => 'group', 'aria-label' => 'Build type' ],
+            Html::element( 'button', [ 'type' => 'button', 'data-mode' => 'non-crafted', 'aria-pressed' => 'true' ], 'Non-crafted' ) .
+            Html::element( 'button', [ 'type' => 'button', 'data-mode' => 'crafted', 'aria-pressed' => 'false' ], 'Crafted' ) );
+        $build = Html::rawElement( 'section', [ 'class' => 'zho-craft-omega-build' ],
+            Html::rawElement( 'header', [], Html::element( 'h2', [], 'Build an item' ) .
+                Html::element( 'button', [ 'type' => 'button', 'data-reset-build' => '' ], 'Reset build' ) ) . $inputs );
         return $nav . Html::rawElement( 'div', [
             'class' => 'zho-craft-omega', 'data-settings' => json_encode( $settings, JSON_THROW_ON_ERROR ), 'hidden' => true,
-        ], Html::rawElement( 'section', [ 'class' => 'zho-craft-omega-build' ],
-            Html::element( 'h2', [], 'Build an item' ) . $inputs .
-            Html::element( 'p', [ 'data-build-note' => '', 'class' => 'zho-craft-omega-note', 'hidden' => true ],
-                'Ingot previews use standard crafting quality and apply the metal’s own effects.' ) ) . $result ) .
+        ], $mode . Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-grid' ], $build . $result ) ) .
             Html::element( 'p', [ 'class' => 'zho-craft-omega-note' ],
                 'Weapon damage is shown before combat bonuses and target defenses. The preview does not show how to obtain a roll.' ) .
             Html::element( 'noscript', [], 'Enable JavaScript to preview a weapon build.' );
