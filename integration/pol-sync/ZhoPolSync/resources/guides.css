@@ -1,0 +1,129 @@
+.zho-guide-view {
+    --zho-guide-panel: var(--zho-panel);
+    --zho-guide-border: var(--zho-border);
+    --zho-guide-heading: var(--zho-heading);
+    --zho-guide-text: var(--zho-ink);
+}
+
+.zho-guide-view #mw-content-text .mw-parser-output {
+    line-height: 1.65;
+    color: var(--zho-guide-text);
+}
+.zho-guide-view :is(.mw-first-heading, #mw-content-text .mw-parser-output .mw-heading > :is(h1, h2, h3)) {
+    color: var(--zho-guide-heading);
+}
+.zho-guide-view #mw-content-text .mw-parser-output li { margin-block: .35rem; }
+.zho-guide-view #mw-content-text .mw-parser-output > p:first-child:has(b),
+.zho-guide-directory-view #mw-content-text .mw-parser-output > p:first-child {
+    margin-block: 0 1.2rem;
+    padding: .8rem 1rem;
+    border: 1px solid var(--zho-guide-border);
+    border-inline-start: .25rem solid var(--zho-bronze);
+    border-radius: .4rem;
+    background: var(--zho-guide-panel);
+}
+.zho-guide-player #mw-content-text .mw-parser-output > .mw-heading1,
+.zho-guide-rules #mw-content-text .mw-parser-output > .mw-heading2 {
+    margin-block-start: 1.4rem;
+    padding: .6rem .8rem;
+    border: 1px solid var(--zho-guide-border);
+    border-radius: .4rem;
+    background: var(--zho-raised);
+}
+.zho-guide-view #mw-content-text .mw-parser-output .mw-heading > :is(h1, h2, h3) {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    line-height: 1.3;
+}
+.zho-guide-player #mw-content-text .mw-parser-output > .mw-heading1 > h1,
+.zho-guide-rules #mw-content-text .mw-parser-output > .mw-heading2 > h2 {
+    font-size: clamp(1.05rem, 2.4vw, 1.35rem);
+}
+.zho-guide-rules #mw-content-text .mw-parser-output > .mw-heading2 + ul {
+    margin-block: .45rem .95rem;
+    margin-inline: 0;
+    padding: .45rem .85rem .55rem 1.9rem;
+    border-inline-start: 1px solid var(--zho-guide-border);
+}
+.zho-guide-player #mw-content-text .mw-parser-output code {
+    padding: .08rem .3rem;
+    border: 1px solid var(--zho-guide-border);
+    border-radius: .25rem;
+    background: var(--zho-inset);
+    color: var(--zho-guide-heading);
+    overflow-wrap: anywhere;
+}
+.zho-guide-directory {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: .75rem;
+    align-items: start;
+    container-type: inline-size;
+}
+.zho-guide-topic {
+    min-width: 0;
+    padding: .8rem;
+    border: 1px solid var(--zho-guide-border);
+    border-radius: .45rem;
+    background: var(--zho-guide-panel);
+    overflow-wrap: anywhere;
+}
+.zho-guide-topic > .mw-heading {
+    margin: 0 0 .45rem;
+    padding-block-end: .4rem;
+    border-block-end: 1px solid var(--zho-guide-border);
+}
+.zho-guide-topic .CategoryTreeItem { padding-block: .16rem; }
+
+.zho-guide-directory > :is(.zho-guide-topic-monsters, .zho-guide-topic-skills) { grid-column: 1 / -1; }
+.zho-guide-topic:not(.zho-guide-topic-monsters) .zho-guide-shards {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
+}
+@container (min-width: 26.75rem) and (max-width: 40.49rem) {
+    .zho-guide-topic:has(#Items_and_modifiers) { grid-column: 1 / -1; }
+    .zho-guide-topic:has(#Items_and_modifiers) .CategoryTreeSection { columns: 12rem; }
+}
+.zho-guide-topic-skills .CategoryTreeSection {
+    columns: 12rem;
+    column-gap: 1.4rem;
+}
+.zho-guide-topic-skills .CategoryTreeItem { break-inside: avoid; }
+.zho-guide-shards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .6rem 1rem;
+}
+.zho-guide-shard { min-width: 0; }
+.zho-guide-shard h3 {
+    margin: .25rem 0 .45rem;
+    font-size: 1rem;
+}
+.zho-guide-topic-monsters .zho-guide-shard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    gap: .35rem;
+    align-items: start;
+}
+.zho-guide-topic-monsters .zho-guide-shard h3 { grid-column: 1 / -1; }
+.zho-guide-monsters {
+    border: 1px solid var(--zho-guide-border);
+    border-radius: .35rem;
+    background: var(--zho-inset);
+}
+.zho-guide-monsters summary {
+    padding: .4rem .55rem;
+    color: var(--zho-guide-heading);
+    cursor: pointer;
+}
+.zho-guide-monsters[open] summary { border-block-end: 1px solid var(--zho-guide-border); }
+.zho-guide-monsters .zho-guide-profile-links {
+    max-block-size: 22rem;
+    overflow: auto;
+    margin: .55rem .6rem .5rem 1.7rem;
+}
+.zho-guide-category-link {
+    display: inline-block;
+    margin: 0 .65rem .5rem;
+    font-weight: 600;
+}

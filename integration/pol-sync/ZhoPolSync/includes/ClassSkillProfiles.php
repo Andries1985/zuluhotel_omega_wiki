@@ -88,8 +88,8 @@ final class ClassSkillProfiles {
         return $skills;
     }
 
-    private static function link( string $kind, string $key, string $label ): string {
-        return Html::element( 'a', [ 'href' => Catalog::publicTitle( $kind, $key )->getLocalURL() ],
+    private static function link( string $kind, string $key, string $label, string $fragment = '' ): string {
+        return Html::element( 'a', [ 'href' => Catalog::publicTitle( $kind, $key )->getLocalURL() . $fragment ],
             Catalog::displayName( $label ) );
     }
 
@@ -141,7 +141,158 @@ final class ClassSkillProfiles {
         return $body === '' ? '' : Html::rawElement( 'section', [ 'class' => 'zho-pol-record' ], $body );
     }
 
-    private static function table( string $caption, array $headings, array $rows ): string {
+    private static function classGuide( object $row ): string {
+        $name = CatalogShard::rawKey( $row->entity_key );
+        $primary = CatalogShard::forKey( $row->entity_key ) === CatalogShard::PRIMARY;
+        $guide = self::classGuideDetails( $name, $primary );
+        if ( $guide === null ) {
+            return '';
+        }
+        [ $role, $perks, $shortcuts, $bonuses ] = $guide;
+        $powerplayer = $name === 'powerplayer';
+        $skillCount = $powerplayer ? ( $primary ? 50 : 49 ) : 8;
+        $skills = self::classSkills( $row );
+        if ( count( $skills ) !== $skillCount ) {
+            return '';
+        }
+        $links = '';
+        foreach ( $shortcuts as $id => [ $label, $fragment ] ) {
+            if ( isset( $skills[$id] ) ) {
+                $links .= Html::rawElement( 'li', [], self::link( 'skill', $skills[$id]->entity_key, $label, $fragment ) );
+            }
+        }
+        $summary = Html::element( 'h2', [], 'At a glance' ) . Html::element( 'p', [], $role ) .
+            Html::element( 'p', [], $perks ) .
+            ( $links === '' ? '' : Html::rawElement( 'ul', [ 'class' => 'zho-catalog-npc-grid' ], $links ) );
+
+        $criteria = $powerplayer ?
+            "Powerplayer levels use the combined effective points across all $skillCount listed skills." :
+            'Reach both the combined effective skill points and the minimum share shown for your eight class skills. ' .
+                'The game rounds the required share down to whole skill points.';
+        $criteria .= match ( true ) {
+            $name === 'ranger' => ' Forensic Evaluation is excluded from the Ranger share calculation.',
+            $primary && $name === 'crafter' => ' Magery and Musicianship are excluded from the Crafter share calculation.',
+            $primary && $name === 'thief' => ' Detecting Hidden and Snooping are excluded from the Thief share calculation.',
+            default => '',
+        };
+        $headings = $powerplayer ? [ 'Level', 'Average skill', 'Combined skill points', 'All-skill gain' ] :
+            [ 'Level', 'Average class skill', 'Combined class skill points', 'Share of counted skills', 'Class skill gain' ];
+        array_push( $headings, ...array_keys( $bonuses ) );
+        $levels = [];
+        for ( $level = 1; $level <= 6; $level++ ) {
+            $average = 75 + 15 * ( $level - 1 );
+            $cells = [ (string)$level, (string)$average, (string)( $skillCount * $average ) ];
+            if ( $powerplayer ) {
+                $cells[] = '×' . ( 1 + .1 * ( $level - 1 ) );
+            } else {
+                $cells[] = ( 60 + 8 * ( $level - 1 ) ) . '%';
+                $cells[] = '×' . ( 1 + .25 * $level );
+            }
+            foreach ( $bonuses as $value ) {
+                $cells[] = $value( $level );
+            }
+            $levels[] = $cells;
+        }
+        $training = $powerplayer ? 'The Powerplayer gain multiplier applies to every skill.' :
+            'The class skill gain multiplier applies when this class provides the highest applicable specialization.';
+        return $summary . Html::element( 'h2', [], 'Progression' ) .
+            Html::element( 'p', [], $criteria ) . self::table( 'Requirements and bonuses by level', $headings, $levels ) .
+            Html::element( 'p', [], $training );
+    }
+
+    private static function classGuideDetails( string $name, bool $primary ): ?array {
+        $multiplier = static fn ( int $level ): string => '×' . ( 1 + .25 * $level );
+        $stamina = static fn ( int $level ): string => (string)( 10 + 5 * $level );
+        $meleeReduction = static fn ( int $level ): string => ( 5 * $level ) . '%';
+        $bardTables = [
+            22 => [ 'Provocation creature difficulties', '#creature-difficulties' ],
+            9 => [ 'Peacemaking creature difficulties', '#creature-difficulties' ],
+        ];
+        return match ( $name ) {
+            'bard' => [
+                'Control crowds with Peacemaking, turn creatures against each other with Provocation, and support allies with archaic verses.',
+                'Level 1 unlocks the ability to perform archaic verses. Higher Bard levels widen Peacemaking’s area and restore more stamina while playing.',
+                $bardTables,
+                [ 'Peacemaking area multiplier' => $multiplier, 'Stamina per recovery tick' => $stamina ],
+            ],
+            'bladesinger' => [
+                'Fight in melee and control groups of creatures with barding skills.',
+                'Bladesinger levels reduce incoming creature melee damage and restore more stamina while playing an instrument.',
+                $bardTables,
+                [ 'Creature melee damage reduction' => $meleeReduction, 'Stamina per recovery tick' => $stamina ],
+            ],
+            'crafter' => [
+                'Gather materials and use them to make equipment, tools, and supplies.',
+                'Crafter levels improve the Blacksmithy roll for melting down equipment and increase the calculated ingot return, up to the salvage limit.',
+                [ 7 => [ 'Blacksmithy recipes', '' ], 45 => [ 'Mining materials', '' ] ],
+                [ 'Smelting ingot return multiplier before cap' => $multiplier ],
+            ],
+            'mage' => [
+                'Specialize in spellcasting, with Alchemy and Inscription for supplies and scrolls.',
+                'Mage levels increase effects such as healing and field duration through magical efficiency. They also raise astral weapon damage against creatures.',
+                [ 25 => [ 'Magery spells and requirements', '' ], 0 => [ 'Alchemy potions and requirements', '' ] ],
+                [ 'Magical efficiency multiplier' => $multiplier, 'Astral damage multiplier against creatures' => $multiplier ],
+            ],
+            'mysticarcher' => [
+                'Combine Archery with Magery. Evaluating Intelligence also contributes to bow damage.',
+                'Mystic Archer levels boost magical efficiency. ' . ( $primary ?
+                    'The long-range Archery damage penalty starts beyond 10 tiles plus one tile per Mystic Archer level.' :
+                    'The long-range Archery damage penalty starts beyond 14 tiles at every Mystic Archer level on this shard.' ),
+                [ 31 => [ 'Archery weapon requirements', '' ], 25 => [ 'Magery spells and requirements', '' ] ],
+                [ 'Magical efficiency multiplier' => $multiplier ] + ( $primary ?
+                    [ 'Long-range penalty starts beyond' => static fn ( int $level ): string => ( 10 + $level ) . ' tiles' ] : [] ),
+            ],
+            'paladin' => [
+                'Use melee weapons, Parrying, and Magery to hold the front line.',
+                'Paladin levels reduce melee damage from creatures and other players. The reduction against players starts at level 2.',
+                [ 5 => [ 'Parrying shield requirements', '' ], 25 => [ 'Magery spells and requirements', '' ] ],
+                [
+                    'Creature melee damage reduction' => $meleeReduction,
+                    'Player melee damage reduction' => static fn ( int $level ): string => ( 5 * ( $level - 1 ) ) . '%',
+                ],
+            ],
+            'powerplayer' => [
+                'Train across combat, magic, crafting, and utility skills for a generalist build.',
+                'The Powerplayer bonus starts at level 2 and increases training gains across all skills as you advance.',
+                [ 35 => [ 'Tameable creatures by requirement', '#tameable-creatures' ], 25 => [ 'Magery spells and requirements', '' ] ],
+                [],
+            ],
+            'ranger' => [
+                'Tame and care for combat pets, track creatures, and fight with a bow.',
+                'Ranger levels make taming and pet resurrection rolls easier and give successful pet bandages a chance to restore all lost health. ' .
+                    ( $primary ?
+                        'Each level also adds one tile before the long-range Archery damage penalty applies.' :
+                        'The long-range Archery damage penalty starts beyond 14 tiles at every Ranger level on this shard.' ),
+                [ 35 => [ 'Tameable creatures by requirement', '#tameable-creatures' ] ],
+                [
+                    'Taming and pet resurrection roll difficulty' => static fn ( int $level ): string => '−' . ( 2 * $level ),
+                    'Full heal chance on successful pet bandage' => static fn ( int $level ): string => ( 3 * $level ) . '%',
+                ] + ( $primary ?
+                    [ 'Long-range penalty starts beyond' => static fn ( int $level ): string => ( 14 + $level ) . ' tiles' ] : [] ),
+            ],
+            'thief' => [
+                'Sneak past enemies, pick locks, disarm traps, and steal.' . ( $primary ?
+                    ' Throwing and Tactics are class skills on this shard.' : ' Detecting Hidden and Snooping are class skills on this shard.' ),
+                'From level 1, Thieves can move 50% farther after a successful Stealth check, rounded down to whole steps.',
+                [ 33 => [ 'Stealing creature difficulties', '#creature-difficulties' ] ] + ( $primary ?
+                    [ 57 => [ 'Throwing weapon requirements', '' ] ] :
+                    [ 28 => [ 'Snooping creature difficulties', '#creature-difficulties' ] ] ),
+                [ 'Stealth steps multiplier' => static fn (): string => '×1.5' ],
+            ],
+            'warrior' => [
+                'Specialize in melee weapons, Parrying, and bandage healing.',
+                'Warrior levels reduce incoming creature melee damage and increase health restored by successful Healing bandages.',
+                [ 5 => [ 'Parrying shield requirements', '' ], 17 => [ 'Healing requirements', '' ] ],
+                [
+                    'Creature melee damage reduction' => static fn ( int $level ): string => ( 10 * $level ) . '%',
+                    'Bandage healing multiplier' => $multiplier,
+                ],
+            ],
+            default => null,
+        };
+    }
+
+    private static function table( string $caption, array $headings, array $rows, ?string $id = null ): string {
         $headers = '';
         foreach ( $headings as $heading ) {
             $headers .= Html::element( 'th', [ 'scope' => 'col' ], $heading );
@@ -154,7 +305,7 @@ final class ClassSkillProfiles {
             }
             $body .= Html::rawElement( 'tr', [], $cells );
         }
-        return Html::rawElement( 'div', [ 'class' => 'zho-skill-table-wrap' ],
+        return Html::rawElement( 'div', [ 'class' => 'zho-skill-table-wrap', 'id' => $id ],
             Html::rawElement( 'table', [ 'class' => 'wikitable zho-skill-table' ],
                 Html::element( 'caption', [], $caption ) .
                 Html::rawElement( 'thead', [], Html::rawElement( 'tr', [], $headers ) ) .
@@ -183,7 +334,8 @@ final class ClassSkillProfiles {
             $group = NpcVariants::group( $npc->entity_key, $npc->label, $npc->source_path, $npc->slayer );
             $entry = [ $required, NpcVariants::listingLabel( $npc->entity_key, $npc->label ), $npc->entity_key, $food ];
             $key = json_encode( [ $group, $required, $food ], JSON_THROW_ON_ERROR );
-            if ( !isset( $eligible[$key] ) || strnatcasecmp( $entry[2], $eligible[$key][2] ) < 0 ) {
+            $previous = $eligible[$key] ?? null;
+            if ( !$previous || strnatcasecmp( $entry[2], $previous[2] ) < 0 ) {
                 $eligible[$key] = $entry;
             }
         }
@@ -197,7 +349,7 @@ final class ClassSkillProfiles {
         }
         return Html::element( 'p', [],
             'The configured requirement is the minimum effective Animal Taming skill needed to attempt the tame.' ) .
-            self::table( 'Tameable creatures', [ 'Creature', 'Minimum Animal Taming', 'Food' ], $rows );
+            self::table( 'Tameable creatures', [ 'Creature', 'Minimum Animal Taming', 'Food' ], $rows, 'tameable-creatures' );
     }
 
     private static function creatureDifficultyTable( string $shard, int $id ): string {
@@ -264,7 +416,7 @@ final class ClassSkillProfiles {
             33 => 'The table lists configured Stealing difficulty for items generated by snooping these creatures. The item and the creature’s in-game settings can affect the attempt.',
         };
         return Html::element( 'p', [], $intro ) .
-            self::table( 'Creature difficulties', [ 'Creature', 'Base difficulty' ], $rows );
+            self::table( 'Creature difficulties', [ 'Creature', 'Base difficulty' ], $rows, 'creature-difficulties' );
     }
 
     private static function equipmentTable( string $shard, int $id ): string {
@@ -347,7 +499,7 @@ final class ClassSkillProfiles {
             $mining ? 'Ores' : 'Logs',
             $mining ? [ 'Ore', 'Harvest difficulty', 'Smelting difficulty' ] :
                 [ 'Log', 'Harvest difficulty', 'Carpentry difficulty', 'Crafting quality' ],
-            $rows
+            $rows, $mining ? 'ores' : 'logs'
         ) : '';
     }
 
@@ -483,7 +635,7 @@ final class ClassSkillProfiles {
         if ( !(int)$row->is_active ) {
             $body = Html::element( 'p', [ 'class' => 'zho-pol-retired' ], 'Retired from the current source.' );
         } elseif ( $kind === 'class' ) {
-            $body = Html::element( 'h2', [], 'Class skills' ) . self::classSkillList( $row );
+            $body = self::classGuide( $row ) . Html::element( 'h2', [], 'Class skills' ) . self::classSkillList( $row );
         } else {
             $id = (int)$row->skill_id;
             $skillData = json_decode( $row->detail ?? '', true ) ?? [];
@@ -493,6 +645,9 @@ final class ClassSkillProfiles {
             $shard = CatalogShard::forKey( $row->entity_key );
             $body = match ( true ) {
                 $id === 35 => self::tamingTable( $shard ),
+                in_array( $id, [ 7, 11, 34 ], true ) => Html::rawElement( 'p', [],
+                    CraftingPlanner::link( $shard, $id === 7 ? 'smithing' : self::RECIPE_SKILLS[$id] ) ) .
+                    self::recipeTable( $shard, self::RECIPE_SKILLS[$id] ),
                 in_array( $id, [ 20, 28, 33 ], true ) || isset( self::BARD_FIELDS[$id] ) =>
                     self::creatureDifficultyTable( $shard, $id ),
                 $id === 5 || isset( self::WEAPON_ATTRIBUTES[$id] ) => self::equipmentTable( $shard, $id ),

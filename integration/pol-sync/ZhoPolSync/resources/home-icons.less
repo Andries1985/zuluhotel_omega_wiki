@@ -1,40 +1,62 @@
 @import 'mediawiki.skin.variables.less';
 
-.zho-home .zho-home-links li > a::before {
+.zho-home .zho-home-links li > a::before,
+#vector-main-menu :is(#p-zho-sidebar-browse, #p-zho-sidebar-guides, #p-zho-sidebar-staff) .mw-list-item > a::before {
     content: "";
     flex: none;
     margin-inline-end: .4rem;
+    filter: var(--zho-icon-filter, none);
 }
 
-.zho-home .zho-home-icon-npc > a::before {
+/* New sidebar entries get an icon even before they receive a specific one. */
+:where(#vector-main-menu :is(#p-zho-sidebar-browse, #p-zho-sidebar-guides, #p-zho-sidebar-staff)) .mw-list-item > a::before {
+    .cdx-mixin-css-icon( @cdx-icon-article, #f4c96b, 1rem );
+}
+
+#n-zho-staff-commands > a::before {
+    .cdx-mixin-css-icon( @cdx-icon-articles, #f4c96b, 1rem );
+}
+
+.zho-home .zho-home-icon-npc > a::before,
+#n-zho-browse-npc > a::before {
     .cdx-mixin-css-icon( @cdx-icon-user-group, #f4c96b, 1rem );
 }
 
-.zho-home .zho-home-icon-item > a::before {
+.zho-home .zho-home-icon-item > a::before,
+#n-zho-browse-item > a::before {
     .cdx-mixin-css-icon( @cdx-icon-folder-placeholder, #f4c96b, 1rem );
 }
 
-.zho-home .zho-home-icon-skill > a::before {
+.zho-home .zho-home-icon-skill > a::before,
+#n-zho-browse-skill > a::before,
+#n-zho-vanity > a::before {
     .cdx-mixin-css-icon( @cdx-icon-star, #f4c96b, 1rem );
 }
 
-.zho-home .zho-home-icon-class > a::before {
+.zho-home .zho-home-icon-class > a::before,
+#n-zho-browse-class > a::before {
     .cdx-mixin-css-icon( @cdx-icon-user-avatar, #f4c96b, 1rem );
 }
 
-.zho-home .zho-home-icon-crafting > a::before {
+.zho-home .zho-home-icon-crafting > a::before,
+#n-zho-browse-recipe > a::before,
+#n-zho-staff-tools > a::before {
     .cdx-mixin-css-icon( @cdx-icon-settings, #f4c96b, 1rem );
 }
 
-.zho-home .zho-home-icon-house > a::before {
+.zho-home .zho-home-icon-house > a::before,
+#n-zho-browse-house > a::before {
     .cdx-mixin-css-icon( @cdx-icon-home, #f4c96b, 1rem );
 }
 
-.zho-home .zho-home-icon-guide > a::before {
+.zho-home .zho-home-icon-guide > a::before,
+#n-zho-guide-new-player > a::before {
     .cdx-mixin-css-icon( @cdx-icon-book, #f4c96b, 1rem );
 }
 
-.zho-home .zho-home-icon-rules > a::before {
+.zho-home .zho-home-icon-rules > a::before,
+#n-zho-guide-rules > a::before,
+#n-zho-moderation > a::before {
     .cdx-mixin-css-icon( @cdx-icon-article-check, #f4c96b, 1rem );
 }
 

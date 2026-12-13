@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+ZhoPolSync/locations-*.json
+ZhoPolSync/includes/staff-command-index.php
+staff-command-details.json
+staff-command-sync/

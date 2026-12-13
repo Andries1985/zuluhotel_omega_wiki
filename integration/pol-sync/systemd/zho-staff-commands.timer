@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh the Zuluhotel Omega staff command reference hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=3min
+
+[Install]
+WantedBy=timers.target

@@ -51,6 +51,9 @@ final class NpcCategories {
                 if ( isset( self::BOSS_CATEGORIES[$family] ) ) {
                     $names[] = self::BOSS_CATEGORIES[$family];
                 }
+                if ( $family === 'Daemon' ) {
+                    $names = array_diff( $names, [ self::FAMILY_CATEGORIES[$family] ] );
+                }
                 break;
             }
         }
@@ -60,14 +63,24 @@ final class NpcCategories {
     }
 
     /** Map browse categories to distinct NPC groups and the template keys eligible for each group. */
-    public static function browseIndex( string $shard ): array {
+    public static function browseIndex( string $shard, ?array &$labels = null ): array {
         $rows = Catalog::search( 'npc', '', $shard, [ ...NpcVariants::IDENTITY_FIELDS, 'detail' ] )
             ->caller( __METHOD__ )->fetchResultSet();
         $index = [];
         foreach ( $rows as $row ) {
+            if ( $labels !== null ) {
+                $labels[$row->entity_key] = NpcVariants::listingLabel( $row->entity_key, $row->label );
+            }
             $group = NpcVariants::group( $row->entity_key, $row->label, $row->source_path, $row->slayer );
             foreach ( self::browseNames( $row ) as $category ) {
                 $index[$category][$group][] = $row->entity_key;
+            }
+        }
+        if ( isset( $index['Daemon'], $index['Daemon Boss'] ) ) {
+            // A profile with a boss variant belongs on the boss tile and opens on a boss variant.
+            $index['Daemon'] = array_diff_key( $index['Daemon'], $index['Daemon Boss'] );
+            if ( !$index['Daemon'] ) {
+                unset( $index['Daemon'] );
             }
         }
         uksort( $index, 'strnatcasecmp' );
@@ -92,12 +105,23 @@ final class NpcCategories {
     }
 
     public static function hasBrowseCategory( array $variants, string $category ): bool {
+        $matches = false;
         foreach ( $variants as $variant ) {
-            if ( (int)$variant->is_active && in_array( $category, self::browseNames( $variant ), true ) ) {
-                return true;
+            if ( !(int)$variant->is_active ) {
+                continue;
+            }
+            $names = self::browseNames( $variant );
+            if ( $category === 'Daemon' && in_array( 'Daemon Boss', $names, true ) ) {
+                return false;
+            }
+            if ( in_array( $category, $names, true ) ) {
+                if ( $category !== 'Daemon' ) {
+                    return true;
+                }
+                $matches = true;
             }
         }
-        return false;
+        return $matches;
     }
 
     public static function categorize( $parser, &$text, $stripState ): void {
@@ -170,7 +194,7 @@ final class NpcCategories {
         $output->addTemplate( $title, $page->getId(), $revision?->getId() ?? 0 );
         $content = $revision?->getContent( SlotRecord::MAIN );
         if ( !$content instanceof WikitextContent ||
-            !array_intersect( $keys, NpcVariants::legacyKeys( $content->getText() ) )
+            !array_intersect( $keys, NpcVariants::legacyKeys( $content->getText(), $title ) )
         ) {
             return [];
         }

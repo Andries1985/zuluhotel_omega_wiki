@@ -12,6 +12,11 @@ use MediaWiki\Title\Title;
 final class SpecialCatalog extends SpecialPage {
     private const CATEGORY_PAGE_SIZE = 100;
     private const SEARCH_PAGE_SIZE = 50;
+    public const CRAFTS = [
+        'alchemy' => 'Alchemy', 'blacksmithy' => 'Blacksmithy', 'bowcraft' => 'Bowcraft and Fletching',
+        'carpentry' => 'Carpentry', 'cooking' => 'Cooking', 'inscription' => 'Inscription',
+        'tailoring' => 'Tailoring', 'tinkering' => 'Tinkering',
+    ];
 
     public function __construct() {
         parent::__construct( 'PolCatalog' );
@@ -25,6 +30,19 @@ final class SpecialCatalog extends SpecialPage {
         $kind = $this->getRequest()->getVal( 'type', 'npc' );
         if ( $kind === 'overview' ) {
             $this->showOverview( $shard );
+            return;
+        }
+        if ( isset( CraftingPlanner::PROFESSIONS[$kind] ) ) {
+            $label = CraftingPlanner::PROFESSIONS[$kind] . ' planner';
+            $output->setPageTitle( $label . ' (' . CatalogShard::LABELS[$shard] . ')' );
+            $output->addModules( 'ext.zhopolsync.shopping' );
+            $planner = match ( $kind ) {
+                'smithing' => BlacksmithyPlanner::render( $shard, $this->getRequest() ),
+                'tailoring' => TailoringPlanner::render( $shard, $this->getRequest() ),
+                'carpentry' => CarpentryPlanner::render( $shard, $this->getRequest() ),
+            };
+            $output->addHTML( CatalogShard::breadcrumb( $shard, 'recipe', '', $label ) .
+                CatalogShard::nav( $shard, $kind ) . CraftingPlanner::navigation( $shard, $kind ) . $planner );
             return;
         }
         if ( $kind === 'house' ) {
@@ -50,18 +68,29 @@ final class SpecialCatalog extends SpecialPage {
             return;
         }
         $category = $kind === 'npc' ? mb_substr( trim( $this->getRequest()->getVal( 'category', '' ) ), 0, 80 ) : '';
+        if ( $kind === 'recipe' ) {
+            $category = $this->getRequest()->getVal( 'category', '' );
+            $category = isset( self::CRAFTS[$category] ) ? $category : '';
+            $output->setPageTitle( 'Crafting (' . CatalogShard::LABELS[$shard] . ')' );
+        }
         $browseCategories = $kind === 'npc' && $category === '' && $search === '';
         $categoryIndex = $browseCategories || $category !== '' ? NpcCategories::browseIndex( $shard ) : [];
         $form = $this->searchForm( $shard, $kind, $search, $category );
         $breadcrumb = isset( CatalogShard::SECTIONS[$kind] ) ?
-            CatalogShard::breadcrumb( $shard, $kind, $category, $search !== '' ? 'Search results' : null ) : '';
+            CatalogShard::breadcrumb( $shard, $kind, $kind === 'recipe' ? '' : $category,
+                $search !== '' ? 'Search results' : ( $kind === 'recipe' ? self::CRAFTS[$category] ?? null : null ) ) : '';
         $navigation = $breadcrumb . CatalogShard::nav( $shard, $kind, $search, $category );
+        $planner = $kind === 'recipe' ? CraftingPlanner::navigation( $shard ) : '';
+        if ( $kind === 'recipe' && $category === '' && $search === '' ) {
+            $output->addHTML( $navigation . $planner . $form . self::craftTiles( $shard ) );
+            return;
+        }
         if ( $browseCategories ) {
             $output->addHTML( $navigation . $form . self::categoryTiles( $shard, $categoryIndex ) );
             return;
         }
 
-        $keys = $category !== '' ? array_merge( ...array_values( $categoryIndex[$category] ?? [] ) ) : null;
+        $keys = $kind === 'npc' && $category !== '' ? array_merge( ...array_values( $categoryIndex[$category] ?? [] ) ) : null;
         $pageSize = $category !== '' ? self::CATEGORY_PAGE_SIZE : self::SEARCH_PAGE_SIZE;
         $request = $this->getRequest();
         if ( $kind === 'npc' ) {
@@ -71,6 +100,9 @@ final class SpecialCatalog extends SpecialPage {
         } else {
             $skillId = $kind === 'skill' && $search !== '' ? ClassSkillProfiles::searchSkillId( $search ) : null;
             $query = Catalog::search( $kind, $skillId === null ? $search : '', $shard );
+            if ( $kind === 'recipe' && $category !== '' ) {
+                $query->andWhere( [ 'profession' => $category ] );
+            }
             if ( $kind === 'skill' ) {
                 $query->andWhere( self::playableSkillCondition() );
                 if ( $skillId !== null ) {
@@ -84,7 +116,7 @@ final class SpecialCatalog extends SpecialPage {
             'shard' => $shard, 'type' => $kind, 'category' => $category, 'q' => $search,
         ] );
         $items = '';
-        $profileContext = $category !== '' ? [ 'category' => $category ] : [];
+        $profileContext = $kind === 'npc' && $category !== '' ? [ 'category' => $category ] : [];
         foreach ( $result as $row ) {
             $items .= self::resultItem( $this->getLinkRenderer(), $kind, $row, $profileContext );
         }
@@ -94,17 +126,17 @@ final class SpecialCatalog extends SpecialPage {
             default => '',
         };
         if ( $category !== '' ) {
-            $heading = Html::element( 'h2', [], $category );
+            $heading = Html::element( 'h2', [], $kind === 'recipe' ? self::CRAFTS[$category] : $category );
         } elseif ( $shard === CatalogShard::OMEGA25 && $kind === 'item' ) {
             $heading = Html::element( 'a', [
                 'href' => Title::makeTitle( NS_CATEGORY, 'Omega 2.5 Items' )->getLocalURL(),
             ], 'Browse Omega 2.5 Items' );
         }
-        $empty = $category !== '' && !isset( $categoryIndex[$category] ) ? 'This category has no NPCs on the selected shard.' :
+        $empty = $kind === 'npc' && $category !== '' && !isset( $categoryIndex[$category] ) ? 'This category has no NPCs on the selected shard.' :
             ( $search === '' ? 'No records have been imported in this section.' : 'No records match your search.' );
-        $output->addHTML( $navigation . $form . $heading .
+        $output->addHTML( $navigation . $planner . $form . $heading .
             ( $items === '' ? Html::element( 'p', [], $empty ) : Html::rawElement( 'ul', [
-                'class' => $category !== '' || in_array( $kind, [ 'class', 'skill' ], true ) ?
+                'class' => $category !== '' || in_array( $kind, [ 'class', 'skill', 'recipe' ], true ) ?
                     'zho-catalog-npc-grid' : 'zho-pol-directory',
                 'role' => 'list',
             ], $items ) ) . $pages );
@@ -130,13 +162,14 @@ final class SpecialCatalog extends SpecialPage {
         $request = $this->getRequest();
         $category = $request->getVal( 'category', '' );
         $category = isset( PlayerItemCatalog::CATEGORIES[$category] ) ? $category : '';
+        $sources = PlayerItemCatalog::sourcesForViewer( CatalogAccess::staff( $this->getContext()->getAuthority() ) );
         $source = $request->getVal( 'source', '' );
-        $source = isset( PlayerItemCatalog::SOURCES[$source] ) ? $source : '';
+        $source = isset( $sources[$source] ) ? $source : '';
         $title = $this->getPageTitle();
         $navigation = PlayerItemCatalog::breadcrumb( $shard, $category ) .
             CatalogShard::nav( $shard, 'item', $search, $category, $source );
         $options = Html::element( 'option', [ 'value' => '' ], 'Any source' );
-        foreach ( PlayerItemCatalog::SOURCES as $key => $label ) {
+        foreach ( $sources as $key => $label ) {
             $options .= Html::element( 'option', [ 'value' => $key, 'selected' => $source === $key ], $label );
         }
         $form = Html::rawElement( 'form', [
@@ -166,18 +199,32 @@ final class SpecialCatalog extends SpecialPage {
         }
 
         $size = $category !== '' ? self::CATEGORY_PAGE_SIZE : self::SEARCH_PAGE_SIZE;
-        $query = PlayerItemCatalog::query( $shard, $search, $category, $source, [ 'entity_key', 'label', 'detail' ] );
-        $pager = CatalogPager::forQuery( $request, $query, $size );
-        $rows = $query->offset( $pager->offset )->limit( $pager->size )->caller( __METHOD__ )->fetchResultSet();
+        if ( $category === 'weapons' ) {
+            $matches = PlayerItemCatalog::weaponResults( $shard, $search, $source );
+            $pager = new CatalogPager( $request, count( $matches ), $size );
+            $rows = array_slice( $matches, $pager->offset, $pager->size );
+        } else {
+            $query = PlayerItemCatalog::query( $shard, $search, $category, $source, [ 'entity_key', 'label', 'detail' ] );
+            $pager = CatalogPager::forQuery( $request, $query, $size );
+            $rows = $query->offset( $pager->offset )->limit( $pager->size )->caller( __METHOD__ )->fetchResultSet();
+        }
         $cards = '';
         foreach ( $rows as $row ) {
             $data = PlayerItemCatalog::data( $row );
-            $types = array_intersect_key( PlayerItemCatalog::SOURCES, $data['sources'] ?? [] );
-            $detail = PlayerItemCatalog::CATEGORIES[$data['category']] ?? '';
+            $types = array_intersect_key( PlayerItemCatalog::CARD_SOURCES, $data['sources'] ?? [] );
+            $detail = $category === '' ? ( PlayerItemCatalog::CATEGORIES[$data['category']] ?? '' ) : '';
+            $damage = ( $data['category'] ?? '' ) === 'weapons' ? PlayerItemCatalog::weaponDamage( $row ) : '';
+            $labels = '';
+            foreach ( $types as $label ) {
+                $labels .= Html::element( 'small', [], $label );
+            }
             $item = Catalog::publicTitle( 'item', $row->entity_key );
-            $cards .= Html::rawElement( 'li', [], Html::element( 'a', [ 'href' => $item->getLocalURL() ],
-                PlayerItemCatalog::label( $row ) ) .
-                Html::element( 'small', [], $detail . ( $types ? ' · ' . implode( ', ', $types ) : '' ) ) );
+            $cards .= Html::rawElement( 'li', [], Html::rawElement( 'a', [ 'href' => $item->getLocalURL() ],
+                Html::element( 'strong', [], PlayerItemCatalog::label( $row ) ) .
+                ( $damage === '' ? '' : Html::rawElement( 'span', [ 'class' => 'zho-item-card-damage' ],
+                    'Damage ' . Html::element( 'b', [], $damage ) ) ) .
+                ( $detail === '' ? '' : Html::element( 'small', [], $detail ) ) .
+                ( $labels === '' ? '' : Html::rawElement( 'span', [ 'class' => 'zho-item-card-sources' ], $labels ) ) ) );
         }
         $paging = $pager->render( $title, [
             'shard' => $shard, 'type' => 'item', 'category' => $category, 'source' => $source, 'q' => $search,
@@ -185,7 +232,7 @@ final class SpecialCatalog extends SpecialPage {
         $output->addHTML( $navigation . $form .
             Html::element( 'h2', [], PlayerItemCatalog::CATEGORIES[$category] ?? 'Items' ) .
             ( $cards === '' ? Html::element( 'p', [], 'No items match these filters.' ) :
-                Html::rawElement( 'ul', [ 'class' => 'zho-catalog-npc-grid' ], $cards ) ) . $paging );
+                Html::rawElement( 'ul', [ 'class' => 'zho-catalog-npc-grid zho-item-card-grid' ], $cards ) ) . $paging );
     }
 
     private function searchForm( string $shard, string $kind, string $search, string $category ): string {
@@ -196,7 +243,7 @@ final class SpecialCatalog extends SpecialPage {
             Html::hidden( 'shard', $shard ) .
             ( $category !== '' ? Html::hidden( 'category', $category ) : '' ) .
             Html::element( 'label', [ 'for' => 'zho-catalog-query' ],
-                $category !== '' ? 'Search ' . $category : 'Search this section' ) .
+                $category !== '' ? 'Search ' . ( $kind === 'recipe' ? self::CRAFTS[$category] : $category ) : 'Search this section' ) .
             Html::input( 'q', $search, 'search', [ 'id' => 'zho-catalog-query', 'maxlength' => 100 ] ) .
             Html::element( 'button', [ 'type' => 'submit' ], 'Search' ) );
     }
@@ -214,6 +261,23 @@ final class SpecialCatalog extends SpecialPage {
                 Html::element( 'small', [], $count . ( $count === 1 ? ' NPC' : ' NPCs' ) ) ) );
         }
         return Html::element( 'h2', [], 'Browse NPC categories' ) .
+            Html::rawElement( 'ul', [ 'class' => 'zho-catalog-category-grid' ], $tiles );
+    }
+
+    private static function craftTiles( string $shard ): string {
+        $rows = Catalog::search( 'recipe', '', $shard, [ 'profession', 'count' => 'COUNT(*)' ] )
+            ->groupBy( 'profession' )->options( [ 'ORDER BY' => 'profession' ] )->caller( __METHOD__ )->fetchResultSet();
+        $tiles = '';
+        foreach ( $rows as $row ) {
+            if ( !isset( self::CRAFTS[$row->profession] ) ) {
+                continue;
+            }
+            $tiles .= Html::rawElement( 'li', [], Html::rawElement( 'a', [
+                'href' => CatalogShard::catalogUrl( $shard, 'recipe', '', $row->profession ),
+            ], Html::element( 'strong', [], self::CRAFTS[$row->profession] ) .
+                Html::element( 'small', [], $row->count . ( (int)$row->count === 1 ? ' recipe' : ' recipes' ) ) ) );
+        }
+        return Html::element( 'h2', [], 'Browse recipes by profession' ) .
             Html::rawElement( 'ul', [ 'class' => 'zho-catalog-category-grid' ], $tiles );
     }
 
@@ -255,6 +319,7 @@ final class SpecialCatalog extends SpecialPage {
                 $fields = match ( $kind ) {
                     'item' => [ 'entity_key', 'label', 'detail' ],
                     'skill' => [ 'entity_key', 'label', 'skill_id' ],
+                    'recipe' => [ 'entity_key', 'label', 'profession', 'skill_min' ],
                     default => [ 'entity_key', 'label' ],
                 };
                 $skillId = $kind === 'skill' ? ClassSkillProfiles::searchSkillId( $term ) : null;
@@ -294,9 +359,12 @@ final class SpecialCatalog extends SpecialPage {
         $title = Catalog::publicTitle( $kind, $row->entity_key );
         $label = CatalogShard::profileLabel( $kind, $row );
         $shard = CatalogShard::LABELS[CatalogShard::forKey( $row->entity_key )];
+        $summary = $kind === 'recipe' ?
+            ( self::CRAFTS[$row->profession] ?? Catalog::displayName( $row->profession ) ) .
+                ( $row->skill_min === null ? '' : " · Base difficulty {$row->skill_min}" ) :
+            ( $search || in_array( $kind, [ 'npc', 'class', 'skill' ], true ) ?
+                $shard : $shard . ' · ' . CatalogShard::rawKey( $row->entity_key ) );
         return Html::rawElement( 'li', [],
-            $renderer->makeKnownLink( $title, $label, [], $query ) . Html::element( 'small', [],
-                $search || in_array( $kind, [ 'npc', 'class', 'skill' ], true ) ?
-                    $shard : $shard . ' · ' . CatalogShard::rawKey( $row->entity_key ) ) );
+            $renderer->makeKnownLink( $title, $label, [], $query ) . Html::element( 'small', [], $summary ) );
     }
 }

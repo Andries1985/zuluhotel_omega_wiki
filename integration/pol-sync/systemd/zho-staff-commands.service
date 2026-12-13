@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh the Zuluhotel Omega Wiki staff command reference
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/share/zho-pol-sync/code/refresh_staff_commands.py %h/.local/share/zho-pol-sync
+UMask=0077
+NoNewPrivileges=yes
+TimeoutStartSec=10min

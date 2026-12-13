@@ -93,13 +93,39 @@ final class NpcVariants {
         return Title::makeTitleSafe( NS_MAIN, mb_convert_case( Catalog::npcLabel( $label ), MB_CASE_TITLE, 'UTF-8' ) );
     }
 
-    public static function legacyKeys( string $text ): array {
+    public static function activeLegacyReplacement( string $key, string $label ): ?object {
+        $stem = basename( $key );
+        $compact = str_replace( [ '_', '-' ], '', $stem );
+        if ( dirname( $key ) !== 'core' || $compact === $stem ) {
+            return null;
+        }
+        $candidate = Catalog::row( 'npc', 'core/' . $compact );
+        return $candidate && (int)$candidate->is_active &&
+            mb_strtolower( self::listingLabel( $candidate->entity_key, $candidate->label ) ) ===
+                mb_strtolower( self::listingLabel( $key, $label ) ) ? $candidate : null;
+    }
+
+    public static function legacyKeys( string $text, ?Title $title = null ): array {
         if ( !str_contains( $text, 'class="uo-profile-card"' ) ) {
             return [];
         }
-        preg_match_all( '/\[\[File:([a-z0-9][a-z0-9_-]*)\.(?:png|webp|gif|jpe?g)(?=[|\]])/i', $text, $files );
-        return array_map( static fn ( string $name ) => 'core/' . $name,
-            array_unique( array_map( 'strtolower', $files[1] ) ) );
+        preg_match_all( '/\[\[File:([a-z0-9][a-z0-9_ -]*)\.(?:png|webp|gif|jpe?g)(?=[|\]])/i', $text, $files );
+        $keys = [];
+        foreach ( array_unique( array_map( 'strtolower', $files[1] ) ) as $name ) {
+            $stem = str_replace( ' ', '_', $name );
+            $key = 'core/' . $stem;
+            $compact = str_replace( [ '_', '-' ], '', $stem );
+            if ( $title && $compact !== $stem ) {
+                $original = Catalog::row( 'npc', $key );
+                // Some legacy filenames use the page title in place of the underlying template ID.
+                if ( !$original || !(int)$original->is_active ) {
+                    $candidate = self::activeLegacyReplacement( $key, $title->getText() );
+                    $key = $candidate->entity_key ?? $key;
+                }
+            }
+            $keys[] = $key;
+        }
+        return array_values( array_unique( $keys ) );
     }
 
     public static function isStandaloneLegacyCard( string $text ): bool {

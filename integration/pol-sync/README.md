@@ -56,13 +56,25 @@ Class profiles and the existing Class guides link to the skills listed in each s
 
 A category reuses an existing legacy profile when it links to the group and is already listed there. Otherwise it uses the oldest eligible catalog record. A variant with a category of its own remains discoverable there. Both profile types use the same variant grouping, and each variant retains its stable article URL and notes.
 
+A standalone legacy NPC card opens the synced profile. If the file stem contains separators missing from the source template ID, the fallback requires the legacy page title to match the active NPC's display name.
+
 NPC display names and sort keys omit generated name markers, leftover leading commas, and leading `a`, `an`, and `the`. For example, `<random>, an Undead Pirate` appears as **Undead Pirate**. Commas within a name are preserved. The catalog keeps the original labels for source records and variant matching.
 
 On NPC article views, the page heading and browser title use the display name and shard, for example **Orc Warrior (Omega 2.5)**. The template ID remains part of the stable wiki URL and can still be used to find a specific variant.
 
 ## Wiki homepage
 
-[Main Page wikitext](wiki/Main_Page.wiki) provides the shard cards and Start Here links. [Browse Guides wikitext](wiki/Browse_Guides.wiki) contains the category trees from the previous homepage. The extension applies a device-width viewport and [homepage styling](ZhoPolSync/resources/home.css) to the current Main Page article view. The card buttons use [MediaWiki’s built-in icon library](ZhoPolSync/resources/home-icons.less). The hero uses the existing `File:Npc-body-12.gif` walking animation, hidden for readers who prefer reduced motion. The header uses the [supplied logo](ZhoPolSync/resources/logo.png), centers desktop search, and abbreviates the wordmark to **ZH Wiki** at narrow widths. Update the versioned wikitext when changing either wiki page.
+[Main Page wikitext](wiki/Main_Page.wiki) provides both shard cards, direct category tiles, and Start here links. [Browse Guides wikitext](wiki/Browse_Guides.wiki) defines the topic cards. [User:Nagash wikitext](wiki/User_Nagash.wiki) records the source for the public profile. The extension applies a device-width viewport and [homepage styling](ZhoPolSync/resources/home.css) to the current Main Page article view. The banner uses [an in-game island screenshot](ZhoPolSync/resources/home-island.webp) from the Zuluhotel Omega screenshot archive. The header uses the [supplied logo](ZhoPolSync/resources/logo.png), centers desktop search, and abbreviates the wordmark to **ZH Wiki** at narrow widths.
+
+The [Vector navigation styles](ZhoPolSync/resources/sidebar.css) define the shared palette for Light and Dark. The extension defaults new visitors to Dark through Vector's `vector-theme` user option, and the native Appearance control retains the reader's selection. Shared palette values also style the catalog, Guides and Preferences. The wordmark bypasses Vector's logo filter because it already has a theme-specific color. The search frame and GIF thumbnail background follow the same palette, while the original GIF stays animated. New Browse, Guides and Staff links get a fallback icon from [home-icons.less](ZhoPolSync/resources/home-icons.less). Add an icon next to the relevant selector there when an entry needs its own visual cue.
+
+The New Player Guide, Rules and Browse Guides share [guide styles](ZhoPolSync/resources/guides.css). Browse Guides keeps mechanics, classes and item modifiers together and lays out Skills across the available width. The class directories and Monster manual query live Cargo data using [GuideDirectory](ZhoPolSync/includes/GuideDirectory.php). Both shards have their own category expanders.
+
+When changing wikitext, compare the live revision with the tracked copy and save the old revision before publishing. Deploy the extension before adding wikitext that depends on a new parser tag. Verify the following on the live wiki after a release.
+
+- Open the homepage in a fresh browser session, switch to Light, then reload. Check the wordmark, search corners, and footer in both themes. Search for **Gelatinous Cube** to check the thumbnail background and animation.
+- Open Browse Guides at desktop and mobile widths. Check both class lists, the multicolumn Skills directory, and the **Slime Boss** expander. Its links should open the correct shard.
+- Sign in and check the header profile link, pinned sidebar, and Preferences tabs in both themes.
 
 ## Verify NPC coverage and navigation
 
@@ -75,6 +87,8 @@ On NPC article views, the page heading and browser title use the display name an
 Upload an exact portrait to MediaWiki with the NPC template ID as its filename, capitalizing the first letter. For example, use `Airelemental.gif` for `core/airelemental`. The catalog supports PNG, WebP, GIF, JPG and JPEG. An animated file takes priority over a still of the same kind of match. Animation uses the original file, and small sprites stay at their native size. When no exact portrait exists, the card can also use an uploaded body image such as `Npc-body-13.png` or an image that matches the creature name, with a representative-image label. Cards without a matching file show a placeholder.
 
 Both shards can reuse `Npc-body-<decimal-id>.gif` for the same POL body. Body sprites represent the base appearance, since NPC hues and equipment vary. Omega 2.5 uses the body IDs for its portrait lookup. To stage the supplied asset bundle, export active Cargo NPC rows as JSONL with `entity_key` and `body_id`, then run `python stage_npc_gifs.py npc_body_gifs.zip active-npcs.jsonl staged-gifs` with Pillow installed. The script reads `index.csv` from the ZIP and validates one animated walking GIF per active body marked **In use**. Copy the staged folder into the wiki container and run `php /var/www/html/maintenance/run.php importImages --extensions gif /path/to/staged-gifs` as the web user. The default import preserves existing files. The GIFs are stored in the wiki's media repository.
+
+Vector search suggestions reuse the NPC portrait lookup through MediaWiki's search thumbnail hook. Small animated portraits use the original file, and NPC results without usable artwork show the wiki crest.
 
 Dice-based values show the minimum and maximum decimal result. For Air Elemental, `1d7+26` displays as **27–33** Strength, `1d39+170` displays as **171–209** Hit points, and the typed resistance `s1d21+29` displays as **30–50** Air protection. The unprefixed formula is shown on hover. The original source value is retained in the record.
 
@@ -139,9 +153,54 @@ The Weapons tables filter the intrinsic Wrestling attack and weapons whose confi
 Structured data such as spells, potion recipes, cooking, and fishing is rebuilt from the tracked config or recognized script pattern. Omega 2.5 alchemy comes from `pkg/std/alchemy/alchemy.cfg`, which maps reagents to potions and provides each potion's roll difficulty. Cooking recipes show the configured preparation method and food value. Omega 3 Throwing uses the weapon catalog; reserved client skills without advancement are hidden from the player catalog.
 
 For rules that are implemented directly in gameplay scripts, `skill-requirements.json` records separately reviewed tables and the Git blob IDs of their source files. A source change for one skill logs a review warning for that shard and retains its previous verified table. Other skills continue importing. Before accepting a source change, review the new behavior, update the affected table and blob IDs for that shard, then preview and install the new manifest. To look up the blob ID, run `git rev-parse <commit>:<path>` in the relevant POL checkout. Malformed or unrecognized structured inputs also retain the previous usable table where one exists.
+## Crafting planner
+
+Crafting links to the Blacksmithy, Tailoring, and Carpentry planners. Players switch professions inside the planner, and each profession reads only the selected shard's records.
+
+Supported recipe pages and their output item pages open the matching planner with the recipe selected. Item links use the imported output object type, including furniture deeds, within the current shard. An item with several supported recipes shows the available plans. Tailoring selects cloth or plain leather to match the recipe when opening it directly.
+
+The crafting catalog groups recipes by profession. The shopping list combines ingredients by material and grade, with a separate list for each shard in browser storage. It links to available gathering guides and calculates ore and bolt alternatives from the quantity still needed. Use **−1** to remove one craft, **Remove all** to remove a saved line, or **Clear shopping list** to remove all plans for the current shard while retaining on-hand counts.
+
+Enter material already owned in **On hand**. Counts are saved separately by material and shard, even when removing the matching plan. **Still needed** shows the amount left to gather, and **Copy remaining** copies only materials with a positive balance.
+
+Carpentry reads the selected shard's furniture and container recipes and the wood grades already imported into Lumberjacking. Its checklist includes the primary logs and configured secondary cloth, bones, or ingots. The selected ingot grade can require additional Carpentry on both shards. On Omega 2.5 it can also raise the secondary skill roll and menu threshold. On Omega 3 the secondary skill uses the configured value. The plans link to the log items and the Lumberjacking table, and explain how many 50-piece bolts to cut when a recipe uses cloth. Workshop recipes with special station or extra skill gates are outside this first catalog. Review the calculations when `pkg/std/carpentry/carpentry.src` or `pkg/systems/crafting/include/craftmenu.inc` changes.
+
+Tailoring reads the active recipe and hide grade records already imported from `pkg/std/tailoring/tailoring.cfg`. It plans cloth and hide recipes, links active material item pages, and calculates how many 50-piece bolts to cut. Omega 2.5's cloth route leads through the bolt item page. Plain leather has the same requirements for both hide shapes. On Omega 3, the sewing menu checks the base recipe threshold and enforces the selected hide's skill gate before the craft roll. Omega 2.5 adjusts the menu threshold for the selected hide too. Its sewing menu consumes four cloth per bandage even though the recipe lists two. Review these rules when `tailoringfunctions.inc`, `make_cloth_items.src`, `craftmenu.inc`, or `scissors.src` change. The existing hourly import keeps recipe and grade data current.
+
+The planner opens from Crafting and Blacksmithy. It uses the active Blacksmithy recipe records for the selected shard, checks ingot-grade and effective skill thresholds, and calculates materials for one to 1,000 successful crafts. It shows the default cost before Power Hour discounts or failed attempts. Bone armor uses the shard's actual ingredient counts and Tinkering eligibility rule. An ore alternative appears only when the shard's active Mining data provides a matching smelting recipe input. Smelting successfully converts ore to ingots one for one, so the ore amount replaces the ingot amount as a starting material.
+
+`pol_catalog.py` imports the configured ingot grades into each shard's Blacksmithy skill record along with the recipe material updates. Until the updated importer runs, `ZhoPolSync/smithing-metals.json` supplies grades read from Omega 3 `develop` at `427abb0b9fcd` and Omega 2.5 `Live-Shard` at `ee51441a7d39`. The two menu thresholds and material consumption logic were reviewed in `pkg/std/blacksmithy/blacksmithgump.inc`, `pkg/systems/crafting/include/craftmenu.inc`, and the Omega 2.5 `pkg/std/blacksmithy/make_blacksmith_items.src`. Review the planner when those scripts change.
+
+## Class guides
+
+The ten class guides per shard use the imported class skill lists and shard-local skill pages. The reviewed progression and perk formulas are rendered in `ClassSkillProfiles.php`. They were checked on Omega 3 `develop` at `427abb0b9fcd` and Omega 2.5 `Live-Shard` at `ee51441a7d39`. Review the formulas when these scripts change. The hourly import continues to refresh the class skill lists independently.
+
+- `scripts/include/classes.inc` and `scripts/include/skillpoints.inc` define the skill totals, specialization share, and gain multipliers. Powerplayer uses a combined total for 50 skills on Omega 3 and 49 on Omega 2.5. Its all-skill multiplier begins at level 2.
+- `pkg/std/taming/taming.src` and `pkg/std/veterinary/vet.src` lower roll difficulty and define the full pet heal chance. The skill needed to attempt these actions is unchanged.
+- `pkg/systems/combat/include/hitscriptinc.inc` defines the shard-specific Archery falloff for Ranger and Mystic Archer, Mage astral damage, and creature melee mitigation for Paladin, Warrior and Bladesinger.
+- `scripts/include/spelldata.inc` applies magical efficiency for Mage and Mystic Archer. Individual spell scripts determine which effects use it.
+- `pkg/std/peacemaking/peacemaking.src`, `pkg/std/musicianship/musicianship.src`, and `pkg/opt/versebook/include/versefunctions.inc` define the Bard area and verse eligibility and the Bard and Bladesinger stamina scaling.
+- `pkg/std/healing/healing.src` defines the Warrior bandage bonus. `pkg/std/blacksmithy/meltdown.src` defines the Crafter smelting bonus. `pkg/std/stealth/stealth.src` grants Thief a flat multiplier to stealth steps.
+
+## NPC display and staff access
+
+NPC cards show shard-specific skill links and render Additional stats inline. The Animal Taming skill table and NPC cards publish taming requirements. Spawn locations are omitted.
+
+Attributes lists base hit point, mana and stamina regeneration in points per minute. It uses each shard’s 12-point default where applicable, keeps explicit zero rates on Omega 3, and shows the engine’s 300-point cap. Individual NPC instances can have runtime modifiers.
+
+The NPC spell label map is in `ZhoPolSync/npc-spell-names.json`. Use the names in the shards' `spells.cfg` files and descriptive labels for NPC-only effects mapped in `npccast.inc`. The staff drop list groups items by their displayed name, with each matching item record available inside the group.
+
+The renderer includes resistances, possible drops, magic item chance, Graphic ID and reverse creature loot links only for accounts with moderation or protection rights. Staff see a **Staff only** badge on these fields. Magic item level remains public. Raw POLData reads are available to staff and the sync bot. Cargo raw views and queries are reserved for staff, and wikitext Cargo queries cannot use the private catalog tables.
+
 ## Player item catalog
 
 The Items entry resolves separately for each shard. It uses the Omega Cache category file as the baseline for supplies. Equipable gear uses its combat definition, and storage eligibility does not control wiki visibility. The updater joins certified player acquisition evidence from active recipe records, configured merchant stock, creature loot groups, and the Mining and Lumberjacking definitions. It skips unnamed records and player-blocked equipment. Loot links show configured examples without translating selection weights into drop probabilities.
+
+Item profiles show player details and acquisition methods above the variant links. Staff can open the creature and champion reward sources at the bottom of the profile.
+The item summary highlights damage or armor, the weapon skill, the strength requirement and the primary acquisition action where applicable. Variant comparisons use each version’s own stats. The summary looks for a verified native item sprite uploaded as `Item-graphic-<four-digit lowercase hex>.png`, keyed by the configured graphic. A missing sprite leaves the summary usable without artwork.
+The Weapons catalog groups records with the same displayed name before paging and prefers the craftable record. Alternate weapon stats remain accessible through Variants. Public item cards omit staff-only acquisition sources.
+
+Omega 3 fixed Pentagram equipment rewards and their pieces come from `pkg/opt/shrinelords/include/shrinepieces.inc`. The catalog links each reward to its nine configured pieces. Omega 2.5 retains its reviewed Live-Shard reward mapping.
 
 NPC profiles show possible drops for the selected variant in a scrollable list. Item pages show the complete list of creatures with that drop, grouping variant families and opening the matching version. The importer reads the champion bag eligibility threshold and named bag rewards separately from corpse loot. Omega 2.5 equipment documented in the Info Vault Pentagram Items guide is matched by object ID and element to the Live-Shard item definitions, with links to the nine tracked pieces and the existing wiki guide. Other scripted award systems require their own source mappings.
 
@@ -151,6 +210,39 @@ The shard catalog uses numbered links with 100 results per category page and 50 
 
 The Vector sidebar uses the current catalog, search or profile to select a shard. Shared pages default to Omega 3. The two shard links open their own overviews, with the same NPCs, Items, Classes, Skills, Crafting, and Housing sections as the homepage. Section-level shard switches keep the current category, search, and acquisition filter and restart on page one. Search switches retain the search term. Moderation links require the `moderation` right. Tools & Logs requires a block, delete, or protect right.
 
+Browse Guides reads both shards’ active classes and NPCs from Cargo. Its Character classes links open the canonical class profiles. Its Monster manual uses the same category and variant grouping as the NPC catalog, with one expander per category and a link to the full catalog section.
+
+## Staff Commands
+
+`Special:PolStaffCommands` requires the wiki’s `moderation` or `protect` right. The sidebar applies the same check. MediaWiki serves the reference with caching disabled. The Copy button uses the browser clipboard on HTTPS and copies only the dot command.
+
+The separate hourly timer follows Omega 2.5 `Live-Shard` and Omega 3 `develop`. It reads `config/cmds.cfg`, conventional staff command directories, package enablement, source synopses, and configured synopses. Command counts are per configured rank and exclude player scripts and explicitly disabled packages. The refresh skips an unchanged pair of revisions and inputs. It replaces the index atomically after both shards build successfully, leaving the previous index available on failure.
+
+For a new host, stage this directory under `$HOME/.local/share/zho-pol-sync/code` with the deploy key and pinned GitHub host keys from [Host operation](#host-operation). The installed extension must be writable by the deployment user at `production/extensions/ZhoPolSync`. Run the following as that user. The first command requires administrator access and lets the user timer run when the user is logged out.
+
+```bash
+sudo loginctl enable-linger "$(id -un)"
+base="$HOME/.local/share/zho-pol-sync"
+install -d "$HOME/.config/systemd/user"
+install -m 0644 "$base/code/systemd/"zho-staff-commands.{service,timer} "$HOME/.config/systemd/user/"
+systemctl --user daemon-reload
+systemctl --user start zho-staff-commands.service
+systemctl --user enable --now zho-staff-commands.timer
+systemctl --user list-timers zho-staff-commands.timer
+```
+
+Keep any reviewed changelog details in `$base/staff-command-details.json` with mode `0600`. Use a JSON object keyed by `omega25` and `omega3`, with lowercase command names without the period as keys and plain-text descriptions as values. The entire file is optional. Write the command's current behavior and usage. Release headings and version numbers are not shown. Keep this file, the generated index, Git snapshots, keys and credentials outside the public GitHub repository. Include reviewed details in the private operations backup. The Git snapshots and generated PHP can be rebuilt.
+
+For an offline rebuild, export the two shard trees into separate `omega25/` and `omega3/` directories under one snapshot directory. Put their full commit hashes in `omega25.commit` and `omega3.commit` beside the directories. Generate the PHP into a private work directory and lint it before installing it.
+
+```bash
+python3 "$base/code/staff_commands.py" /path/to/snapshot /path/to/private/staff-command-index.php \
+  --reviewed-details "$base/staff-command-details.json"
+docker exec -i zuluhotelomega-wiki php -l < /path/to/private/staff-command-index.php
+journalctl --user -u zho-staff-commands.service -n 25
+```
+
+Omit `--reviewed-details` when you have no notes file. Verify that staff can switch shards and copy a command, and that an anonymous request to the special page returns HTTP 403. The generated index lives at `production/extensions/ZhoPolSync/includes/staff-command-index.php` on the host. A clean deployment shows a waiting-for-sync message to staff until the first index is installed.
 ## Housing
 
 The Housing cards on the homepage and shard overviews show deeds offered by the shard's configured vendors. The importer joins house deeds in `itemdesc.cfg` with active `Sells` groups in `config/mrcspawn.cfg`. Gold prices come from `VendorSellsFor` and Omega Token prices come from `VanityCost`. Storage limits come from the deed properties. Omega 3's house teleporter setting supplies the fallback for standard deeds.

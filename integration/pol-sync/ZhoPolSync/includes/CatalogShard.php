@@ -105,12 +105,10 @@ final class CatalogShard {
                 $title = Catalog::publicTitle( $kind, $key );
                 if ( $title->exists() ) {
                     $query = [];
-                    if ( $kind === 'npc' && $category !== '' &&
-                        ( NpcCategories::hasBrowseCategory( [ $record ], $category ) ||
-                            NpcCategories::hasBrowseCategory(
-                                NpcVariants::members( $key, $record->label, $record->source_path, $record->slayer ),
-                                $category
-                            ) )
+                    if ( $kind === 'npc' && $category !== '' && NpcCategories::hasBrowseCategory(
+                        NpcVariants::members( $key, $record->label, $record->source_path, $record->slayer ) ?: [ $record ],
+                        $category
+                    )
                     ) {
                         $query['category'] = $category;
                     }

@@ -13,6 +13,7 @@
 /pkg/opt/areaspawner/config/areagroups.cfg
 /pkg/opt/champspawns/config/spawns.cfg
 /pkg/opt/champspawns/include/rewards.inc
+/pkg/opt/shrinelords/include/shrinepieces.inc
 /pkg/opt/decoratefacets/decorations/**/spawnpoints.cfg
 /pkg/std/alchemy/alchemymenu.cfg
 /pkg/std/blacksmithy/blacksmithy.cfg

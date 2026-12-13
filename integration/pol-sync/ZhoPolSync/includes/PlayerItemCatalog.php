@@ -4,6 +4,7 @@ namespace MediaWiki\Extension\ZhoPolSync;
 
 use CargoUtils;
 use MediaWiki\Html\Html;
+use MediaWiki\MediaWikiServices;
 use MediaWiki\Title\Title;
 
 final class PlayerItemCatalog {
@@ -17,6 +18,10 @@ final class PlayerItemCatalog {
         'exchange' => 'Pentagram exchange',
         'vendor' => 'Vendors', 'gather' => 'Gathering',
     ];
+    private const STAFF_SOURCES = [ 'loot' => true, 'champion' => true ];
+    public const CARD_SOURCES = [
+        'craft' => 'Craftable', 'exchange' => 'Pentagram reward', 'vendor' => 'Vendor', 'gather' => 'Gathering',
+    ];
     private const SKILLS = [
         'archery' => [ 31, 'Archery' ], 'swords' => [ 40, 'Swordsmanship' ],
         'mace' => [ 41, 'Mace Fighting' ], 'fencing' => [ 42, 'Fencing' ],
@@ -26,6 +31,10 @@ final class PlayerItemCatalog {
 
     public static function data( object $row ): ?array {
         return json_decode( $row->detail ?? '', true )['player_item'] ?? null;
+    }
+
+    public static function sourcesForViewer( bool $staff ): array {
+        return $staff ? self::SOURCES : array_diff_key( self::SOURCES, self::STAFF_SOURCES );
     }
 
     public static function label( object $row ): string {
@@ -38,22 +47,30 @@ final class PlayerItemCatalog {
         return $name === '' || preg_match( '/^(?:0x[0-9a-f]+|[0-9]+)$/iD', $name ) ? 'Unnamed item' : $name;
     }
 
-    public static function linkedItems( array $keys, string $shard ): array {
+    private static function linkedItemRows( array $keys, string $shard ): iterable {
         $keys = array_values( array_unique( array_filter( $keys, static fn ( $key ) =>
             is_string( $key ) && Catalog::validKey( $key ) && CatalogShard::forKey( $key ) === $shard
         ) ) );
         if ( !$keys ) {
             return [];
         }
-        $rows = Catalog::query( 'item', [ 'entity_key' => $keys, 'is_active' => 1 ],
+        return Catalog::query( 'item', [ 'entity_key' => $keys, 'is_active' => 1 ],
             [ 'entity_key', 'label', 'grade' => "JSON_VALUE(detail, '$.player_item.variant')" ] )
             ->andWhere( self::CATEGORY_FIELD . ' IS NOT NULL' )
             ->orderBy( [ 'label', 'entity_key' ] )->caller( __METHOD__ )->fetchResultSet();
+    }
+
+    private static function itemLink( string $key, string $label, ?string $accessibleLabel = null ): string {
+        return Html::element( 'a', [
+            'href' => Catalog::publicTitle( 'item', $key )->getLocalURL(),
+            'aria-label' => $accessibleLabel,
+        ], $label );
+    }
+
+    public static function linkedItems( array $keys, string $shard ): array {
         $links = [];
-        foreach ( $rows as $item ) {
-            $links[$item->entity_key] = Html::element( 'a', [
-                'href' => Catalog::publicTitle( 'item', $item->entity_key )->getLocalURL(),
-            ], self::itemName( $item->label, $item->grade ) );
+        foreach ( self::linkedItemRows( $keys, $shard ) as $item ) {
+            $links[$item->entity_key] = self::itemLink( $item->entity_key, self::itemName( $item->label, $item->grade ) );
         }
         return $links;
     }
@@ -69,12 +86,37 @@ final class PlayerItemCatalog {
     }
 
     public static function npcDrops( array $keys, string $shard ): string {
-        $links = self::linkedItems( $keys, $shard );
-        return $links ? Html::rawElement( 'section', [ 'class' => 'zho-npc-section' ],
-            Html::element( 'h3', [], 'Possible drops (' . count( $links ) . ')' ) .
-            Html::rawElement( 'ul', [ 'class' => 'zho-npc-drop-list', 'tabindex' => '0' ], implode( '', array_map(
-                static fn ( $link ) => Html::rawElement( 'li', [], $link ), $links
-            ) ) )
+        $groups = [];
+        foreach ( self::linkedItemRows( $keys, $shard ) as $item ) {
+            $label = self::itemName( $item->label, $item->grade );
+            $name = mb_strtolower( $label );
+            $groups[$name]['label'] ??= $label;
+            $groups[$name]['keys'][] = $item->entity_key;
+        }
+        uksort( $groups, 'strnatcasecmp' );
+        $items = '';
+        foreach ( $groups as [ 'label' => $label, 'keys' => $matches ] ) {
+            $count = count( $matches );
+            if ( $count === 1 ) {
+                $entry = self::itemLink( $matches[0], $label );
+            } else {
+                $versions = '';
+                foreach ( $matches as $i => $key ) {
+                    $number = $i + 1;
+                    $versions .= Html::rawElement( 'li', [],
+                        self::itemLink( $key, "Entry $number", "$label, entry $number of $count" ) );
+                }
+                $entry = Html::rawElement( 'details', [ 'class' => 'zho-npc-drop-group' ],
+                    Html::rawElement( 'summary', [], htmlspecialchars( $label ) .
+                        Html::element( 'small', [], "$count entries" ) ) .
+                    Html::rawElement( 'ul', [], $versions ) );
+            }
+            $items .= Html::rawElement( 'li', [], $entry );
+        }
+        $heading = 'Possible drops (' . count( $groups ) . ')';
+        return $items !== '' ? Html::rawElement( 'section', [ 'class' => 'zho-npc-section zho-npc-restricted' ],
+            Html::rawElement( 'h3', [], $heading . CatalogAccess::badge() ) .
+            Html::rawElement( 'ul', [ 'class' => 'zho-npc-drop-list', 'tabindex' => '0', 'aria-label' => $heading ], $items )
         ) : '';
     }
 
@@ -83,8 +125,8 @@ final class PlayerItemCatalog {
         if ( !$links || empty( $profile['minimum_kills'] ) ) {
             return '';
         }
-        return Html::rawElement( 'details', [ 'class' => 'zho-npc-section' ],
-            Html::element( 'summary', [], 'Champion reward bag' ) .
+        return Html::rawElement( 'details', [ 'class' => 'zho-npc-section zho-npc-restricted' ],
+            Html::rawElement( 'summary', [], 'Champion reward bag' . CatalogAccess::badge() ) .
             Html::element( 'p', [], 'Requires at least ' . (int)$profile['minimum_kills'] .
                 ' credited minion kills. Bag contents vary by participation.' ) .
             Html::rawElement( 'ul', [], implode( '', array_map(
@@ -102,6 +144,9 @@ final class PlayerItemCatalog {
         $counts = [];
         foreach ( $rows as $row ) {
             $counts[$row->item_category] = (int)$row->total;
+        }
+        if ( isset( $counts['weapons'] ) ) {
+            $counts['weapons'] = count( self::weaponGroups( $shard ) );
         }
         return array_intersect_key( $counts, self::CATEGORIES );
     }
@@ -121,6 +166,56 @@ final class PlayerItemCatalog {
             $query->andWhere( "JSON_VALUE(detail, '$.player_item.base') IS NULL" );
         }
         return $query;
+    }
+
+    /** Group base weapons by their player-facing name. Keep the craftable record first when it exists. */
+    private static function weaponGroups( string $shard ): array {
+        static $byShard = [];
+        if ( !isset( $byShard[$shard] ) ) {
+            $groups = [];
+            $rows = self::query( $shard, '', 'weapons', '', [ 'entity_key', 'label', 'detail' ] )
+                ->caller( __METHOD__ )->fetchResultSet();
+            foreach ( $rows as $row ) {
+                $groups[mb_strtolower( self::label( $row ) )][] = $row;
+            }
+            $rank = static function ( object $item ): int {
+                $sources = self::data( $item )['sources'] ?? [];
+                return isset( $sources['craft'] ) ? 0 :
+                    ( array_diff_key( $sources, self::STAFF_SOURCES ) ? 1 : 2 );
+            };
+            foreach ( $groups as $name => $group ) {
+                usort( $group, static fn ( object $a, object $b ) =>
+                    [ $rank( $a ), $a->entity_key ] <=> [ $rank( $b ), $b->entity_key ] );
+                $groups[$name] = $group;
+            }
+            uksort( $groups, 'strnatcasecmp' );
+            $byShard[$shard] = $groups;
+        }
+        return $byShard[$shard];
+    }
+
+    public static function weaponResults( string $shard, string $search, string $source ): array {
+        $groups = self::weaponGroups( $shard );
+        if ( $search === '' && $source === '' ) {
+            return array_values( array_map( static fn ( array $group ) => $group[0], $groups ) );
+        }
+        $results = [];
+        $matches = self::query( $shard, $search, 'weapons', $source, [ 'entity_key', 'label', 'detail' ] )
+            ->caller( __METHOD__ )->fetchResultSet();
+        foreach ( $matches as $row ) {
+            $name = mb_strtolower( self::label( $row ) );
+            $results[$name] ??= $groups[$name][0] ?? $row;
+        }
+        uksort( $results, 'strnatcasecmp' );
+        return array_values( $results );
+    }
+
+    public static function weaponDamage( object $row ): string {
+        return NpcCard::diceRange( self::fields( $row )['damage'] ?? '' );
+    }
+
+    private static function fields( object $row ): array {
+        return array_change_key_case( array_column( ( json_decode( $row->detail, true ) ?? [] )['properties'] ?? [], 1, 0 ) );
     }
 
     public static function breadcrumb( string $shard, string $category, string $label = '' ): string {
@@ -144,13 +239,12 @@ final class PlayerItemCatalog {
             ) ) ) );
     }
 
-    private static function stats( object $row, array $detail, string $shard ): string {
-        $fields = array_change_key_case( array_column( $detail['properties'] ?? [], 1, 0 ) );
+    private static function stats( object $row, array $detail ): string {
+        $fields = self::fields( $row );
         $properties = array_change_key_case( array_column( $detail['cprops'] ?? [], 1, 0 ) );
         $attributes = $row->item_class === 'weapon' ? [
-            'Damage' => NpcCard::diceRange( $fields['damage'] ?? '' ),
             'Speed' => $fields['speed'] ?? null, 'Maximum range' => $fields['maxrange'] ?? null,
-        ] : [ 'Base armor' => $row->armor ];
+        ] : [];
         if ( isset( $fields['twohanded'] ) ) {
             $attributes['Handedness'] = (int)$fields['twohanded'] ? 'Two-handed' : 'One-handed';
         }
@@ -158,7 +252,7 @@ final class PlayerItemCatalog {
             $attributes['Blocks casting'] = (int)$fields['blockscastingifinhand'] ? 'Yes' : 'No';
         }
         foreach ( [
-            'maxhp' => 'Durability', 'strrequired' => 'Strength required',
+            'maxhp' => 'Durability',
             'dexrequired' => 'Dexterity required', 'intrequired' => 'Intelligence required',
         ] as $key => $label ) {
             $attributes[$label] = $fields[$key] ?? null;
@@ -174,24 +268,108 @@ final class PlayerItemCatalog {
                 $attributes[$label] = $match[1];
             }
         }
-        $skillName = $fields['attribute'] ?? $fields['attackattribute'] ?? $fields['skill'] ?? '';
-        $skill = self::SKILLS[strtolower( preg_replace( '/[^a-zA-Z0-9]/', '', $skillName ) )] ?? null;
         $stats = '';
-        if ( $skill !== null ) {
-            [ $id, $name ] = $skill;
-            $skillTitle = Catalog::publicTitle( 'skill', ( $shard === CatalogShard::OMEGA25 ? 'omega25/' : '' ) . $id );
-            $stats = Html::element( 'dt', [], 'Skill' ) . Html::rawElement( 'dd', [],
-                Html::element( 'a', [ 'href' => $skillTitle->getLocalURL() ], $name ) );
-        }
         foreach ( $attributes as $label => $value ) {
             if ( $value !== null && $value !== '' ) {
-                $stats .= Html::element( 'dt', [], $label ) . Html::element( 'dd', [], (string)$value );
+                $stats .= Html::rawElement( 'div', [ 'class' => 'zho-profile-stat' ],
+                    Html::element( 'dt', [], $label ) . Html::element( 'dd', [], (string)$value ) );
             }
         }
-        return $stats === '' ? '' : Html::element( 'h3', [], 'Item details' ) . Html::rawElement( 'dl', [], $stats );
+        return $stats === '' ? '' : self::itemSection( 'Item details', Html::rawElement( 'dl', [], $stats ) );
     }
 
-    public static function render( object $row ): string {
+    private static function summary( object $row, string $shard, string $action ): string {
+        $fields = self::fields( $row );
+        $stats = $row->item_class === 'weapon' ? [ 'Damage' => self::weaponDamage( $row ) ] :
+            [ 'Base armor' => $row->armor ?: '' ];
+        $skillName = $fields['attribute'] ?? $fields['attackattribute'] ?? $fields['skill'] ?? '';
+        $skill = self::SKILLS[strtolower( preg_replace( '/[^a-zA-Z0-9]/', '', $skillName ) )] ?? null;
+        if ( $skill ) {
+            [ $id, $name ] = $skill;
+            $title = Catalog::publicTitle( 'skill', ( $shard === CatalogShard::OMEGA25 ? 'omega25/' : '' ) . $id );
+            $stats['Weapon skill'] = Html::element( 'a', [ 'href' => $title->getLocalURL() ], $name );
+        }
+        $stats['Strength required'] = htmlspecialchars( $fields['strrequired'] ?? '' );
+        if ( isset( $stats['Damage'] ) ) {
+            $stats['Damage'] = htmlspecialchars( $stats['Damage'] );
+        }
+        $list = '';
+        foreach ( $stats as $name => $value ) {
+            if ( $value !== '' ) {
+                $list .= Html::rawElement( 'div', [],
+                    Html::element( 'dt', [], $name ) . Html::rawElement( 'dd', [], (string)$value ) );
+            }
+        }
+        $art = '';
+        $graphic = (int)( $row->graphic ?: $row->objtype );
+        if ( $graphic > 0 ) {
+            $title = Title::makeTitle( NS_FILE, sprintf( 'Item-graphic-%04x.png', $graphic ) );
+            $file = MediaWikiServices::getInstance()->getRepoGroup()->findFile( $title );
+            if ( $file && $file->getWidth() > 0 && $file->getHeight() > 0 ) {
+                $art = Html::rawElement( 'div', [ 'class' => 'zho-item-summary-art' ], Html::element( 'img', [
+                    'src' => $file->getUrl(), 'alt' => '', 'width' => $file->getWidth(), 'height' => $file->getHeight(),
+                    'decoding' => 'async',
+                ] ) );
+            }
+        }
+        return $list === '' && $action === '' && $art === '' ? '' :
+            Html::rawElement( 'div', [ 'class' => 'zho-item-summary' ], $art .
+                ( $list === '' ? '' : Html::rawElement( 'dl', [], $list ) ) .
+                ( $action === '' ? '' : Html::rawElement( 'div', [ 'class' => 'zho-item-primary-action' ], $action ) ) );
+    }
+
+    private static function variants( object $row, array $data, string $shard ): string {
+        $keys = array_column( $data['variants'] ?? [], 1 );
+        $base = $data['base'] ?? null;
+        if ( $base ) {
+            $keys[] = $base;
+        }
+        if ( ( $data['category'] ?? '' ) === 'weapons' && !$base ) {
+            foreach ( self::weaponGroups( $shard )[mb_strtolower( self::label( $row ) )] ?? [] as $version ) {
+                $keys[] = $version->entity_key;
+            }
+        }
+        $keys = array_values( array_diff( array_unique( $keys ), [ $row->entity_key ] ) );
+        if ( !$keys ) {
+            return '';
+        }
+        $variants = iterator_to_array(
+            Catalog::query( 'item', [ 'entity_key' => $keys, 'is_active' => 1 ], [ 'entity_key', 'label', 'detail' ] )
+                ->orderBy( [ 'label', 'entity_key' ] )->caller( __METHOD__ )->fetchResultSet(), false
+        );
+        if ( !$variants ) {
+            return '';
+        }
+        $rows = '';
+        foreach ( [ $row, ...$variants ] as $variant ) {
+            $current = $variant->entity_key === $row->entity_key;
+            $name = self::label( $variant );
+            $values = self::fields( $variant );
+            $rows .= Html::rawElement( 'tr', [], Html::rawElement( 'th', [ 'scope' => 'row' ],
+                $current ? htmlspecialchars( $name ) . Html::element( 'small', [], 'Current item' ) :
+                    self::itemLink( $variant->entity_key, $name ) ) .
+                Html::element( 'td', [], self::weaponDamage( $variant ) ?: '—' ) .
+                Html::element( 'td', [], $values['speed'] ?? '—' ) .
+                Html::element( 'td', [], $values['strrequired'] ?? '—' ) );
+        }
+        $headers = '';
+        foreach ( [ 'Weapon', 'Damage', 'Speed', 'Strength required' ] as $label ) {
+            $headers .= Html::element( 'th', [ 'scope' => 'col' ], $label );
+        }
+        return self::itemSection( 'Variants', Html::rawElement( 'div', [
+            'class' => 'zho-item-variant-scroll', 'role' => 'region', 'aria-label' => 'Weapon variant comparison', 'tabindex' => '0',
+        ], Html::rawElement( 'table', [ 'class' => 'zho-item-variant-table' ],
+            Html::rawElement( 'thead', [], Html::rawElement( 'tr', [], $headers ) ) . Html::rawElement( 'tbody', [], $rows ) ) ) );
+    }
+
+    private static function itemSection( string $name, string $body, ?string $anchor = null, bool $staffOnly = false ): string {
+        return Html::rawElement( 'section', [
+            'class' => 'zho-item-section' . ( $staffOnly ? ' zho-item-restricted' : '' ),
+            'id' => $anchor,
+        ], Html::rawElement( 'h2', [], htmlspecialchars( $name ) . ( $staffOnly ? CatalogAccess::badge() : '' ) ) . $body );
+    }
+
+    public static function render( object $row, bool $staff ): string {
         if ( !(int)$row->is_active ) {
             return Html::element( 'p', [ 'class' => 'zho-pol-retired' ], 'Retired from the current source.' );
         }
@@ -199,12 +377,21 @@ final class PlayerItemCatalog {
         $data = $detail['player_item'] ?? [];
         $shard = CatalogShard::forKey( $row->entity_key );
         $acquisition = '';
+        $staffSources = [];
+        $publicActions = [];
         $vanity = $detail['vanity'] ?? null;
         if ( $vanity !== null ) {
             $link = Html::element( 'a', [ 'href' => CatalogShard::catalogUrl( $shard, 'vanity' ) ], 'Vanity Shop' );
             $acquisition .= Html::rawElement( 'p', [], $link . ' · ' . htmlspecialchars( VanityCatalog::prices( $vanity ) ) );
+            $publicActions['vanity'] = Html::element( 'a', [
+                'class' => 'zho-crafting-entry', 'href' => CatalogShard::catalogUrl( $shard, 'vanity' ),
+            ], 'Browse Vanity Shop' );
         }
         foreach ( self::SOURCES as $kind => $label ) {
+            $restricted = isset( self::STAFF_SOURCES[$kind] );
+            if ( $restricted && !$staff ) {
+                continue;
+            }
             $entries = $data['sources'][$kind] ?? [];
             if ( !$entries ) {
                 continue;
@@ -214,14 +401,21 @@ final class PlayerItemCatalog {
                 if ( $pieces ) {
                     $guide = Html::element( 'a', [ 'href' => Title::makeTitle( NS_MAIN, 'Pentagram Items' )->getLocalURL() ],
                         'Pentagram Items' );
-                    $acquisition .= Html::element( 'h4', [], $label ) .
-                        Html::rawElement( 'p', [], 'Complete the matching Pentagram and turn it in. See ' . $guide . '.' ) .
-                        Html::rawElement( 'details', [],
+                    $instructions = $shard === CatalogShard::OMEGA25 ?
+                        'Complete the matching Pentagram and turn it in. See ' . $guide . '.' :
+                        'Complete the matching Pentagram and claim your reward from its shrine lord.';
+                    $acquisition .= Html::element( 'h3', [ 'id' => 'zho-acquire-exchange' ], $label ) .
+                        Html::rawElement( 'p', [], $instructions ) .
+                        Html::rawElement( 'details', [ 'open' => true ],
                             Html::element( 'summary', [], 'Pentagram pieces' ) .
                             Html::rawElement( 'ul', [], implode( '', array_map(
                                 static fn ( $link ) => Html::rawElement( 'li', [], $link ), $pieces
                             ) ) )
                         );
+                    $element = preg_match( '/\bof the (\w+) Element$/iD', $row->label, $match ) ? $match[1] . ' ' : '';
+                    $publicActions['exchange'] = Html::element( 'a', [
+                        'class' => 'zho-crafting-entry', 'href' => '#zho-acquire-exchange',
+                    ], "View {$element}Pentagram pieces" );
                 }
                 continue;
             }
@@ -235,11 +429,14 @@ final class PlayerItemCatalog {
                         continue;
                     }
                     $group = NpcVariants::group( $npc->entity_key, $npc->label, $npc->source_path, $npc->slayer );
-                    $links[$group] ??= Html::rawElement( 'li', [], Html::element( 'a', [
-                        'href' => Catalog::publicTitle( 'npc', $npc->entity_key )->getLocalURL(),
-                    ], CatalogShard::profileLabel( 'npc', $npc ) ) );
+                    $links[$group] ??= [
+                        CatalogShard::profileLabel( 'npc', $npc ),
+                        Catalog::publicTitle( 'npc', $npc->entity_key )->getLocalURL(),
+                    ];
                 }
-                $links = array_values( $links );
+                usort( $links, static fn ( array $a, array $b ) => strnatcasecmp( $a[0], $b[0] ) );
+                $links = array_map( static fn ( array $entry ) => Html::rawElement( 'li', [],
+                    Html::element( 'a', [ 'href' => $entry[1] ], $entry[0] ) ), $links );
             } elseif ( $kind === 'vendor' ) {
                 foreach ( $entries as $key ) {
                     $links[] = Html::element( 'li', [], ucfirst( str_replace( '_', ' ', $key ) ) );
@@ -264,24 +461,31 @@ final class PlayerItemCatalog {
             $total = $kind === 'loot' ? count( $links ) : (int)( $data['totals'][$kind] ?? count( $links ) );
             $additional = $total > count( $links ) ?
                 Html::element( 'small', [], 'Showing ' . count( $links ) . " of $total sources" ) : '';
-            $acquisition .= Html::element( 'h4', [], $label ) .
-                Html::rawElement( 'ul', [ 'class' => $kind === 'loot' ? 'zho-item-loot-creatures' : null ],
-                    implode( '', $links ) ) . $additional;
+            if ( $restricted ) {
+                $staffSources[$kind] = self::itemSection( $label,
+                    Html::rawElement( 'ul', [
+                        'class' => 'zho-item-loot-creatures', 'role' => 'list', 'tabindex' => '0',
+                        'aria-label' => $label,
+                    ], implode( '', $links ) ) . $additional, "zho-acquire-$kind", true );
+            } else {
+                $acquisition .= Html::element( 'h3', [ 'id' => "zho-acquire-$kind" ], $label ) .
+                    Html::rawElement( 'ul', [], implode( '', $links ) ) . $additional;
+                $publicActions[$kind] = Html::element( 'a', [
+                    'class' => 'zho-crafting-entry', 'href' => "#zho-acquire-$kind",
+                ], [ 'craft' => 'View crafting recipes', 'vendor' => 'See vendors', 'gather' => 'See gathering requirements' ][$kind] );
+            }
         }
-        $variants = '';
-        foreach ( $data['variants'] ?? [] as [ $grade, $key ] ) {
-            $variants .= Html::rawElement( 'li', [], Html::element( 'a',
-                [ 'href' => Catalog::publicTitle( 'item', $key )->getLocalURL() ], "$grade {$row->label}" ) );
-        }
-        if ( isset( $data['base'] ) ) {
-            $variants .= Html::rawElement( 'li', [], Html::element( 'a', [
-                'href' => Catalog::publicTitle( 'item', $data['base'] )->getLocalURL(),
-            ], self::itemName( $row->label, null ) ) );
-        }
-        $description = ItemDescriptions::render( $row, $detail );
-        return Html::rawElement( 'section', [ 'class' => 'zho-pol-record' ],
-            $description . ( $acquisition === '' ? '' : Html::element( 'h2', [], 'How to get it' ) . $acquisition ) .
-            ( $data ? self::stats( $row, $detail, $shard ) : '' ) .
-            ( $variants !== '' ? Html::element( 'h3', [], 'Variants' ) . Html::rawElement( 'ul', [], $variants ) : '' ) );
+        $primary = CraftingPlanner::itemActions( $row ) ?: ( $publicActions['craft'] ?? $publicActions['exchange'] ??
+            $publicActions['vendor'] ?? $publicActions['gather'] ?? $publicActions['vanity'] ?? '' );
+        $overview = ItemDescriptions::render( $row, $detail );
+        $cards = ( $data ? self::stats( $row, $detail ) : '' ) .
+            ( $acquisition === '' ? '' : self::itemSection( 'How to get it',
+                Html::rawElement( 'div', [ 'class' => 'zho-item-sources' ], $acquisition ) ) );
+        $content = self::summary( $row, $shard, $primary ) .
+            ( $overview === '' ? '' : Html::rawElement( 'div', [ 'class' => 'zho-item-overview' ], $overview ) ) .
+            ( $cards === '' ? '' : Html::rawElement( 'div', [ 'class' => 'zho-item-columns' ], $cards ) ) .
+            self::variants( $row, $data, $shard ) .
+            ( $staffSources['champion'] ?? '' ) . ( $staffSources['loot'] ?? '' );
+        return $content === '' ? '' : Html::rawElement( 'section', [ 'class' => 'zho-pol-record zho-pol-item' ], $content );
     }
 }

@@ -68,6 +68,10 @@ final class ShardSidebar {
             $staff[] = self::link( 'staff-tools', 'Tools & Logs',
                 SpecialPage::getTitleFor( 'SpecialPages' )->getLocalURL(), $title->isSpecial( 'SpecialPages' ) );
         }
+        if ( CatalogAccess::staff( $authority ) ) {
+            $staff[] = self::link( 'staff-commands', 'Staff Commands',
+                SpecialPage::getTitleFor( 'PolStaffCommands' )->getLocalURL(), $title->isSpecial( 'PolStaffCommands' ) );
+        }
         if ( $staff ) {
             $menu['zho-sidebar-staff'] = $staff;
         }

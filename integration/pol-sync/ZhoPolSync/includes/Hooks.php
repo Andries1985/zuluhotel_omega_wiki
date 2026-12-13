@@ -13,18 +13,26 @@ final class Hooks {
 
     public static function register(): void {
         global $wgGrantPermissions, $wgGrantPermissionGroups, $wgGroupPermissions;
-        global $wgLogos, $wgResourceBasePath;
+        global $wgLogos, $wgResourceBasePath, $wgDefaultUserOptions;
         $logo = "$wgResourceBasePath/extensions/ZhoPolSync/resources/logo.png";
         $wgLogos['1x'] = $wgLogos['icon'] = $logo;
+        $wgDefaultUserOptions['vector-theme'] = 'night';
         $wgGrantPermissions['zhopolsync']['pol-sync'] = true;
         $wgGrantPermissions['zhopolsync']['skip-moderation'] = true;
         $wgGrantPermissionGroups['zhopolsync'] = 'advanced';
         $wgGroupPermissions['zho-pol-sync']['skip-moderation'] = true;
+        $wgGroupPermissions['*']['runcargoqueries'] = false;
+        $wgGroupPermissions['sysop']['runcargoqueries'] = true;
+        $wgGroupPermissions['moderator']['runcargoqueries'] = true;
     }
 
     public static function parser( $parser ): void {
         // A MagicWord registration maps the public parser-function name.
         $parser->setFunctionHook( 'zhopol_store', [ self::class, 'store' ] );
+        $parser->setFunctionHook( 'cargo_query', [ CatalogAccess::class, 'cargoQuery' ] );
+        $parser->setFunctionHook( 'cargo_compound_query', [ CatalogAccess::class, 'cargoCompoundQuery' ] );
+        $parser->setHook( 'zho-class-directory', [ GuideDirectory::class, 'classes' ] );
+        $parser->setHook( 'zho-monster-manual', [ GuideDirectory::class, 'monsters' ] );
     }
 
     public static function moderation( $services ): void {
@@ -72,6 +80,11 @@ final class Hooks {
             $output->addModuleStyles( 'ext.zhopolsync.home' );
             $output->addBodyClasses( 'zho-home-view' );
         }
+        $guide = self::guideStyle( $output );
+        if ( $guide !== null ) {
+            $output->addModuleStyles( 'ext.zhopolsync.guides' );
+            $output->addBodyClasses( [ 'zho-guide-view', $guide ] );
+        }
         if ( self::isClassCategory( $output ) ) {
             $cards = ClassSkillProfiles::categoryCards();
             if ( $cards !== '' ) {
@@ -89,6 +102,21 @@ final class Hooks {
             !$output->getContext()->getRequest()->getCheck( 'oldid' );
     }
 
+    private static function guideStyle( $output ): ?string {
+        $title = $output->getTitle();
+        $request = $output->getContext()->getRequest();
+        if ( $title?->getNamespace() !== NS_MAIN || $request->getVal( 'action', 'view' ) !== 'view' ||
+            $request->getCheck( 'oldid' ) || $request->getCheck( 'diff' )
+        ) {
+            return null;
+        }
+        return [
+            'New_Player_Guide' => 'zho-guide-player',
+            'Rules' => 'zho-guide-rules',
+            'Browse_Guides' => 'zho-guide-directory-view',
+        ][$title->getDBkey()] ?? null;
+    }
+
     private static function isClassCategory( $output ): bool {
         $title = $output->getTitle();
         $request = $output->getContext()->getRequest();
@@ -99,7 +127,8 @@ final class Hooks {
 
     public static function catalogViewport( array &$tags, $output ): void {
         $title = $output->getTitle();
-        if ( self::isCurrentMainPage( $output ) || self::isClassCategory( $output ) || $title?->isSpecial( 'PolCatalog' ) ||
+        if ( self::isCurrentMainPage( $output ) || self::guideStyle( $output ) !== null ||
+            self::isClassCategory( $output ) || $title?->isSpecial( 'PolCatalog' ) ||
             in_array( $title?->getNamespace(),
                 [ Catalog::TYPES['class'][0], Catalog::TYPES['skill'][0], Catalog::TYPES['item'][0] ], true )
         ) {
@@ -132,6 +161,17 @@ final class Hooks {
         $output = $article->getContext()->getOutput();
         $output->enableClientCache( false );
         if ( $kind === 'npc' ) {
+            $request = $article->getContext()->getRequest();
+            if ( !(int)$row->is_active && !$request->getCheck( 'oldid' ) && !$request->getCheck( 'diff' ) &&
+                $request->getVal( 'redirect' ) !== 'no'
+            ) {
+                $replacement = NpcVariants::activeLegacyReplacement( $row->entity_key, $row->label );
+                $target = $replacement ? Catalog::publicTitle( 'npc', $replacement->entity_key ) : null;
+                if ( $target && $target->exists() ) {
+                    $output->redirect( $target->getFullURL(), 302 );
+                    return;
+                }
+            }
             $label = NpcVariants::listingLabel( $key, $row->label );
             $shard = CatalogShard::forKey( $key );
             $shardLabel = CatalogShard::LABELS[$shard];
@@ -143,13 +183,13 @@ final class Hooks {
             if ( count( $variants ) > 1 ) {
                 $output->addModules( 'ext.zhopolsync.variants' );
             }
-            $request = $article->getContext()->getRequest();
             $requestedCategory = mb_substr( trim( $request->getVal( 'category', '' ) ), 0, 80 );
             $category = $requestedCategory !== '' && NpcCategories::hasBrowseCategory( $variants, $requestedCategory ) ?
                 $requestedCategory : '';
             $catalogContext = $category !== '' ? [ 'category' => $category ] : [];
             $output->addHTML( CatalogShard::breadcrumb( $shard, 'npc', $category, $label ) .
-                self::npcCard( $row, $variants, catalogContext: $catalogContext ) .
+                self::npcCard( $row, $variants, catalogContext: $catalogContext,
+                    staff: CatalogAccess::staff( $article->getContext()->getAuthority() ) ) .
                 Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
             return;
         }
@@ -170,7 +210,8 @@ final class Hooks {
             $output->setProperty( self::PROFILE_DISPLAY_TITLE, htmlspecialchars( $label ) );
             $output->addHTML( PlayerItemCatalog::breadcrumb( $shard, $playerItem['category'] ?? '', $label ) .
                 CatalogShard::profileNav( $kind, $row, CatalogShard::profileSwitch( $kind, $row ) ) .
-                PlayerItemCatalog::render( $row ) . Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
+                PlayerItemCatalog::render( $row, CatalogAccess::staff( $article->getContext()->getAuthority() ) ) .
+                Html::element( 'h2', [ 'id' => 'zho-pol-notes' ], 'Notes' ) );
             return;
         }
         $output->addHTML( CatalogShard::profileNav( $kind, $row, CatalogShard::profileSwitch( $kind, $row ) ) );
@@ -184,14 +225,25 @@ final class Hooks {
         }
         $info = '';
         foreach ( Catalog::TYPES[$kind][3] as $field => $type ) {
+            if ( $kind === 'recipe' && $field === 'item_id' ) {
+                continue;
+            }
             $value = $field === 'objtype' ? CatalogShard::rawKey( $row->entity_key ) : $row->$field;
             if ( $value !== null && $value !== '' ) {
-                $info .= Html::element( 'dt', [], ucfirst( str_replace( '_', ' ', $field ) ) ) .
-                    Html::element( 'dd', [], (string)$value );
+                $fieldLabel = $kind === 'recipe' && $field === 'skill_min' ? 'Base crafting difficulty' :
+                    ucfirst( str_replace( '_', ' ', $field ) );
+                $info .= Html::element( 'dt', [], $fieldLabel ) .
+                    Html::element( 'dd', [], (string)( $field === 'profession' ? SpecialCatalog::CRAFTS[$value] ?? $value : $value ) );
             }
         }
         $detail = json_decode( $row->detail ?? '', true );
         $html = Html::element( 'h2', [], CatalogShard::profileLabel( $kind, $row ) );
+        if ( $kind === 'recipe' ) {
+            $output->setProperty( self::PROFILE_DISPLAY_TITLE, htmlspecialchars(
+                CatalogShard::profileLabel( $kind, $row ) . ' (' . CatalogShard::LABELS[CatalogShard::forKey( $key )] . ')'
+            ) );
+            $html .= CraftingPlanner::recipeAction( $row );
+        }
         if ( !(int)$row->is_active ) {
             $html .= Html::element( 'p', [ 'class' => 'zho-pol-retired' ], 'Retired from the current source.' );
         }
@@ -236,7 +288,7 @@ final class Hooks {
                     Html::element( 'dd', [], (string)$value );
             }
         }
-        if ( $properties !== '' ) {
+        if ( $properties !== '' && $kind !== 'recipe' ) {
             $html .= Html::rawElement( 'details', [],
                 Html::element( 'summary', [], 'POL properties' ) . Html::rawElement( 'dl', [], $properties ) );
         }
@@ -245,7 +297,7 @@ final class Hooks {
     }
 
     private static function npcCard(
-        object $row, array $variants, ?Title $legacyTitle = null, array $catalogContext = []
+        object $row, array $variants, ?Title $legacyTitle = null, array $catalogContext = [], bool $staff = false
     ): string {
         $keys = array_keys( $variants );
         $selected = array_search( $row->entity_key, $keys, true );
@@ -265,7 +317,7 @@ final class Hooks {
                 'href' => ( $legacyTitle || $index !== $selected ? $publicUrl : '' ) . '#zho-pol-notes'
             ], 'Notes for this variant' ) : '';
             $slides[$index] = Html::rawElement( 'div', [ 'class' => 'zho-npc-slide' ],
-                NpcCard::render( $variant, $portraits[$key] ?? null ) . $notes );
+                NpcCard::render( $variant, $portraits[$key] ?? null, $staff ) . $notes );
         }
         $html = '';
         if ( $total > 1 ) {
@@ -299,7 +351,7 @@ final class Hooks {
             return;
         }
         $text = $content->getText();
-        $keys = NpcVariants::legacyKeys( $text );
+        $keys = NpcVariants::legacyKeys( $text, $article->getTitle() );
         $rows = [];
         foreach ( array_slice( $keys, 0, 30 ) as $key ) {
             if ( isset( $rows[$key] ) ) {
@@ -336,6 +388,7 @@ final class Hooks {
         if ( count( $rows ) > 1 ) {
             $output->addModules( 'ext.zhopolsync.variants' );
         }
-        $output->addHTML( self::npcCard( $lead, $rows, $article->getTitle() ) );
+        $output->addHTML( self::npcCard( $lead, $rows, $article->getTitle(),
+            staff: CatalogAccess::staff( $article->getContext()->getAuthority() ) ) );
     }
 }

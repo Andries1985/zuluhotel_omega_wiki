@@ -6,6 +6,7 @@
   "zho-sidebar-guides": "Guides",
   "zho-sidebar-wiki-tools": "Wiki tools",
   "zho-sidebar-staff": "Staff",
+  "polstaffcommands": "Staff Commands",
   "right-pol-sync": "Import shard catalog records",
   "action-pol-sync": "import shard catalog records",
   "right-pol-data-write": "Edit machine-owned shard records",

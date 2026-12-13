@@ -33,12 +33,15 @@
   "Hooks": {
     "MediaWikiServices": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::moderation",
     "ParserFirstCallInit": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::parser",
+    "getUserPermissionsErrors": "MediaWiki\\Extension\\ZhoPolSync\\CatalogAccess::read",
+    "SpecialPageBeforeExecute": "MediaWiki\\Extension\\ZhoPolSync\\CatalogAccess::beforeSpecial",
     "ArticleViewHeader": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::article",
     "BeforePageDisplay": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::display",
     "OutputPageAfterGetHeadLinksArray": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::catalogViewport",
     "MovePageIsValidMove": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::noMoves",
     "SidebarBeforeOutput": "MediaWiki\\Extension\\ZhoPolSync\\ShardSidebar::build",
     "SpecialSearchResultsPrepend": "MediaWiki\\Extension\\ZhoPolSync\\SpecialCatalog::prependCatalogResults",
+    "SearchResultProvideThumbnail": "MediaWiki\\Extension\\ZhoPolSync\\NpcSearchThumbnails::provide",
     "ParserAfterParse": "MediaWiki\\Extension\\ZhoPolSync\\NpcCategories::categorize",
     "CategoryViewerGenerateLink": "MediaWiki\\Extension\\ZhoPolSync\\NpcCategories::categoryLink"
   },
@@ -46,15 +49,24 @@
     "zhoimport": "MediaWiki\\Extension\\ZhoPolSync\\ApiImport",
     "zhostatus": "MediaWiki\\Extension\\ZhoPolSync\\ApiStatus"
   },
-  "SpecialPages": { "PolCatalog": "MediaWiki\\Extension\\ZhoPolSync\\SpecialCatalog" },
+  "SpecialPages": {
+    "PolCatalog": "MediaWiki\\Extension\\ZhoPolSync\\SpecialCatalog",
+    "PolStaffCommands": "MediaWiki\\Extension\\ZhoPolSync\\SpecialStaffCommands"
+  },
   "ResourceFileModulePaths": { "localBasePath": "", "remoteExtPath": "ZhoPolSync" },
   "ResourceModules": {
     "ext.zhopolsync.catalog.styles": { "styles": ["resources/catalog.css"] },
-    "ext.zhopolsync.sidebar.styles": { "styles": ["resources/sidebar.css"] },
+    "ext.zhopolsync.sidebar.styles": { "styles": ["resources/sidebar.css", "resources/home-icons.less"] },
     "ext.zhopolsync.styles": { "styles": ["resources/catalog.css"] },
-    "ext.zhopolsync.home": { "styles": ["resources/home.css", "resources/home-icons.less"] },
+    "ext.zhopolsync.home": { "styles": ["resources/home.css"] },
+    "ext.zhopolsync.guides": { "styles": ["resources/guides.css"] },
     "ext.zhopolsync.legacyNpc": { "styles": ["resources/legacyNpc.css"] },
     "ext.zhopolsync.cargo": { "scripts": ["resources/cargo.js"] },
+    "ext.zhopolsync.shopping": { "scripts": ["resources/shopping.js"] },
+    "ext.zhopolsync.staffCommands": {
+      "scripts": ["resources/staffCommands.js"],
+      "dependencies": ["mediawiki.notification"]
+    },
     "ext.zhopolsync.variants": {
       "scripts": ["resources/variants.js"],
       "styles": ["resources/variants.css"]

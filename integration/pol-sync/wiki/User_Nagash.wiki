@@ -1,0 +1,10 @@
+I'm '''Nagash''', the host and administrator of Zuluhotel Omega. I've been part of the Ultima Online shard community since 2000, when I joined the staff of '''Zulu Hotel Canada'''. Players from those days may remember me as '''Admin Nagash (ZHC)'''.
+
+== From Zulu Hotel Canada to Omega ==
+I started staffing on Zulu Hotel Canada and went on to run Zuluhotel Omega. Omega carries on the Zulu Hotel style of Ultima Online, with custom classes, spells, resources, and crafting. Today the project includes both '''Omega 2.5''' and '''Omega 3'''.
+
+== What I do today ==
+I look after the shards, support the staff team, and help investigate problems players report. I also work on the tools and documentation we use to keep the shards running and help people find their way around.
+
+== Getting in touch ==
+For an in-game issue, use the help system. If you find a bug that could be exploited, report it privately as described in the [[Rules]]. For a wiki correction, leave a note on [[User talk:Nagash|my talk page]].

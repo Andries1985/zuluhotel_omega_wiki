@@ -1,16 +1,28 @@
 Browse the wiki's guides by topic. For shard-specific gameplay data, [[Main Page|choose your shard]].
 
+<div class="zho-guide-directory">
+<div class="zho-guide-topic">
 == Mechanics ==
 <categorytree mode="pages" hideroot="on">Mechanics</categorytree>
+</div>
 
+<div class="zho-guide-topic">
 == Character classes ==
-<categorytree mode="pages" hideroot="on">Classes</categorytree>
+<zho-class-directory />
+</div>
 
+<div class="zho-guide-topic">
 == Items and modifiers ==
 <categorytree mode="pages" hideroot="on">Items</categorytree>
+</div>
 
-== Monster manual ==
-<categorytree mode="categories" hideroot="on">NPCs</categorytree>
-
+<div class="zho-guide-topic zho-guide-topic-skills">
 == Skills ==
 <categorytree mode="pages" hideroot="on">Skills</categorytree>
+</div>
+
+<div class="zho-guide-topic zho-guide-topic-monsters">
+== Monster manual ==
+<zho-monster-manual />
+</div>
+</div>

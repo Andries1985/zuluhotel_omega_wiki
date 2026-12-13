@@ -8,6 +8,7 @@ LOOT = "config/nlootgroup.cfg"
 CACHE_CATEGORIES = "pkg/opt/omegacache/categories.cfg"
 INPUTS = {MERCHANTS, LOOT, CACHE_CATEGORIES}
 CHAMPION_REWARDS = "pkg/opt/champspawns/include/rewards.inc"
+SHRINE_REWARDS = "pkg/opt/shrinelords/include/shrinepieces.inc"
 VANITY_SCRIPT = "pkg/opt/vanityshop/vanityshop.src"
 VANITY_CATEGORIES = "pkg/opt/vanityshop/categories.cfg"
 
@@ -39,6 +40,29 @@ def objtype(value):
     if not re.fullmatch(r"(?:0x[0-9a-f]+|[0-9]+)", value, re.I):
         return None
     return int(value, 16 if value.lower().startswith("0x") else 10)
+
+
+def shrine_rewards(text):
+    """Read the fixed equipment and nine piece IDs declared by each shrine set."""
+    data = text.split("function ShrineSetData(", 1)[-1].split("endfunction", 1)[0]
+    sets = []
+    for element, fields in re.findall(r'(?ms)^\s*"([a-z]+)":\s*return struct\{(.*?)\};', data):
+        pieces = re.search(r"\bobjtypes\s*:=\s*array\{([^}]+)\}", fields)
+        weapon = re.search(r"\bweapon\s*:=\s*(0x[0-9a-f]+|0)\b", fields, re.I)
+        if not pieces or not weapon or not objtype(weapon[1]):
+            continue
+        piece_ids = [objtype(token.strip()) for token in pieces[1].split(",")]
+        if len(set(piece_ids)) != 9 or len(piece_ids) != 9 or None in piece_ids:
+            raise ValueError(f"Invalid shrine piece set: {element}")
+        equipment = [objtype(weapon[1])]
+        for armor in re.findall(r"\b(?:leather|plate)\s*:=\s*array\{([^}]+)\}", fields):
+            equipment.extend(objtype(token.strip()) for token in armor.split(","))
+        if None in equipment:
+            raise ValueError(f"Invalid shrine reward set: {element}")
+        sets.append([element, piece_ids, equipment])
+    if not sets:
+        raise ValueError("No fixed shrine rewards found")
+    return sets
 
 
 def equipment_category(row, properties, cache_category):
@@ -202,8 +226,18 @@ def add_player_items(rows, inputs, global_teleporters=None):
                 item = items.get(item_id)
                 if item and item["item_class"] in {"armor", "weapon"} and item["label"].endswith(f"of the {element} Element"):
                     sources[item_id]["exchange"].update(keys)
-        for item_id in pentagram_pieces:
-            sources.setdefault(item_id, defaultdict(set))
+    else:
+        for _, piece_ids, gear in inputs.get(SHRINE_REWARDS, []):
+            if not all(item_id in items for item_id in piece_ids):
+                continue
+            pentagram_pieces.update(piece_ids)
+            keys = {items[item_id]["key"] for item_id in piece_ids}
+            for item_id in gear:
+                item = items.get(item_id)
+                if item and item["item_class"] in {"armor", "weapon"}:
+                    sources[item_id]["exchange"].update(keys)
+    for item_id in pentagram_pieces:
+        sources.setdefault(item_id, defaultdict(set))
     champion_bag_data = inputs.get(CHAMPION_REWARDS, [])
     if champion_bag_data:
         _, minimum_kills, names = champion_bag_data[0]

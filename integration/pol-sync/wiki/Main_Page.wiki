@@ -2,17 +2,14 @@ __NOTOC__
 __NOEDITSECTION__
 <div class="zho-home">
 <div class="zho-home-intro">
-<div>
 <h1 class="zho-home-title">Zuluhotel Omega Wiki</h1>
-<p>Zuluhotel Omega is home to two custom Ultima Online shards, Omega 3 and Omega 2.5. This wiki covers getting started, character builds, crafting, housing, PvP, and monster hunting, with shard-specific details on creatures, equipment, and loot.</p>
-</div>
-<div class="zho-home-sprite">[[File:Npc-body-12.gif|alt=|link=]]</div>
+<p>Player guides for two custom Ultima Online shards. Find your class, plan a craft, or look up the creatures and equipment on your shard.</p>
 </div>
 
 <h2 class="zho-home-section">Choose your shard</h2>
 <div class="zho-home-shards">
-<div class="zho-home-card" role="group" aria-labelledby="zho-home-omega25">
-<h3 id="zho-home-omega25">Zuluhotel Omega 2.5</h3>
+<div class="zho-home-card zho-home-omega25" role="group" aria-labelledby="zho-home-omega25">
+<h3 id="zho-home-omega25">[{{fullurl:Special:PolCatalog|shard=omega25&type=overview}} Zuluhotel Omega 2.5]</h3>
 <ul class="zho-home-links">
 <li class="zho-home-icon-npc">[{{fullurl:Special:PolCatalog|shard=omega25&type=npc}} NPCs]</li>
 <li class="zho-home-icon-item">[{{fullurl:Special:PolCatalog|shard=omega25&type=item}} Items]</li>
@@ -22,8 +19,8 @@ __NOEDITSECTION__
 <li class="zho-home-icon-house">[{{fullurl:Special:PolCatalog|shard=omega25&type=house}} Housing]</li>
 </ul>
 </div>
-<div class="zho-home-card" role="group" aria-labelledby="zho-home-omega3">
-<h3 id="zho-home-omega3">Zuluhotel Omega 3</h3>
+<div class="zho-home-card zho-home-omega3" role="group" aria-labelledby="zho-home-omega3">
+<h3 id="zho-home-omega3">[{{fullurl:Special:PolCatalog|shard=omega3&type=overview}} Zuluhotel Omega 3]</h3>
 <ul class="zho-home-links">
 <li class="zho-home-icon-npc">[{{fullurl:Special:PolCatalog|shard=omega3&type=npc}} NPCs]</li>
 <li class="zho-home-icon-item">[{{fullurl:Special:PolCatalog|shard=omega3&type=item}} Items]</li>
@@ -36,9 +33,9 @@ __NOEDITSECTION__
 </div>
 
 <h2 class="zho-home-section">Start here</h2>
-<ul class="zho-home-links">
-<li class="zho-home-icon-guide">[[New Player Guide]]</li>
-<li class="zho-home-icon-rules">[[Rules]]</li>
-<li class="zho-home-icon-browse">[[Browse Guides|Browse guides]]</li>
+<ul class="zho-home-links zho-home-guides">
+<li class="zho-home-icon-guide">[[New Player Guide|<span><strong>New Player Guide</strong><small>Set up your client and take your first steps.</small></span>]]</li>
+<li class="zho-home-icon-rules">[[Rules|<span><strong>Rules</strong><small>Check the rules before you play.</small></span>]]</li>
+<li class="zho-home-icon-browse">[[Browse Guides|<span><strong>Browse guides</strong><small>Find walkthroughs for playing and crafting.</small></span>]]</li>
 </ul>
 </div>

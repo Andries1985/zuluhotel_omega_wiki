@@ -8,8 +8,8 @@ import subprocess
 from pathlib import Path, PurePosixPath
 
 from player_items import (
-    CHAMPION_REWARDS, INPUTS as PLAYER_ITEM_INPUTS, VANITY_CATEGORIES, VANITY_SCRIPT,
-    add_player_items, champion_bag, vanity_rules,
+    CHAMPION_REWARDS, INPUTS as PLAYER_ITEM_INPUTS, SHRINE_REWARDS, VANITY_CATEGORIES, VANITY_SCRIPT,
+    add_player_items, champion_bag, shrine_rewards, vanity_rules,
 )
 
 
@@ -207,7 +207,8 @@ def selected_path(path, shard="omega3"):
     recipes = OMEGA25_RECIPE_FILES if shard == "omega25" else RECIPE_FILES
     skills = OMEGA25_SKILLS if shard == "omega25" else SKILLS
     return path in spawn_files or path in recipes or path in PLAYER_ITEM_INPUTS or path in {
-        CLASSES, skills, SPELL_CIRCLES, SPELLS, CHAMPION_REWARDS, HOUSING_EXTRAS, VANITY_SCRIPT, VANITY_CATEGORIES
+        CLASSES, skills, SPELL_CIRCLES, SPELLS, CHAMPION_REWARDS, SHRINE_REWARDS, HOUSING_EXTRAS,
+        VANITY_SCRIPT, VANITY_CATEGORIES
     } or (
         path in ({OMEGA25_FISHING, OMEGA25_ALCHEMY} if shard == "omega25" else {FISH_CATCHES, POISON_BREWING})
     ) or (
@@ -254,6 +255,8 @@ def input_blocks(repo, commit, cache, shard="omega3"):
                           for symbol, value in CLASS_ID.findall(text)]
             elif path == CHAMPION_REWARDS:
                 blocks = champion_bag(text)
+            elif path == SHRINE_REWARDS:
+                blocks = shrine_rewards(text)
             elif path == VANITY_SCRIPT:
                 blocks = vanity_rules(text)
             elif path == OMEGA25_FISHING:
@@ -273,6 +276,18 @@ def input_blocks(repo, commit, cache, shard="omega3"):
         yield path, blocks
 
 
+def smithing_metals(blocks):
+    metals = {}
+    for kind, raw_key, entries in blocks:
+        fields = fields_of(entries)
+        objtype = number(raw_key)
+        difficulty = number(fields.get("difficulty"))
+        if (kind.lower() == "blacksmithy" and objtype is not None and difficulty is not None
+                and "quality" in fields and "material" not in fields and fields.get("name")):
+            metals[object_key(objtype)] = [fields["name"], difficulty]
+    return metals
+
+
 def make_catalog(inputs, shard="omega3"):
     rows = {}
     items = {}
@@ -285,6 +300,7 @@ def make_catalog(inputs, shard="omega3"):
     skill_inputs = {}
     player_item_inputs = {}
     craft_materials = {34: [], 44: []}
+    metals = {}
     global_teleporters = None
 
     def add(kind, key, label, source, data, **extra):
@@ -305,12 +321,14 @@ def make_catalog(inputs, shard="omega3"):
             if config.get("allowhouseteleporters") == "1" and config.get("limithouseteleporters") == "1":
                 global_teleporters = number(config.get("maxhouseteleporters"))
             continue
-        if path in PLAYER_ITEM_INPUTS or path in {CHAMPION_REWARDS, VANITY_SCRIPT, VANITY_CATEGORIES}:
+        if path in PLAYER_ITEM_INPUTS or path in {CHAMPION_REWARDS, SHRINE_REWARDS, VANITY_SCRIPT, VANITY_CATEGORIES}:
             player_item_inputs[path] = blocks
             continue
         if path in SKILL_DATA_FILES:
             skill_inputs[path] = blocks
             continue
+        if path == "pkg/std/blacksmithy/blacksmithy.cfg":
+            metals = smithing_metals(blocks)
         basename = PurePosixPath(path).name.lower()
         package = "core" if path == NPC_INPUT else component(path.split("/")[-3 if "/config/" in path else -2])
         for kind, raw_key, entries in blocks:
@@ -362,16 +380,22 @@ def make_catalog(inputs, shard="omega3"):
                 recipe_label = (fields.get("menu_name") or label) if omega25 or profession == "cooking" else label
                 add("recipe", key, recipe_label, path, data, profession=profession, item_id=item_id,
                     skill_min=number(fields.get("skill")))
+                ingredient_fields = fields
+                if profession == "blacksmithy":
+                    ingredient_fields = {"materialtype": "Ingots", **fields}
+                    if omega25 and number(fields.get("type")) == 99 and "material" in fields:
+                        ingredient_fields.update(comaterialtype="Bones", comaterial=fields["material"])
+                    elif "material2type" in fields and "material2" in fields:
+                        ingredient_fields.update(comaterialtype=fields["material2type"], comaterial=fields["material2"])
                 for position, (material_key, amount_key) in enumerate(
                     (("materialtype", "material"), ("comaterialtype", "comaterial")), 1
                 ):
-                    if amount_key in fields:
-                        material = fields.get(material_key, "as defined by the crafting script")
-                        if omega25 and profession == "blacksmithy" and position == 1 and fields.get("type") in {"31", "32"}:
-                            material = fields.get(material_key, "Ingots")
-                        ingredient = {"recipe_key": prefix + key, "material": material, "quantity_raw": fields[amount_key]}
+                    if amount_key in ingredient_fields:
+                        material = ingredient_fields.get(material_key, "as defined by the crafting script")
+                        ingredient = {"recipe_key": prefix + key, "material": material,
+                                      "quantity_raw": ingredient_fields[amount_key]}
                         add("ingredient", f"{key}/{position}", material, path, ingredient,
-                            parent_key=key, amount=number(fields[amount_key]), ordinal=position)
+                            parent_key=key, amount=number(ingredient_fields[amount_key]), ordinal=position)
             elif path in spawn_files and kind in {"spawn", "group", "spawndef"} or (
                 path.endswith("/spawnpoints.cfg") and kind == "decor"
             ):
@@ -424,6 +448,8 @@ def make_catalog(inputs, shard="omega3"):
             objtype=objtype, graphic=number(fields.get("graphic")), item_class=kind,
             weight=fields.get("weight"), armor=number(fields.get("ar")))
     supplement_skills(rows, prefix, skill_inputs)
+    if metals and f"skill/{prefix}7" in rows:
+        rows[f"skill/{prefix}7"]["data"]["smithing_metals"] = metals
     for skill_id, materials in craft_materials.items():
         if materials:
             rows[f"skill/{prefix}{skill_id}"]["data"]["craft_materials"] = sorted(materials, key=lambda row: (row[2], row[0]))
