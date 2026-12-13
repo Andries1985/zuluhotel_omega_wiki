@@ -101,7 +101,14 @@
 @media (pointer: coarse) {
     .zho-craft-omega-info summary { inline-size: 2.75rem; block-size: 2.75rem; }
 }
-.zho-craft-omega-build select {
+.zho-craft-omega-build [data-exceptional-fields] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem;
+}
+.zho-craft-omega-build [data-exceptional-fields][hidden] { display: none; }
+.zho-craft-omega-build :is(select, [data-quality-input]) {
+    box-sizing: border-box;
     inline-size: 100%;
     min-width: 0;
     min-height: 2.45rem;

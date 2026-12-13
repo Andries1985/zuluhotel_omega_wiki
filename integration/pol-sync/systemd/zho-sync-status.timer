@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh Zuluhotel Omega Wiki import status every five minutes
+
+[Timer]
+OnCalendar=*:0/5
+Persistent=true
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

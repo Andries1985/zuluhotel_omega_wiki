@@ -7,7 +7,8 @@ $( () => {
 	}
 
 	const { weapons, modifiers, effects, ores, stats, requested, shard, shareUrl, plannerUrl } = JSON.parse( root.dataset.settings );
-	const controls = Object.fromEntries( Array.from( root.querySelectorAll( 'select' ), ( field ) => [ field.name, field ] ) );
+	const controls = Object.fromEntries( Array.from( root.querySelectorAll( 'select, [data-quality-input]' ),
+		( field ) => [ field.name, field ] ) );
 	const name = root.querySelector( '[data-item-name]' );
 	const skill = root.querySelector( '[data-item-skill]' );
 	const details = root.querySelector( '[data-item-effects]' );
@@ -46,7 +47,8 @@ $( () => {
 	let dexterity = normalizeDexterity( params.dexterity, 100 );
 	dexInput.value = dexterity;
 	const storageKey = 'zho-craft-of-omega-comparison:' + shard;
-	let pinned = readPinned();
+	let sharedPin = readComparison( params.compare );
+	let pinned = sharedPin ?? readPinned();
 	let currentBuild;
 	const defaultOre = Object.hasOwn( ores, '0x6011' ) ? '0x6011' : Object.keys( ores )[ 0 ];
 	const defaultMode = Object.hasOwn( ores, params.ore ) ? 'crafted' : 'non-crafted';
@@ -59,7 +61,8 @@ $( () => {
 		const entries = weaponsByMode[ kind ];
 		const preferred = entries.find( ( [ key ] ) => key === base ) ||
 			entries.find( ( [ , item ] ) => item.base.name === 'Axe' ) || entries[ 0 ];
-		return { base: preferred?.[ 0 ], variant: '', ore: defaultOre, modifier: 'none', effect: 'none', blood: 0, theurgy: '' };
+		return { base: preferred?.[ 0 ], variant: '', ore: defaultOre, quality: 'standard', armsLore: 0, crafter: 0,
+			modifier: 'none', effect: 'none', blood: 0, theurgy: '' };
 	}
 
 	function restore( kind, saved = {} ) {
@@ -68,6 +71,9 @@ $( () => {
 		const effect = saved.effect === 'assassin' ? 'slayer-35' : saved.effect;
 		state.variant = Object.hasOwn( variants, saved.variant ) ? saved.variant : '';
 		state.ore = Object.hasOwn( ores, saved.ore ) ? saved.ore : defaultOre;
+		state.quality = saved.quality === 'exceptional' ? 'exceptional' : 'standard';
+		state.armsLore = normalizeDexterity( saved.armsLore, 0 );
+		state.crafter = /^[0-6]$/.test( String( saved.crafter ) ) ? Number( saved.crafter ) : 0;
 		state.modifier = Object.hasOwn( modifiers, saved.modifier ) ? saved.modifier : 'none';
 		state.effect = Object.hasOwn( effects, effect ) ? effect : 'none';
 		state.blood = /^[0-6]$/.test( String( saved.blood ) ) ? Number( saved.blood ) : 0;
@@ -115,6 +121,7 @@ $( () => {
 		for ( const group of modeFields ) {
 			group.hidden = group.dataset.buildFields !== mode;
 		}
+		root.querySelector( '[data-exceptional-fields]' ).hidden = draft.quality !== 'exceptional';
 	}
 
 	function format( value ) {
@@ -172,19 +179,36 @@ $( () => {
 		}
 	}
 
-	function readPinned() {
+	function readComparison( raw ) {
+		if ( !raw || raw.length > 4096 ) {
+			return null;
+		}
 		try {
-			const entry = JSON.parse( localStorage.getItem( storageKey ) );
-			if ( entry && typeof entry.name === 'string' &&
-				stats.every( ( stat ) => typeof entry.stats?.[ stat ] === 'string' ) &&
-				Array.isArray( entry.effects ) && entry.effects.every( ( row ) =>
-					Array.isArray( row ) && row.length === 2 && row.every( ( value ) => typeof value === 'string' ) ) ) {
-				return entry;
+			const entry = JSON.parse( raw );
+			if ( entry && typeof entry.name === 'string' && entry.name.length <= 160 &&
+				( entry.mode === undefined || Object.values( modes ).includes( entry.mode ) ) &&
+				( entry.skill === undefined || ( typeof entry.skill === 'string' && entry.skill.length <= 80 ) ) &&
+				stats.every( ( stat ) => typeof entry.stats?.[ stat ] === 'string' &&
+					entry.stats[ stat ].length <= 40 && ( entry.stats[ stat ] === '—' || statRange( entry.stats[ stat ] ) ) ) &&
+				Array.isArray( entry.effects ) && entry.effects.length <= 20 && entry.effects.every( ( row ) =>
+					Array.isArray( row ) && row.length === 2 &&
+					row.every( ( value ) => typeof value === 'string' && value.length <= 320 ) ) ) {
+				const { name: title, mode: buildMode, skill: buildSkill, stats: buildStats, effects: buildEffects } = entry;
+				return { name: title, mode: buildMode, skill: buildSkill,
+					stats: Object.fromEntries( stats.map( ( stat ) => [ stat, buildStats[ stat ] ] ) ), effects: buildEffects };
 			}
 		} catch {
-			// Comparison remains available for the current page when browser storage is blocked.
+			// A malformed shared build cannot be used for comparison.
 		}
 		return null;
+	}
+
+	function readPinned() {
+		try {
+			return readComparison( localStorage.getItem( storageKey ) );
+		} catch {
+			return null;
+		}
 	}
 
 	function storePinned( entry ) {
@@ -283,9 +307,18 @@ $( () => {
 		const bonus = lootBonus + ritualBonus;
 		const [ suffix ] = Object.values( modifiers ).find( ( [ , amount ] ) => amount === bonus );
 		const fury = theurgy && theurgy !== 'racial' ? theurgy[ 0 ].toUpperCase() + theurgy.slice( 1 ) : '';
-		const qualityBonus = ore ? Math.round( Math.max( 0, ore.quality - 1 ) * 1500 ) / 100 : 0;
-		const preview = { ...selected, damage: selected.damage.map( ( value ) => Number( ( value + bonus + qualityBonus ).toFixed( 2 ) ) ) };
-		name.textContent = [ explanation && effect, ore?.name, selected.name, fury && 'of ' + fury + ' Fury', bonus && suffix ]
+		const exceptional = ore && draft.quality === 'exceptional';
+		const classBonus = exceptional ? 1 + .25 * draft.crafter : 1;
+		const multiplier = exceptional ? Math.trunc( ( 5 + Math.trunc( draft.armsLore / 10 ) ) * classBonus ) : 0;
+		const quality = ore ? Math.floor( Math.round( ore.quality * 100 ) * ( 100 + multiplier ) / 100 ) : 100;
+		const qualityBonus = Math.max( 0, quality - 100 ) * 15 / 100;
+		const speedBonus = exceptional && selected.exceptionalSpeed ? Math.trunc( classBonus * 8 ) : 0;
+		const preview = { ...selected,
+			speed: selected.speed === null ? null : selected.speed + speedBonus,
+			damage: selected.damage.map( ( value ) => Number( ( value + bonus + qualityBonus ).toFixed( 2 ) ) )
+		};
+		name.textContent = [ exceptional && 'Exceptional', explanation && effect, ore?.name, selected.name,
+			fury && 'of ' + fury + ' Fury', bonus && suffix ]
 			.filter( Boolean ).join( ' ' );
 		skill.textContent = selected.skill;
 		itemLink.href = selected.url;
@@ -312,6 +345,7 @@ $( () => {
 		referenceHeader.querySelector( '[data-build-meta]' ).textContent = [ savedMode, pinned?.skill ].filter( Boolean ).join( ' · ' );
 		currentHeader.querySelector( '[data-build-meta]' ).textContent = [ modes[ mode ], selected.skill ].filter( Boolean ).join( ' · ' );
 		saveButton.textContent = pinned ? 'Replace saved build' : 'Save for comparison';
+		copyButton.textContent = pinned ? 'Copy comparison link' : 'Copy build link';
 		removeButton.hidden = !pinned;
 		const appliedEffects = [];
 		const addEffect = ( label, text ) => appliedEffects.push( [ label, text ] );
@@ -343,7 +377,11 @@ $( () => {
 		}
 		if ( ore ) {
 			addEffect( 'Ingot requirement', 'Blacksmithy ' + ore.difficulty );
-			addEffect( 'Quality', ore.quality.toFixed( 2 ) + ' · +' + qualityBonus + ' weapon damage' );
+			addEffect( 'Quality', ( quality / 100 ).toFixed( 2 ) + ' · +' + qualityBonus + ' weapon damage' );
+			if ( exceptional ) {
+				addEffect( 'Exceptional crafting', 'Arms Lore ' + draft.armsLore + ' · Crafter level ' + draft.crafter +
+					( speedBonus ? ' · +' + speedBonus + ' weapon speed' : '' ) );
+			}
 			if ( Object.keys( ore.elements ).length ) {
 				addEffect( 'Damage mix', oreDamage( ore.elements ) );
 			}
@@ -355,6 +393,7 @@ $( () => {
 		renderEffects();
 		const current = new URL( location.href );
 		setBuildParams( current );
+		setComparisonParam( current, sharedPin );
 		history.replaceState( { ...history.state, zhoCraftOfOmega: drafts }, '', current );
 		for ( const link of shardLinks ) {
 			const url = new URL( link.href );
@@ -364,12 +403,18 @@ $( () => {
 	}
 
 	saveButton.addEventListener( 'click', () => {
+		sharedPin = null;
 		const saved = storePinned( currentBuild );
 		render();
 		status.textContent = saved ? 'Build saved for comparison on this shard.' : 'Build pinned for this page.';
 	} );
 	removeButton.addEventListener( 'click', () => {
-		storePinned( null );
+		if ( sharedPin ) {
+			sharedPin = null;
+			pinned = null;
+		} else {
+			storePinned( null );
+		}
 		render();
 		saveButton.focus();
 		status.textContent = 'Saved build removed from the comparison.';
@@ -377,17 +422,27 @@ $( () => {
 	copyButton.addEventListener( 'click', async () => {
 		const url = new URL( shareUrl, location.origin );
 		setBuildParams( url );
+		setComparisonParam( url, pinned );
 		try {
 			await navigator.clipboard.writeText( url.href );
 			linkField.hidden = true;
-			status.textContent = 'Build link copied.';
+			status.textContent = pinned ? 'Comparison link copied.' : 'Build link copied.';
 		} catch {
 			linkField.value = url.href;
 			linkField.hidden = false;
 			linkField.select();
-			status.textContent = 'Copy the selected link to share this build.';
+			status.textContent = pinned ? 'Copy the selected link to share this comparison.' :
+				'Copy the selected link to share this build.';
 		}
 	} );
+
+	function setComparisonParam( url, entry ) {
+		if ( entry ) {
+			url.searchParams.set( 'compare', JSON.stringify( entry ) );
+		} else {
+			url.searchParams.delete( 'compare' );
+		}
+	}
 
 	function setBuildParams( url ) {
 		const draft = drafts[ mode ];
@@ -395,11 +450,14 @@ $( () => {
 		url.searchParams.set( 'q', mode === 'non-crafted' && draft.variant ? draft.variant : draft.base );
 		url.searchParams.set( 'base', draft.base );
 		url.searchParams.set( 'dexterity', dexterity );
-		const keys = mode === 'crafted' ? [ 'ore' ] : [ 'modifier', 'effect' ];
+		const keys = mode === 'crafted' ? [ 'ore', 'quality' ] : [ 'modifier', 'effect' ];
+		if ( mode === 'crafted' && draft.quality === 'exceptional' ) {
+			keys.push( 'armsLore', 'crafter' );
+		}
 		if ( controls.blood ) {
 			keys.push( 'blood', 'theurgy' );
 		}
-		for ( const field of [ 'ore', 'modifier', 'effect', 'blood', 'theurgy' ] ) {
+		for ( const field of [ 'ore', 'quality', 'armsLore', 'crafter', 'modifier', 'effect', 'blood', 'theurgy' ] ) {
 			if ( keys.includes( field ) ) {
 				url.searchParams.set( field, draft[ field ] );
 			} else {
@@ -454,7 +512,7 @@ $( () => {
 			const grade = weapons[ draft.base ].variants[ draft.variant ]?.label;
 			draft.variant = Object.entries( weapons[ value ].variants ).find( ( [ , variant ] ) => variant.label === grade )?.[ 0 ] ?? '';
 		}
-		draft[ field ] = field === 'blood' ? Number( value ) : value;
+		draft[ field ] = field === 'armsLore' ? normalizeDexterity( value, draft.armsLore ) : value;
 		updateControls();
 		render();
 	} );

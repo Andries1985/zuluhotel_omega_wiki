@@ -1,0 +1,9 @@
+[Unit]
+Description=Publish last successful Zuluhotel Omega Wiki imports
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/share/zho-pol-sync/code/refresh_sync_status.py %h/.local/share/zho-pol-sync
+UMask=0077
+NoNewPrivileges=yes
+TimeoutStartSec=90s

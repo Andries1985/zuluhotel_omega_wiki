@@ -71,6 +71,8 @@ final class ShardSidebar {
         if ( CatalogAccess::staff( $authority ) ) {
             $staff[] = self::link( 'staff-commands', 'Staff Commands',
                 SpecialPage::getTitleFor( 'PolStaffCommands' )->getLocalURL(), $title->isSpecial( 'PolStaffCommands' ) );
+            $staff[] = self::link( 'sync-status', 'Shard Sync Status',
+                SpecialPage::getTitleFor( 'PolSyncStatus' )->getLocalURL(), $title->isSpecial( 'PolSyncStatus' ) );
         }
         if ( $staff ) {
             $menu['zho-sidebar-staff'] = $staff;

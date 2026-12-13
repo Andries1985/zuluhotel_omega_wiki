@@ -224,7 +224,9 @@ Open **Craft of Omega** from Crafting, Weapons, or a supported weapon profile. T
 
 **Crafted** and **Non-crafted** have independent builds. The URL carries the active build so it can be refreshed or shared. Switching modes retains both builds in the current history entry. **Reset build** keeps the selected base weapon, clears the active build's modifiers and rituals, and returns a crafted weapon to Iron. The info icons beside Ingot grade and Blood Seeking applications open their help. Press Escape or click outside to dismiss it.
 
-**Save for comparison** pins one preview per shard in the current browser. The comparison labels both builds above their stats and shows changes from the saved build. The effects panels sit side by side where space allows and stack on narrow screens. **Copy build link** shares the active build URL. On a crafted weapon with one supported Blacksmithy recipe, **Open in Blacksmithy planner** passes the recipe and selected ingot grade to the planner.
+**Save for comparison** pins one preview per shard in the current browser. The comparison labels both builds above their stats and shows changes from the saved build. The effects panels sit side by side where space allows and stack on narrow screens. **Copy build link** shares the active build URL. When a comparison is open, **Copy comparison link** includes the saved build’s name, stats and effects along with the active build settings. Opening the link leaves the recipient’s browser-saved build intact. On a crafted weapon with one supported Blacksmithy recipe, **Open in Blacksmithy planner** passes the recipe and selected ingot grade to the planner.
+
+Choose **Exceptional** under Crafting quality to enter effective Arms Lore and Crafter level. On both shards, the preview adds `5 + trunc(Arms Lore / 10)` percent to ingot quality, scaled by the Crafter multiplier `1 + 0.25 × level`. It truncates the scaled percentage to a whole number and the resulting quality to two decimal places. Weapon damage gains `15 × (quality − 1)`. Weapons with a configured hit script also gain `8 × (1 + 0.25 × level)` speed. The preview uses the ingot grade’s configured starting quality and assumes the craft rolls exceptional.
 
 The shared **Dexterity** input starts at 100 and applies to the base or saved build and the active preview. **Estimated DPS** divides average weapon damage by POL's speed-based swing interval, `15000 / ((Dexterity + 100) × weapon speed)` seconds. It assumes every swing hits and excludes character damage bonuses, target defenses, and procs. Saved builds keep their original weapon stats and recalculate at the current Dexterity. The build URL retains the Dexterity setting.
 
@@ -234,9 +236,11 @@ The [source exporter](export_craft_of_omega.py) reads each shard’s slayers, in
 python export_craft_of_omega.py /path/to/zuluhotel_omega_2.5 /path/to/zuluhotel_omega_3
 ```
 
-Omega 3 also previews Blood Seeking, Advanced Theurgy, Perilous Theurgy, and Racial Theurgy. Blood Seeking advances damage in +5 steps up to a total bonus of +30. Advanced Theurgy uses the next indexed variant. Perilous and Racial Theurgy require a weapon without another special hit effect. Racial Theurgy binds a randomly selected slayer family, while Executor ingots choose a family per hit. Omega 2.5 `Live-Shard` has no active equivalent ritual package. The old Ritual of Enhancement entry also remains disabled on Omega 3. Armor rituals, exceptional or refined ingot quality, combat defenses, acquisition sources, and drop odds are outside the weapon preview.
+Omega 3 also previews Blood Seeking, Advanced Theurgy, Perilous Theurgy, and Racial Theurgy. Blood Seeking advances damage in +5 steps up to a total bonus of +30. Advanced Theurgy uses the next indexed variant. Perilous and Racial Theurgy require a weapon without another special hit effect. Racial Theurgy binds a randomly selected slayer family, while Executor ingots choose a family per hit. Omega 2.5 `Live-Shard` has no active equivalent ritual package. The old Ritual of Enhancement entry also remains disabled on Omega 3.
 
 To verify a release, compare the Stygian Axe of Power on both shards. Check 24–48 damage and 50 speed. On Omega 3, apply Blood Seeking twice to reach 34–58 damage. Select Pyrite for a smithable weapon and verify the +4.5 quality bonus, 20% fire damage, and the Ophidian and Terathan slayer. Check that selecting Assassin’s prevents a simultaneous Theurgy hit effect.
+
+On each shard, preview an exceptional New Zulu War Hammer at effective Arms Lore 100 and Crafter level 4. Check quality 3.12, +31.8 damage and +16 speed. Save the build, switch modes and copy the comparison link. Open it in a fresh browser session and verify both builds, the Dexterity setting and the DPS recalculation.
 
 The Vector sidebar uses the current catalog, search or profile to select a shard. Shared pages default to Omega 3. The two shard links open their own overviews, with the same NPCs, Items, Classes, Skills, Crafting, and Housing sections as the homepage. Section-level shard switches keep the current category, search, and acquisition filter and restart on page one. Search switches retain the search term. Moderation links require the `moderation` right. Tools & Logs requires a block, delete, or protect right.
 
@@ -262,6 +266,24 @@ systemctl --user list-timers zho-staff-commands.timer
 ```
 
 Keep any reviewed changelog details in `$base/staff-command-details.json` with mode `0600`. Use a JSON object keyed by `omega25` and `omega3`, with lowercase command names without the period as keys and plain-text descriptions as values. The entire file is optional. Write the command's current behavior and usage. Release headings and version numbers are not shown. Keep this file, the generated index, Git snapshots, keys and credentials outside the public GitHub repository. Include reviewed details in the private operations backup. The Git snapshots and generated PHP can be rebuilt.
+
+## Shard Sync Status
+
+`Special:PolSyncStatus` and its Staff sidebar link require `moderation` or `protect`. The dashboard displays each importer’s latest successful systemd completion in Amsterdam time. **Run catalog checks** compares active Cargo records with their generated wiki pages and flags redirects into generated namespaces when the target page is missing or its record is inactive or unindexed. Read the results before making any repairs.
+
+The five-minute user timer reads systemd’s successful start-job completion events and atomically publishes a PHP data file with timestamps only. Use the deployment account with access to the system journal and an active user systemd instance. Enable lingering as described under Staff Commands to run while logged out.
+
+```bash
+base="$HOME/.local/share/zho-pol-sync"
+install -d "$HOME/.config/systemd/user"
+install -m 0644 "$base/code/systemd/"zho-sync-status.{service,timer} "$HOME/.config/systemd/user/"
+systemctl --user daemon-reload
+systemctl --user start zho-sync-status.service
+systemctl --user enable --now zho-sync-status.timer
+systemctl --user list-timers zho-sync-status.timer
+```
+
+The generated `ZhoPolSync/includes/sync-status-data.php` stays on the host. A stale refresh timestamp calls for checking `journalctl --user -u zho-sync-status.service`. An unavailable success time means the publisher found no successful completion in the journal it could read.
 
 For an offline rebuild, export the two shard trees into separate `omega25/` and `omega3/` directories under one snapshot directory. Put their full commit hashes in `omega25.commit` and `omega3.commit` beside the directories. Generate the PHP into a private work directory and lint it before installing it.
 

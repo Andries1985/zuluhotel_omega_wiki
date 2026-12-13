@@ -57,6 +57,7 @@ final class CraftOfOmega {
             'skill' => PlayerItemCatalog::weaponSkill( $fields )[1] ?? '',
             'url' => Catalog::publicTitle( 'item', $row->entity_key )->getLocalURL(),
             'enchantable' => isset( $enchantable[strtolower( $fields['name'] ?? '' )] ),
+            'exceptionalSpeed' => !empty( $fields['hitscript'] ),
         ];
     }
 
@@ -189,7 +190,17 @@ final class CraftOfOmega {
             array_map( static fn ( array $weapon ) => $weapon['base']['name'], $weapons ) ) .
             Html::rawElement( 'div', [ 'data-build-fields' => 'crafted' ],
                 self::picker( 'ore', 'Ingot grade', array_map( static fn ( array $ore ) => $ore['name'], $ores ),
-                    'The preview uses standard crafting quality. Each ingot supplies its own quality bonus and any damage or slayer effects.' ) ) .
+                    'Each ingot supplies its starting quality and any damage or slayer effects.' ) .
+                self::picker( 'quality', 'Crafting quality', [ 'standard' => 'Standard', 'exceptional' => 'Exceptional' ],
+                    'Exceptional weapons gain quality from Arms Lore and Crafter level. Crafter level also increases weapon speed.' ) .
+                Html::rawElement( 'div', [ 'data-exceptional-fields' => '', 'hidden' => true ],
+                    Html::rawElement( 'div', [], Html::element( 'label', [
+                        'for' => 'zho-craft-omega-armsLore', 'class' => 'zho-craft-omega-field-label',
+                    ], 'Effective Arms Lore' ) . Html::element( 'input', [
+                        'type' => 'number', 'name' => 'armsLore', 'id' => 'zho-craft-omega-armsLore',
+                        'min' => 0, 'max' => 6000, 'step' => 1, 'data-quality-input' => '',
+                    ] ) ) .
+                    self::picker( 'crafter', 'Crafter level', range( 0, 6 ) ) ) ) .
             Html::rawElement( 'div', [ 'data-build-fields' => 'non-crafted' ],
             self::picker( 'variant', 'Weapon variant', [ '' => 'Standard' ] ) .
             self::picker( 'modifier', 'Damage modifier', array_map( static fn ( array $mod ) => $mod[0], self::MODIFIERS ) ) .
