@@ -33,11 +33,55 @@
     gap: .4rem;
     margin-block-end: .85rem;
 }
-.zho-craft-omega-build label {
-    display: block;
+.zho-craft-omega-field-label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .15rem;
     margin-block-start: .7rem;
     margin-block-end: .3rem;
     color: var(--zho-muted);
+}
+.zho-craft-omega-info summary {
+    display: grid;
+    place-items: center;
+    inline-size: 1.65rem;
+    block-size: 1.65rem;
+    list-style: none;
+    cursor: pointer;
+    border-radius: .25rem;
+}
+.zho-craft-omega-info summary::-webkit-details-marker { display: none; }
+.zho-craft-omega-info summary span {
+    display: grid;
+    place-items: center;
+    inline-size: 1rem;
+    block-size: 1rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    color: var(--zho-link);
+    font: 700 .7rem/1 system-ui, sans-serif;
+}
+.zho-craft-omega-info summary:hover,
+.zho-craft-omega-info[open] summary { background: var(--zho-hover); }
+.zho-craft-omega-info summary:focus-visible { outline: 2px solid var(--zho-focus); }
+.zho-craft-omega-info .zho-craft-omega-popover {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    z-index: 2;
+    box-sizing: border-box;
+    inline-size: min(100%, 22rem);
+    margin: .2rem 0 0;
+    padding: .55rem .7rem;
+    border: 1px solid var(--zho-border);
+    border-radius: .35rem;
+    background: var(--zho-raised);
+    color: var(--zho-ink);
+    font-size: .9em;
+}
+@media (pointer: coarse) {
+    .zho-craft-omega-info summary { inline-size: 2.75rem; block-size: 2.75rem; }
 }
 .zho-craft-omega-build select {
     inline-size: 100%;

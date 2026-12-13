@@ -111,13 +111,16 @@ final class CraftOfOmega {
             $html .= Html::element( 'option', [ 'value' => $key ], $text );
         }
         $id = 'zho-craft-omega-' . $name;
-        return Html::rawElement( 'div', [], Html::element( 'label', [ 'for' => $id ], $label ) .
+        $info = $help === '' ? '' : Html::rawElement( 'details', [ 'class' => 'zho-craft-omega-info' ],
+            Html::rawElement( 'summary', [ 'aria-label' => 'Help for ' . $label ],
+                Html::element( 'span', [ 'aria-hidden' => 'true' ], 'i' ) ) .
+            Html::element( 'p', [ 'id' => $id . '-help', 'class' => 'zho-craft-omega-popover' ], $help ) );
+        return Html::rawElement( 'div', [], Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-field-label' ],
+            Html::element( 'label', [ 'for' => $id ], $label ) . $info ) .
             Html::rawElement( 'select', [
                 'name' => $name, 'id' => $id, 'autocomplete' => 'off',
                 'aria-describedby' => $help === '' ? null : $id . '-help',
-            ], $html ) . ( $help === '' ? '' : Html::element( 'p', [
-                'id' => $id . '-help', 'class' => 'zho-craft-omega-help',
-            ], $help ) ) );
+            ], $html ) );
     }
 
     public static function render( string $shard, string $requested ): string {
@@ -170,9 +173,8 @@ final class CraftOfOmega {
         $inputs = self::picker( 'base', 'Base weapon',
             array_map( static fn ( array $weapon ) => $weapon['base']['name'], $weapons ) ) .
             Html::rawElement( 'div', [ 'data-build-fields' => 'crafted' ],
-                self::picker( 'ore', 'Ingot grade', array_map( static fn ( array $ore ) => $ore['name'], $ores ) ) .
-                Html::element( 'p', [ 'class' => 'zho-craft-omega-help' ],
-                    'Standard crafting quality. The selected ingot supplies its own effects.' ) ) .
+                self::picker( 'ore', 'Ingot grade', array_map( static fn ( array $ore ) => $ore['name'], $ores ),
+                    'The preview uses standard crafting quality. Each ingot supplies its own quality bonus and any damage or slayer effects.' ) ) .
             Html::rawElement( 'div', [ 'data-build-fields' => 'non-crafted' ],
             self::picker( 'variant', 'Weapon variant', [ '' => 'Standard' ] ) .
             self::picker( 'modifier', 'Damage modifier', array_map( static fn ( array $mod ) => $mod[0], self::MODIFIERS ) ) .

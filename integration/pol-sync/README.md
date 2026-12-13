@@ -222,7 +222,7 @@ The shard catalog uses numbered links with 100 results per category page and 50 
 
 Open **Craft of Omega** from Crafting, Weapons, or a supported weapon profile. The simulator compares a base weapon with its assembled preview. It reads active weapon records and linked variants from the selected shard, so newly indexed variants appear after the regular import. The simulator covers enchantable weapons, indexed variants, and weapons with Blacksmithy recipes. Ingot previews show standard material quality, elemental damage distribution, and built-in slayers.
 
-**Crafted** and **Non-crafted** have independent builds. The URL carries the active build so it can be refreshed or shared. Switching modes retains both builds in the current history entry. **Reset build** keeps the selected base weapon, clears the active build's modifiers and rituals, and returns a crafted weapon to Iron.
+**Crafted** and **Non-crafted** have independent builds. The URL carries the active build so it can be refreshed or shared. Switching modes retains both builds in the current history entry. **Reset build** keeps the selected base weapon, clears the active build's modifiers and rituals, and returns a crafted weapon to Iron. The info icons beside Ingot grade and Blood Seeking applications open their help. Press Escape or click outside to dismiss it.
 
 The [source exporter](export_craft_of_omega.py) reads each shard’s slayers, ingot grades, and enchantable weapon names. It writes the two source commit hashes to `ZhoPolSync/craft-of-omega-rules.json`. Refresh both source checkouts and regenerate the file after the relevant shard configuration changes. The wiki deployment needs the new JSON with the extension files.
 

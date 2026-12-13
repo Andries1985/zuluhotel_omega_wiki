@@ -242,6 +242,20 @@ $( () => {
 			render();
 		} );
 	}
+	document.addEventListener( 'click', ( event ) => {
+		for ( const help of root.querySelectorAll( '.zho-craft-omega-info[open]' ) ) {
+			if ( !help.contains( event.target ) ) {
+				help.open = false;
+			}
+		}
+	} );
+	root.addEventListener( 'keydown', ( event ) => {
+		const help = root.querySelector( '.zho-craft-omega-info[open]' );
+		if ( event.key === 'Escape' && help ) {
+			help.open = false;
+			help.querySelector( 'summary' ).focus();
+		}
+	} );
 	root.querySelector( '[data-reset-build]' ).addEventListener( 'click', () => {
 		drafts[ mode ] = defaults( mode, drafts[ mode ].base );
 		updateControls();
