@@ -1,0 +1,157 @@
+.zho-guide-directory {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem;
+    align-items: stretch;
+}
+
+.zho-guide-directory-view #mw-content-text {
+    container-type: inline-size;
+}
+.zho-guide-topic {
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--zho-guide-border);
+    border-radius: .45rem;
+    background: var(--zho-guide-panel);
+    overflow-wrap: break-word;
+}
+.zho-guide-topic > .mw-heading {
+    margin: 0 0 .55rem;
+    padding-block-end: .4rem;
+    border-block-end: 1px solid var(--zho-guide-border);
+}
+.zho-guide-topic > .mw-heading h2 {
+    font-size: clamp(1.05rem, 3cqi, 1.38rem);
+}
+.zho-guide-topic .CategoryTreeItem,
+.zho-guide-directory-view .zho-guide-topic .CategoryTreeSection {
+    margin: 0;
+    padding: 0;
+    text-indent: 0;
+}
+.zho-guide-topic .CategoryTreePageBullet { display: none; }
+.zho-guide-topic .CategoryTreeItem a,
+.zho-guide-topic:not(.zho-guide-topic-monsters) .zho-guide-profile-links a {
+    display: block;
+    padding: .23rem .45rem;
+    border-radius: .3rem;
+}
+.zho-guide-topic .CategoryTreeItem a:is(:hover, :focus-visible),
+.zho-guide-topic:not(.zho-guide-topic-monsters) .zho-guide-profile-links a:is(:hover, :focus-visible) {
+    background: var(--zho-raised);
+}
+
+.zho-guide-directory > :is(.zho-guide-topic-monsters, .zho-guide-topic-skills) { grid-column: 1 / -1; }
+.zho-guide-topic:not(.zho-guide-topic-monsters) .zho-guide-shards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .7rem;
+}
+.zho-guide-topic:not(.zho-guide-topic-monsters) .zho-guide-shard h3 {
+    padding-inline: .45rem;
+    margin-block-start: 0;
+}
+.zho-guide-directory-view .zho-guide-topic:not(.zho-guide-topic-monsters) .zho-guide-profile-links {
+    list-style: none;
+    margin: 0;
+}
+.zho-guide-directory-view .zho-guide-topic:not(.zho-guide-topic-monsters) .zho-guide-profile-links li { margin: 0; }
+.zho-guide-topic-skills .CategoryTreeTag {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: .15rem 1rem;
+}
+@container (min-width: 34rem) {
+    .zho-guide-directory { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+    .zho-guide-topic-mechanics { grid-column: 1 / -1; }
+    .zho-guide-topic-mechanics .CategoryTreeTag {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@container (min-width: 45rem) {
+    .zho-guide-directory { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) minmax(0, 1fr); }
+    .zho-guide-topic-mechanics { grid-column: auto; }
+    .zho-guide-topic-mechanics .CategoryTreeTag { display: block; }
+    .zho-guide-topic-skills .CategoryTreeTag { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.zho-guide-shards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .6rem 1rem;
+}
+.zho-guide-shard { min-width: 0; }
+.zho-guide-shard h3 {
+    margin: .25rem 0 .45rem;
+    font-size: 1rem;
+}
+.zho-guide-topic-monsters .zho-guide-shard {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    gap: .35rem;
+    align-items: start;
+}
+.zho-guide-topic-monsters .zho-guide-shard h3 { grid-column: 1 / -1; }
+.zho-guide-monsters {
+    border: 1px solid var(--zho-guide-border);
+    border-radius: .35rem;
+    background: var(--zho-inset);
+}
+.zho-guide-monsters summary {
+    padding: .4rem .55rem;
+    color: var(--zho-guide-heading);
+    cursor: pointer;
+}
+.zho-guide-monsters[open] summary { border-block-end: 1px solid var(--zho-guide-border); }
+.zho-guide-monsters .zho-guide-profile-links {
+    max-block-size: 22rem;
+    overflow: auto;
+    margin: .55rem .6rem .5rem 1.7rem;
+}
+.zho-guide-category-link {
+    display: inline-block;
+    margin: 0 .65rem .5rem;
+    font-weight: 600;
+}
+
+.zho-guide-directory-view #vector-toc-pinned-container {
+    padding-inline: 0;
+    background: transparent;
+    border: 0;
+}
+.zho-guide-directory-view #vector-toc-pinned-container #vector-toc {
+    padding: .65rem;
+    border: 1px solid var(--zho-border);
+    border-radius: .45rem;
+    background: var(--zho-panel);
+}
+.zho-guide-directory-view #vector-toc-pinned-container .vector-toc-pinnable-header {
+    margin: 0 0 .3rem;
+    padding: .15rem .4rem .5rem;
+    border-color: var(--zho-border);
+}
+.zho-guide-directory-view #vector-toc-pinned-container .vector-pinnable-header-label {
+    color: var(--zho-heading);
+}
+.zho-guide-directory-view #vector-toc-pinned-container .vector-pinnable-header-toggle-button {
+    border: 1px solid var(--zho-border);
+    border-radius: .25rem;
+    background: var(--zho-inset);
+    color: var(--zho-muted);
+}
+.zho-guide-directory-view #vector-toc-pinned-container .vector-toc-level-1 {
+    padding-inline-start: 0;
+}
+.zho-guide-directory-view #vector-toc-pinned-container .vector-toc-link {
+    margin-block: .1rem;
+    padding: .32rem .45rem;
+    border-inline-start: 2px solid transparent;
+    border-radius: .3rem;
+    color: var(--zho-muted) !important;
+}
+.zho-guide-directory-view #vector-toc-pinned-container .vector-toc-link:is(:hover, :focus-visible),
+.zho-guide-directory-view #vector-toc-pinned-container .vector-toc-list-item-active > .vector-toc-link {
+    border-inline-start-color: var(--zho-bronze);
+    background: var(--zho-raised);
+    color: var(--zho-heading) !important;
+}

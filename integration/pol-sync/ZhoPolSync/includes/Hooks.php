@@ -83,6 +83,9 @@ final class Hooks {
         $guide = self::guideStyle( $output );
         if ( $guide !== null ) {
             $output->addModuleStyles( 'ext.zhopolsync.guides' );
+            if ( $guide === 'zho-guide-directory-view' ) {
+                $output->addModuleStyles( 'ext.zhopolsync.guideDirectory' );
+            }
             $output->addBodyClasses( [ 'zho-guide-view', $guide ] );
         }
         if ( self::isClassCategory( $output ) ) {

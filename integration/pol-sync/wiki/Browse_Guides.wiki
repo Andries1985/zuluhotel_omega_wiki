@@ -1,7 +1,7 @@
 Browse the wiki's guides by topic. For shard-specific gameplay data, [[Main Page|choose your shard]].
 
 <div class="zho-guide-directory">
-<div class="zho-guide-topic">
+<div class="zho-guide-topic zho-guide-topic-mechanics">
 == Mechanics ==
 <categorytree mode="pages" hideroot="on">Mechanics</categorytree>
 </div>

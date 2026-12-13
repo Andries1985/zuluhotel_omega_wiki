@@ -60,6 +60,7 @@
     "ext.zhopolsync.styles": { "styles": ["resources/catalog.css"] },
     "ext.zhopolsync.home": { "styles": ["resources/home.css"] },
     "ext.zhopolsync.guides": { "styles": ["resources/guides.css"] },
+    "ext.zhopolsync.guideDirectory": { "styles": ["resources/guide-directory.css"] },
     "ext.zhopolsync.legacyNpc": { "styles": ["resources/legacyNpc.css"] },
     "ext.zhopolsync.cargo": { "scripts": ["resources/cargo.js"] },
     "ext.zhopolsync.shopping": { "scripts": ["resources/shopping.js"] },
