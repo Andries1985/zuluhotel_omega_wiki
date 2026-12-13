@@ -35,12 +35,12 @@ final class CraftOfOmega {
     }
 
     public static function isSmithable( array $data ): bool {
-        foreach ( $data['sources']['craft'] ?? [] as $key ) {
-            if ( str_starts_with( CatalogShard::rawKey( $key ), 'blacksmithy/' ) ) {
-                return true;
-            }
-        }
-        return false;
+        return (bool)self::smithingRecipes( $data );
+    }
+
+    private static function smithingRecipes( array $data ): array {
+        return array_values( array_filter( $data['sources']['craft'] ?? [], static fn ( string $key ) =>
+            str_starts_with( CatalogShard::rawKey( $key ), 'blacksmithy/' ) ) );
     }
 
     private static function stats( object $row, array $enchantable ): ?array {
@@ -66,14 +66,26 @@ final class CraftOfOmega {
             ->orderBy( [ 'label', 'entity_key' ] )->caller( __METHOD__ )->fetchResultSet();
         $bases = [];
         $keys = [];
+        $recipeKeys = [];
         foreach ( $rows as $row ) {
             $data = PlayerItemCatalog::data( $row );
             $variants = array_column( $data['variants'] ?? [], 0, 1 );
-            $smithable = self::isSmithable( $data );
+            $recipes = self::smithingRecipes( $data );
             $stats = self::stats( $row, $enchantable );
-            if ( $stats !== null && ( $variants || $smithable || $stats['enchantable'] ) ) {
-                $bases[$row->entity_key] = [ 'stats' => $stats, 'keys' => $variants, 'smithable' => $smithable ];
+            if ( $stats !== null && ( $variants || $recipes || $stats['enchantable'] ) ) {
+                $bases[$row->entity_key] = [ 'stats' => $stats, 'keys' => $variants, 'recipes' => $recipes ];
                 $keys += $variants;
+                foreach ( $recipes as $key ) {
+                    $recipeKeys[$key] = true;
+                }
+            }
+        }
+        $supportedRecipes = [];
+        $recipes = !$recipeKeys ? [] : Catalog::query( 'recipe', [ 'is_active' => 1, 'entity_key' => array_keys( $recipeKeys ) ],
+            [ 'entity_key', 'label', 'skill_min', 'detail' ] )->caller( __METHOD__ )->fetchResultSet();
+        foreach ( $recipes as $recipe ) {
+            if ( CatalogShard::forKey( $recipe->entity_key ) === $shard && BlacksmithyPlanner::recipe( $recipe ) !== null ) {
+                $supportedRecipes[$recipe->entity_key] = true;
             }
         }
         $variants = [];
@@ -95,9 +107,12 @@ final class CraftOfOmega {
                     $grades[CatalogShard::rawKey( $key )] = [ 'label' => $grade, 'stats' => $variant['stats'] ];
                 }
             }
-            if ( $grades || $base['smithable'] || $base['stats']['enchantable'] ) {
+            if ( $grades || $base['recipes'] || $base['stats']['enchantable'] ) {
+                $plannerRecipes = array_values( array_filter( $base['recipes'], static fn ( string $key ) =>
+                    isset( $supportedRecipes[$key] ) ) );
                 $weapons[CatalogShard::rawKey( $baseKey )] = [
-                    'base' => $base['stats'], 'variants' => $grades, 'smithable' => $base['smithable'],
+                    'base' => $base['stats'], 'variants' => $grades, 'smithable' => (bool)$base['recipes'],
+                    'plannerRecipe' => count( $plannerRecipes ) === 1 ? $plannerRecipes[0] : null,
                 ];
             }
         }
@@ -190,8 +205,8 @@ final class CraftOfOmega {
                     'The weapon already has a slayer or another hit effect.' );
         }
         $head = '';
-        foreach ( [ 'Stat', 'Base', 'Preview' ] as $label ) {
-            $head .= Html::element( 'th', [ 'scope' => 'col' ], $label );
+        foreach ( [ 'stat' => 'Stat', 'reference' => 'Base', 'preview' => 'Preview' ] as $key => $label ) {
+            $head .= Html::element( 'th', [ 'scope' => 'col', 'data-column' => $key ], $label );
         }
         $stats = '';
         foreach ( self::STATS as $key => $label ) {
@@ -200,18 +215,33 @@ final class CraftOfOmega {
         }
         $table = Html::rawElement( 'table', [], Html::rawElement( 'thead', [], Html::rawElement( 'tr', [], $head ) ) .
             Html::rawElement( 'tbody', [], $stats ) );
+        $actions = Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-actions' ],
+            Html::element( 'a', [ 'data-item-link' => '' ], 'View item details' ) .
+            Html::element( 'a', [ 'data-planner-link' => '', 'hidden' => true ], 'Open in Blacksmithy planner' ) .
+            Html::element( 'button', [ 'type' => 'button', 'data-copy-build' => '' ], 'Copy build link' ) .
+            Html::element( 'button', [ 'type' => 'button', 'data-save-build' => '' ], 'Save for comparison' ) .
+            Html::element( 'button', [ 'type' => 'button', 'data-remove-build' => '', 'hidden' => true ], 'Remove saved build' ) ) .
+            Html::element( 'p', [ 'role' => 'status', 'data-build-status' => '', 'class' => 'zho-craft-omega-status' ] ) .
+            Html::element( 'input', [
+                'data-build-link' => '', 'type' => 'url', 'readonly' => true, 'hidden' => true, 'aria-label' => 'Build link',
+            ] );
         $result = Html::rawElement( 'section', [ 'class' => 'zho-craft-omega-result', 'aria-live' => 'polite' ],
             Html::rawElement( 'header', [], Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-preview-context' ],
                 Html::element( 'strong', [], 'Item preview' ) .
                 Html::element( 'small', [ 'data-preview-mode' => '' ] ) ) .
-                Html::element( 'h2', [ 'data-item-name' => '' ] ) . Html::element( 'small', [ 'data-item-skill' => '' ] ) ) .
+                Html::element( 'h2', [ 'data-item-name' => '' ] ) . Html::element( 'small', [ 'data-item-skill' => '' ] ) .
+                Html::element( 'p', [ 'data-saved-name' => '', 'class' => 'zho-craft-omega-saved', 'hidden' => true ] ) ) .
             $table . Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-effects', 'hidden' => true ],
-                Html::element( 'h3', [], 'Applied effects' ) . Html::element( 'dl', [ 'data-item-effects' => '' ] ) ) .
-            Html::element( 'a', [ 'data-item-link' => '' ], 'View item details' ) );
+                Html::element( 'h3', [ 'data-effect-heading' => '' ], 'Applied effects' ) .
+                Html::element( 'dl', [ 'data-item-effects' => '' ] ) .
+                Html::rawElement( 'div', [ 'data-saved-effects' => '', 'hidden' => true ],
+                    Html::element( 'h3', [], 'Saved build effects' ) . Html::element( 'dl' ) ) ) . $actions );
         $settings = [
             'weapons' => $weapons, 'modifiers' => self::MODIFIERS, 'effects' => $effects, 'ores' => $ores,
             'stats' => array_keys( self::STATS ), 'requested' => $aliases[$requested] ?? $requested,
             'shard' => CatalogShard::LABELS[$shard],
+            'shareUrl' => CatalogShard::catalogUrl( $shard, self::SECTION ),
+            'plannerUrl' => CatalogShard::catalogUrl( $shard, 'smithing' ),
         ];
         $mode = Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-modes', 'role' => 'group', 'aria-label' => 'Build type' ],
             Html::element( 'button', [ 'type' => 'button', 'data-mode' => 'non-crafted', 'aria-pressed' => 'true' ], 'Non-crafted' ) .

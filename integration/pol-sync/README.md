@@ -224,6 +224,8 @@ Open **Craft of Omega** from Crafting, Weapons, or a supported weapon profile. T
 
 **Crafted** and **Non-crafted** have independent builds. The URL carries the active build so it can be refreshed or shared. Switching modes retains both builds in the current history entry. **Reset build** keeps the selected base weapon, clears the active build's modifiers and rituals, and returns a crafted weapon to Iron. The info icons beside Ingot grade and Blood Seeking applications open their help. Press Escape or click outside to dismiss it.
 
+**Save for comparison** pins one preview per shard in the current browser. The saved stats replace the Base column until the player removes the saved build. Current and saved effects appear separately below the table. **Copy build link** shares the active build URL. On a crafted weapon with one supported Blacksmithy recipe, **Open in Blacksmithy planner** passes the recipe and selected ingot grade to the planner.
+
 The [source exporter](export_craft_of_omega.py) reads each shard’s slayers, ingot grades, and enchantable weapon names. It writes the two source commit hashes to `ZhoPolSync/craft-of-omega-rules.json`. Refresh both source checkouts and regenerate the file after the relevant shard configuration changes. The wiki deployment needs the new JSON with the extension files.
 
 ```bash

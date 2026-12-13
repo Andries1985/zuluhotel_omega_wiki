@@ -6,12 +6,23 @@ $( () => {
 		return;
 	}
 
-	const { weapons, modifiers, effects, ores, stats, requested, shard } = JSON.parse( root.dataset.settings );
+	const { weapons, modifiers, effects, ores, stats, requested, shard, shareUrl, plannerUrl } = JSON.parse( root.dataset.settings );
 	const controls = Object.fromEntries( Array.from( root.querySelectorAll( 'select' ), ( field ) => [ field.name, field ] ) );
 	const name = root.querySelector( '[data-item-name]' );
 	const skill = root.querySelector( '[data-item-skill]' );
 	const details = root.querySelector( '[data-item-effects]' );
 	const itemLink = root.querySelector( '[data-item-link]' );
+	const plannerLink = root.querySelector( '[data-planner-link]' );
+	const saveButton = root.querySelector( '[data-save-build]' );
+	const removeButton = root.querySelector( '[data-remove-build]' );
+	const copyButton = root.querySelector( '[data-copy-build]' );
+	const linkField = root.querySelector( '[data-build-link]' );
+	const status = root.querySelector( '[data-build-status]' );
+	const savedName = root.querySelector( '[data-saved-name]' );
+	const referenceHeader = root.querySelector( '[data-column="reference"]' );
+	const effectHeading = root.querySelector( '[data-effect-heading]' );
+	const savedEffects = root.querySelector( '[data-saved-effects]' );
+	const savedEffectList = savedEffects.querySelector( 'dl' );
 	const effectPanel = details.parentElement;
 	const previewMode = root.querySelector( '[data-preview-mode]' );
 	const enchantNote = root.querySelector( '[data-enchant-note]' );
@@ -27,6 +38,9 @@ $( () => {
 		crafted: Object.entries( weapons ).filter( ( [ , item ] ) => item.smithable )
 	};
 	const params = Object.fromEntries( new URLSearchParams( location.search ) );
+	const storageKey = 'zho-craft-of-omega-comparison:' + shard;
+	let pinned = readPinned();
+	let currentBuild;
 	const defaultOre = Object.hasOwn( ores, '0x6011' ) ? '0x6011' : Object.keys( ores )[ 0 ];
 	const defaultMode = Object.hasOwn( ores, params.ore ) ? 'crafted' : 'non-crafted';
 	let mode = Object.hasOwn( modes, params.mode ) && weaponsByMode[ params.mode ].length ? params.mode : defaultMode;
@@ -100,7 +114,36 @@ $( () => {
 		if ( Array.isArray( value ) ) {
 			return value[ 0 ] === value[ 1 ] ? String( value[ 0 ] ) : value.join( '–' );
 		}
-		return value ?? '—';
+		return String( value ?? '—' );
+	}
+
+	function readPinned() {
+		try {
+			const entry = JSON.parse( localStorage.getItem( storageKey ) );
+			if ( entry && typeof entry.name === 'string' &&
+				stats.every( ( stat ) => typeof entry.stats?.[ stat ] === 'string' ) &&
+				Array.isArray( entry.effects ) && entry.effects.every( ( row ) =>
+					Array.isArray( row ) && row.length === 2 && row.every( ( value ) => typeof value === 'string' ) ) ) {
+				return entry;
+			}
+		} catch {
+			// Comparison remains available for the current page when browser storage is blocked.
+		}
+		return null;
+	}
+
+	function storePinned( entry ) {
+		pinned = entry;
+		try {
+			if ( entry ) {
+				localStorage.setItem( storageKey, JSON.stringify( entry ) );
+			} else {
+				localStorage.removeItem( storageKey );
+			}
+			return true;
+		} catch {
+			return false;
+		}
 	}
 
 	function oreDamage( elements ) {
@@ -116,12 +159,35 @@ $( () => {
 		return shares.join( ' · ' );
 	}
 
-	function describe( label, text ) {
+	function describe( list, label, text ) {
 		const term = document.createElement( 'dt' );
 		const definition = document.createElement( 'dd' );
 		term.textContent = label;
 		definition.textContent = text;
-		details.append( term, definition );
+		list.append( term, definition );
+	}
+
+	function renderEffects() {
+		details.replaceChildren();
+		savedEffectList.replaceChildren();
+		const active = currentBuild.effects;
+		const saved = pinned?.effects ?? [];
+		effectPanel.hidden = !active.length && !saved.length;
+		effectHeading.textContent = pinned ? 'Current build effects' : 'Applied effects';
+		savedEffects.hidden = !pinned;
+		for ( const [ label, text ] of active ) {
+			describe( details, label, text );
+		}
+		for ( const [ label, text ] of saved ) {
+			describe( savedEffectList, label, text );
+		}
+		if ( pinned && !effectPanel.hidden ) {
+			for ( const list of [ details, savedEffectList ] ) {
+				if ( !list.childElementCount ) {
+					describe( list, 'Effects', 'None' );
+				}
+			}
+		}
 	}
 
 	function nextVariant( grade, variants ) {
@@ -130,8 +196,10 @@ $( () => {
 	}
 
 	function render() {
+		status.textContent = '';
+		linkField.hidden = true;
 		const draft = drafts[ mode ];
-		const { base, variants } = weapons[ draft.base ];
+		const { base, variants, plannerRecipe } = weapons[ draft.base ];
 		const ore = mode === 'crafted' ? ores[ draft.ore ] : null;
 		controls.variant.disabled = Object.keys( variants ).length === 0;
 		const variant = ore ? null : variants[ draft.variant ];
@@ -167,11 +235,26 @@ $( () => {
 		previewMode.textContent = shard + ' · ' + modes[ mode ];
 		skill.textContent = selected.skill;
 		itemLink.href = selected.url;
-		details.replaceChildren();
+		if ( ore && plannerRecipe ) {
+			const planner = new URL( plannerUrl, location.origin );
+			planner.searchParams.set( 'recipe', plannerRecipe );
+			planner.searchParams.set( 'metal', draft.ore );
+			plannerLink.href = planner.href;
+		}
+		plannerLink.hidden = !ore || !plannerRecipe;
+		savedName.hidden = !pinned;
+		savedName.textContent = pinned ? 'Saved build · ' + pinned.name : '';
+		referenceHeader.textContent = pinned ? 'Saved build' : 'Base';
+		saveButton.textContent = pinned ? 'Replace saved build' : 'Save for comparison';
+		removeButton.hidden = !pinned;
+		const appliedEffects = [];
+		const addEffect = ( label, text ) => appliedEffects.push( [ label, text ] );
+		currentBuild = { name: name.textContent, stats: {}, effects: appliedEffects };
 
 		for ( const stat of stats ) {
-			const before = format( base[ stat ] );
+			const before = pinned ? pinned.stats[ stat ] : format( base[ stat ] );
 			const after = format( preview[ stat ] );
+			currentBuild.stats[ stat ] = String( after );
 			root.querySelector( '[data-base="' + stat + '"]' ).textContent = before;
 			const cell = root.querySelector( '[data-preview="' + stat + '"]' );
 			cell.textContent = after;
@@ -179,34 +262,34 @@ $( () => {
 		}
 		if ( variant ) {
 			const delta = selected.speed === null || base.speed === null ? 0 : selected.speed - base.speed;
-			describe( variant.label, delta ? ( delta > 0 ? '+' : '' ) + delta + ' weapon speed' : 'Weapon variant' );
+			addEffect( variant.label, delta ? ( delta > 0 ? '+' : '' ) + delta + ' weapon speed' : 'Weapon variant' );
 		}
 		if ( lootBonus ) {
-			describe( modifiers[ draft.modifier ][ 0 ], '+' + lootBonus + ' weapon damage' );
+			addEffect( modifiers[ draft.modifier ][ 0 ], '+' + lootBonus + ' weapon damage' );
 		}
 		if ( ritualBonus ) {
-			describe( 'Blood Seeking', '+' + ritualBonus + ' weapon damage · total bonus +' + bonus + ' (cap +30)' );
+			addEffect( 'Blood Seeking', '+' + ritualBonus + ' weapon damage · total bonus +' + bonus + ' (cap +30)' );
 		}
 		if ( fury ) {
-			describe( 'Perilous Theurgy', '10% chance on hit to trigger ' + fury + ' Fury.' );
+			addEffect( 'Perilous Theurgy', '10% chance on hit to trigger ' + fury + ' Fury.' );
 		} else if ( theurgy === 'racial' ) {
-			describe( 'Racial Theurgy', 'Binds one randomly chosen slayer family to the weapon.' );
+			addEffect( 'Racial Theurgy', 'Binds one randomly chosen slayer family to the weapon.' );
 		}
 		if ( explanation ) {
-			describe( effect, explanation );
+			addEffect( effect, explanation );
 		}
 		if ( ore ) {
-			describe( 'Ingot requirement', 'Blacksmithy ' + ore.difficulty );
-			describe( 'Quality', ore.quality.toFixed( 2 ) + ' · +' + qualityBonus + ' weapon damage' );
+			addEffect( 'Ingot requirement', 'Blacksmithy ' + ore.difficulty );
+			addEffect( 'Quality', ore.quality.toFixed( 2 ) + ' · +' + qualityBonus + ' weapon damage' );
 			if ( Object.keys( ore.elements ).length ) {
-				describe( 'Damage mix', oreDamage( ore.elements ) );
+				addEffect( 'Damage mix', oreDamage( ore.elements ) );
 			}
 			if ( ore.slays.length ) {
-				describe( 'Material slayer', ore.slays.includes( 'WhoKnows' ) ?
+				addEffect( 'Material slayer', ore.slays.includes( 'WhoKnows' ) ?
 					'Random slayer family on each hit.' : 'Double damage against matching ' + ore.slays.join( ', ' ) + ' targets.' );
 			}
 		}
-		effectPanel.hidden = details.childElementCount === 0;
+		renderEffects();
 		const current = new URL( location.href );
 		setBuildParams( current );
 		history.replaceState( { ...history.state, zhoCraftOfOmega: drafts }, '', current );
@@ -216,6 +299,32 @@ $( () => {
 			link.href = url.href;
 		}
 	}
+
+	saveButton.addEventListener( 'click', () => {
+		const saved = storePinned( currentBuild );
+		render();
+		status.textContent = saved ? 'Build saved for comparison on this shard.' : 'Build pinned for this page.';
+	} );
+	removeButton.addEventListener( 'click', () => {
+		storePinned( null );
+		render();
+		saveButton.focus();
+		status.textContent = 'Saved build removed from the comparison.';
+	} );
+	copyButton.addEventListener( 'click', async () => {
+		const url = new URL( shareUrl, location.origin );
+		setBuildParams( url );
+		try {
+			await navigator.clipboard.writeText( url.href );
+			linkField.hidden = true;
+			status.textContent = 'Build link copied.';
+		} catch {
+			linkField.value = url.href;
+			linkField.hidden = false;
+			linkField.select();
+			status.textContent = 'Copy the selected link to share this build.';
+		}
+	} );
 
 	function setBuildParams( url ) {
 		const draft = drafts[ mode ];
