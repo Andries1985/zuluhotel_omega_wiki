@@ -9,6 +9,7 @@ use MediaWiki\Title\Title;
 final class CatalogShard {
     public const PRIMARY = 'omega3';
     public const OMEGA25 = 'omega25';
+    public const ALL_SEARCH = 'all';
     public const LABELS = [ self::OMEGA25 => 'Omega 2.5', self::PRIMARY => 'Omega 3' ];
     public const SECTIONS = [
         'npc' => 'NPCs', 'item' => 'Items', 'class' => 'Classes', 'skill' => 'Skills', 'recipe' => 'Crafting',

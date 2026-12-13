@@ -42,6 +42,7 @@
     "SidebarBeforeOutput": "MediaWiki\\Extension\\ZhoPolSync\\ShardSidebar::build",
     "SpecialSearchResultsPrepend": "MediaWiki\\Extension\\ZhoPolSync\\SpecialCatalog::prependCatalogResults",
     "SearchResultProvideThumbnail": "MediaWiki\\Extension\\ZhoPolSync\\NpcSearchThumbnails::provide",
+    "ResourceLoaderRegisterModules": "MediaWiki\\Extension\\ZhoPolSync\\Hooks::registerSearchModule",
     "ParserAfterParse": "MediaWiki\\Extension\\ZhoPolSync\\NpcCategories::categorize",
     "CategoryViewerGenerateLink": "MediaWiki\\Extension\\ZhoPolSync\\NpcCategories::categoryLink"
   },
@@ -53,12 +54,25 @@
     "PolCatalog": "MediaWiki\\Extension\\ZhoPolSync\\SpecialCatalog",
     "PolStaffCommands": "MediaWiki\\Extension\\ZhoPolSync\\SpecialStaffCommands"
   },
+  "RestRoutes": [
+    { "path": "/zhopolsync/v1/npc-suggestions", "method": "GET",
+      "class": "MediaWiki\\Extension\\ZhoPolSync\\NpcAutocomplete" }
+  ],
   "ResourceFileModulePaths": { "localBasePath": "", "remoteExtPath": "ZhoPolSync" },
   "ResourceModules": {
     "ext.zhopolsync.catalog.styles": { "styles": ["resources/catalog.css"] },
     "ext.zhopolsync.sidebar.styles": { "styles": ["resources/sidebar.css", "resources/home-icons.less"] },
     "ext.zhopolsync.styles": { "styles": ["resources/catalog.css"] },
     "ext.zhopolsync.home": { "styles": ["resources/home.css"] },
+    "ext.zhopolsync.searchContext": {
+      "packageFiles": ["resources/searchContext.js"]
+    },
+    "ext.zhopolsync.searchResults": { "scripts": ["resources/searchResults.js"] },
+    "ext.zhopolsync.searchResults.styles": { "styles": ["resources/searchResults.css"] },
+    "ext.zhopolsync.search": {
+      "packageFiles": ["resources/shardSearch.js"],
+      "dependencies": ["ext.zhopolsync.searchContext", "skins.vector.search", "mediawiki.skinning.typeaheadSearch"]
+    },
     "ext.zhopolsync.guides": { "styles": ["resources/guides.css"] },
     "ext.zhopolsync.guideDirectory": { "styles": ["resources/guide-directory.css"] },
     "ext.zhopolsync.legacyNpc": { "styles": ["resources/legacyNpc.css"] },

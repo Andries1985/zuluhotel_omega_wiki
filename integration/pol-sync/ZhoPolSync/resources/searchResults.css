@@ -1,0 +1,37 @@
+.zho-pol-search-matches {
+    margin-block: 1.5rem;
+}
+
+.zho-pol-search-matches h3 {
+    margin-block-start: 1.15rem;
+}
+
+.mw-body .zho-search-card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+    margin-block-end: .6rem;
+}
+
+.zho-search-card-grid > li {
+    min-block-size: 0;
+    padding: .6rem .8rem;
+    overflow-wrap: anywhere;
+}
+
+.zho-search-card-grid > li > a {
+    font-weight: 600;
+}
+
+.zho-search-catalog-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem 1rem;
+    font-size: .9em;
+}
+
+.zho-search-wiki-results .mw-search-results-info {
+    margin-block-start: .65rem;
+}
+
+.zho-search-catalog-has-matches .mw-search-createlink {
+    display: none;
+}

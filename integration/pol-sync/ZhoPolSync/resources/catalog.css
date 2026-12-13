@@ -981,17 +981,40 @@
     height: auto;
     object-fit: contain;
 }
+.zho-pol-record.zho-house-card {
+    display: grid;
+    gap: clamp(.85rem, 2vw, 1.5rem);
+    align-items: start;
+    max-inline-size: 55rem;
+}
+.zho-house-details { min-inline-size: 0; }
 .zho-pol-record.zho-house-card .zho-house-image { max-inline-size: 24rem; }
+@media (min-width: 760px) {
+    .zho-pol-record.zho-house-card {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    }
+}
 .zho-house-card h2,
 .zho-house-card h3 { margin: .7rem 0 .45rem; }
+.zho-pol-record.zho-house-card h3 { margin-block-start: 0; }
 .zho-house-prices { margin: 0 0 .65rem; list-style: none; }
 .zho-house-card dl {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: .2rem .5rem;
+    gap: .4rem .65rem;
     margin: 0;
+    max-inline-size: 13rem;
+    padding: .55rem .65rem;
+    border: 1px solid var(--zho-border);
+    border-radius: .3rem;
+    background: var(--zho-inset);
 }
-.zho-house-card dd { margin: 0; text-align: end; }
+.zho-house-card dd {
+    margin: 0;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
 
 .zho-pol-npc details .zho-npc-section { margin-block-start: .5rem; }
 .mw-parser-output .uo-profile-card { max-width: 100% !important; }

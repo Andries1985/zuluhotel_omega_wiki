@@ -43,14 +43,20 @@ final class NpcVariants {
         }
         $rows = $query->caller( __METHOD__ )->fetchResultSet();
         $needle = trim( preg_replace( '/[\s_]+/u', ' ', $term ) ?? $term );
-        $phrase = str_contains( $needle, ' ' );
         $groups = [];
         foreach ( $rows as $row ) {
             $group = self::group( $row->entity_key, $row->label, $row->source_path, $row->slayer );
             $name = self::listingLabel( $row->entity_key, $row->label );
             $key = CatalogShard::rawKey( $row->entity_key );
             $exact = strcasecmp( $needle, $key ) === 0 || strcasecmp( $needle, basename( $key ) ) === 0;
-            $rank = $exact ? 0 : ( !$phrase || mb_stripos( $name, $needle ) !== false ? 1 : 2 );
+            $position = mb_stripos( $name, $needle );
+            $rank = match ( true ) {
+                $exact => 0,
+                $position === 0 && mb_strlen( $name ) === mb_strlen( $needle ) => 1,
+                $position === 0 => 2,
+                $position !== false => 3,
+                default => 4,
+            };
             $current = $groups[$group] ?? null;
             if ( !$current || $rank < $current[0] ||
                 ( $rank === $current[0] && strnatcasecmp( $row->entity_key, $current[2]->entity_key ) < 0 ) ) {

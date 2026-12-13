@@ -300,13 +300,15 @@ final class SpecialCatalog extends SpecialPage {
         ) {
             return;
         }
-        $shard = CatalogShard::selection( $specialSearch->getRequest()->getVal( 'shard', CatalogShard::PRIMARY ) );
+        $requestedShard = $specialSearch->getRequest()->getVal( 'shard', CatalogShard::PRIMARY );
+        $shard = CatalogShard::selection( $requestedShard );
+        $allNpcs = $requestedShard === CatalogShard::ALL_SEARCH;
         $renderer = MediaWikiServices::getInstance()->getLinkRenderer();
         $nav = '';
         foreach ( CatalogShard::LABELS as $key => $label ) {
             $nav .= Html::element( 'a', [
                 'href' => CatalogShard::searchUrl( $key, ( $kindFilter === '' ? '' : "$kindFilter:" ) . $term ),
-                'aria-current' => $shard === $key ? 'page' : null,
+                'aria-current' => !$allNpcs && $shard === $key ? 'page' : null,
             ], $label );
         }
         $groups = '';
@@ -314,7 +316,7 @@ final class SpecialCatalog extends SpecialPage {
         $exact = CargoUtils::getDB()->addQuotes( str_replace( '_', ' ', $term ) );
         foreach ( $types as $kind ) {
             if ( $kind === 'npc' ) {
-                $matches = NpcVariants::search( $term, $shard, 0, 8 );
+                $matches = NpcVariants::search( $term, $allNpcs ? CatalogShard::ALL_SEARCH : $shard, 0, 8 );
             } else {
                 $fields = match ( $kind ) {
                     'item' => [ 'entity_key', 'label', 'detail' ],
@@ -341,16 +343,32 @@ final class SpecialCatalog extends SpecialPage {
             if ( $items !== '' ) {
                 $label = Catalog::TYPES[$kind][1];
                 $groups .= Html::element( 'h3', [], $label === 'NPC' ? 'NPCs' : $label . ( $label === 'Class' ? 'es' : 's' ) ) .
-                    Html::rawElement( 'ul', [ 'class' => 'zho-pol-directory' ], $items ) .
-                    Html::element( 'a', [ 'href' => CatalogShard::catalogUrl( $shard, $kind, $term ) ],
+                    Html::rawElement( 'ul', [ 'class' => 'zho-catalog-npc-grid zho-search-card-grid', 'role' => 'list' ], $items );
+                if ( $kind === 'npc' && $allNpcs ) {
+                    $links = '';
+                    foreach ( CatalogShard::LABELS as $key => $shardLabel ) {
+                        $links .= Html::element( 'a', [ 'href' => CatalogShard::catalogUrl( $key, $kind, $term ) ],
+                            'See all NPCs on ' . $shardLabel );
+                    }
+                    $groups .= Html::rawElement( 'div', [ 'class' => 'zho-search-catalog-links' ], $links );
+                } else {
+                    $groups .= Html::element( 'a', [
+                        'class' => 'zho-search-catalog-links', 'href' => CatalogShard::catalogUrl( $shard, $kind, $term ),
+                    ],
                         'See all in the shard catalog' );
+                }
             }
         }
-        $output->addModuleStyles( 'ext.zhopolsync.catalog.styles' );
-        $output->addHTML( Html::rawElement( 'section', [ 'class' => 'zho-pol-search-matches' ],
+        $output->addModuleStyles( 'ext.zhopolsync.searchResults.styles' );
+        $output->addModules( 'ext.zhopolsync.searchResults' );
+        $output->addHTML( Html::rawElement( 'section', [
+            'class' => 'zho-pol-search-matches', 'data-shard' => $allNpcs ? CatalogShard::ALL_SEARCH : $shard,
+        ],
             Html::element( 'h2', [], 'Shard catalog matches' ) .
-            Html::rawElement( 'nav', [ 'class' => 'zho-pol-nav', 'aria-label' => 'Search shard' ], $nav ) .
-            ( $groups === '' ? Html::element( 'p', [], 'No catalog matches on the selected shard.' ) : $groups ) ) );
+            Html::rawElement( 'nav', [
+                'class' => 'zho-pol-nav zho-pol-shards', 'aria-label' => 'Filter catalog results by shard',
+            ], $nav ) .
+            ( $groups === '' ? Html::element( 'p', [], 'No catalog matches.' ) : $groups ) ) );
     }
 
     private static function resultItem(

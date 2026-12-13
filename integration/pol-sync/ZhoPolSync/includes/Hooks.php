@@ -5,6 +5,7 @@ namespace MediaWiki\Extension\ZhoPolSync;
 use CargoStore;
 use MediaWiki\Config\ServiceOptions;
 use MediaWiki\Html\Html;
+use MediaWiki\MediaWikiServices;
 use MediaWiki\Moderation\ModerationCanSkip;
 use MediaWiki\Title\Title;
 
@@ -76,6 +77,19 @@ final class Hooks {
             $output->setDisplayTitle( $profileTitle );
         }
         $output->addModuleStyles( [ 'ext.zhopolsync.catalog.styles', 'ext.zhopolsync.sidebar.styles' ] );
+        if ( $skin->getSkinName() === 'vector-2022' ) {
+            $title = $output->getTitle();
+            $profile = $title ? Catalog::keyFromTitle( $title ) : null;
+            $request = $output->getContext()->getRequest();
+            $shard = $profile ? CatalogShard::forKey( $profile[1] ) : null;
+            if ( $title && ( $title->isSpecial( 'PolCatalog' ) || $title->isSpecial( 'Search' ) ) ) {
+                $requested = $request->getVal( 'shard' );
+                $shard = $title->isSpecial( 'PolCatalog' ) ? CatalogShard::selection( $requested ?? '' ) :
+                    ( isset( CatalogShard::LABELS[$requested] ) ? $requested : null );
+            }
+            $output->addJsConfigVars( 'wgZhoSearchShard', $shard );
+            $output->addModules( 'ext.zhopolsync.searchContext' );
+        }
         if ( self::isCurrentMainPage( $output ) ) {
             $output->addModuleStyles( 'ext.zhopolsync.home' );
             $output->addBodyClasses( 'zho-home-view' );
@@ -97,6 +111,19 @@ final class Hooks {
         }
         if ( $output->getTitle()?->isSpecial( 'CargoTables' ) ) {
             $output->addModules( 'ext.zhopolsync.cargo' );
+        }
+    }
+
+    public static function registerSearchModule(): void {
+        // Run after Vector's manifest hook, which sets its own search module.
+        MediaWikiServices::getInstance()->getHookContainer()->register(
+            'SkinPageReadyConfig', [ self::class, 'searchModule' ]
+        );
+    }
+
+    public static function searchModule( $context, array &$config ): void {
+        if ( $context->getSkin() === 'vector-2022' ) {
+            $config['searchModule'] = 'ext.zhopolsync.search';
         }
     }
 

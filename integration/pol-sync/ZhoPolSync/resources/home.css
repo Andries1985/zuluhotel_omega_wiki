@@ -2,8 +2,9 @@
     display: none;
 }
 
-.zho-home-view .vector-page-toolbar-container {
-    box-shadow: 0 1px var(--zho-border);
+/* MediaWiki emits a blank paragraph before the homepage wrapper. */
+.zho-home-view .mw-parser-output > p:first-child:has(> br:only-child):has(+ .zho-home) {
+    display: none;
 }
 
 .zho-home {
@@ -78,7 +79,7 @@
     border-radius: .5rem;
     background: var(--zho-home-surface);
 }
-.zho-home .zho-home-omega3 { --zho-shard-accent: var(--zho-teal); }
+.zho-home .zho-home-omega3 { --zho-shard-accent: var(--zho-heading); }
 
 .zho-home .zho-home-card h3 {
     margin: 0 0 .85rem;
@@ -131,6 +132,10 @@
     background-color: var(--zho-hover);
 }
 
+.zho-home .zho-home-card .zho-home-links a:is(:hover, :focus-visible) {
+    color: var(--zho-shard-accent) !important;
+}
+
 .zho-home .zho-home-guides a {
     align-items: flex-start;
     min-block-size: 4.65rem;
@@ -150,7 +155,7 @@
 }
 
 .zho-home a:focus-visible {
-    outline: 2px solid var(--zho-home-gold);
+    outline: 2px solid var(--zho-shard-accent, var(--zho-home-gold));
     outline-offset: 3px;
 }
 

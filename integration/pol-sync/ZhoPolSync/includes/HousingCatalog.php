@@ -91,12 +91,13 @@ final class HousingCatalog {
                 $stats .= Html::element( 'dt', [], $label ) . Html::element( 'dd', [], number_format( $house[$key] ) );
             }
         }
-        return Html::rawElement( 'div', [ 'class' => 'zho-house-image' ], $image ) .
-            Html::rawElement( $target ? 'h2' : 'h3', [], $heading ) .
+        $details = Html::rawElement( $target ? 'h2' : 'h3', [], $heading ) .
             Html::rawElement( 'ul', [ 'class' => 'zho-house-prices' ], implode( '', array_map(
                 static fn ( $price ) => Html::element( 'li', [], $price ), $prices
             ) ) ) .
             ( $stats === '' ? '' : Html::rawElement( 'dl', [], $stats ) ) .
             ( $house['custom'] ? Html::element( 'p', [], 'Deed price. Plot and construction charges are separate.' ) : '' );
+        return Html::rawElement( 'div', [ 'class' => 'zho-house-image' ], $image ) .
+            Html::rawElement( 'div', [ 'class' => 'zho-house-details' ], $details );
     }
 }
