@@ -33,6 +33,17 @@
     background: var(--zho-inset);
     font: inherit;
 }
+.zho-craft-omega-build select:disabled { opacity: .65; }
+.zho-craft-omega-build button {
+    margin-block-start: .8rem;
+    padding: .35rem .6rem;
+    border: 1px solid var(--zho-border);
+    border-radius: .35rem;
+    color: var(--zho-heading);
+    background: var(--zho-raised);
+    font: inherit;
+}
+.zho-craft-omega-build button:disabled { opacity: .65; }
 .mw-body .zho-craft-omega h2 {
     margin: 0;
     padding: 0;

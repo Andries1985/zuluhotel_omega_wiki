@@ -1,0 +1,1268 @@
+{
+  "omega25": {
+    "commit": "ee51441a7d39a496ab7cd86e8f81420a1848bd48",
+    "slayers": {
+      "slayer-19": [
+        "Slime Slayer",
+        [
+          "Slime"
+        ]
+      ],
+      "slayer-20": [
+        "Ratkin Slayer",
+        [
+          "Ratkin"
+        ]
+      ],
+      "slayer-21": [
+        "Plant Slayer",
+        [
+          "Plant"
+        ]
+      ],
+      "slayer-22": [
+        "Animal Slayer",
+        [
+          "Animal"
+        ]
+      ],
+      "slayer-23": [
+        "Beholder Slayer",
+        [
+          "Beholder"
+        ]
+      ],
+      "slayer-24": [
+        "Orc Slayer",
+        [
+          "Orc"
+        ]
+      ],
+      "slayer-25": [
+        "Terathan Slayer",
+        [
+          "Terathan"
+        ]
+      ],
+      "slayer-26": [
+        "Ophidian Slayer",
+        [
+          "Ophidian"
+        ]
+      ],
+      "slayer-27": [
+        "Bewitched Slayer",
+        [
+          "Animated"
+        ]
+      ],
+      "slayer-28": [
+        "Gargoyle Slayer",
+        [
+          "Gargoyle"
+        ]
+      ],
+      "slayer-29": [
+        "Troll Slayer",
+        [
+          "Troll"
+        ]
+      ],
+      "slayer-30": [
+        "Giant Slayer",
+        [
+          "Giantkin"
+        ]
+      ],
+      "slayer-31": [
+        "Elemental Slayer",
+        [
+          "Elemental"
+        ]
+      ],
+      "slayer-32": [
+        "Silver",
+        [
+          "Undead"
+        ]
+      ],
+      "slayer-33": [
+        "Holy",
+        [
+          "Daemon"
+        ]
+      ],
+      "slayer-34": [
+        "Dragon Slayer",
+        [
+          "Dragonkin"
+        ]
+      ],
+      "slayer-35": [
+        "Assassin's",
+        [
+          "Human"
+        ]
+      ]
+    },
+    "ores": {
+      "0x6011": {
+        "name": "Iron",
+        "difficulty": 0,
+        "quality": 1.0,
+        "elements": {},
+        "slays": []
+      },
+      "0x1be9": {
+        "name": "Gold",
+        "difficulty": 1,
+        "quality": 1.0,
+        "elements": {},
+        "slays": []
+      },
+      "0xc514": {
+        "name": "Spike",
+        "difficulty": 5,
+        "quality": 1.05,
+        "elements": {},
+        "slays": [
+          "Animal",
+          "Plant"
+        ]
+      },
+      "0xc515": {
+        "name": "Fruity",
+        "difficulty": 10,
+        "quality": 1.05,
+        "elements": {},
+        "slays": []
+      },
+      "0x6012": {
+        "name": "Bronze",
+        "difficulty": 15,
+        "quality": 1.1,
+        "elements": {},
+        "slays": []
+      },
+      "0xc516": {
+        "name": "Ice Rock",
+        "difficulty": 20,
+        "quality": 1.05,
+        "elements": {},
+        "slays": []
+      },
+      "0xc51d": {
+        "name": "Black Dwarf",
+        "difficulty": 25,
+        "quality": 1.1,
+        "elements": {},
+        "slays": []
+      },
+      "0x6013": {
+        "name": "Dull Copper",
+        "difficulty": 30,
+        "quality": 1.15,
+        "elements": {},
+        "slays": []
+      },
+      "0xc510": {
+        "name": "Platinum",
+        "difficulty": 35,
+        "quality": 1.15,
+        "elements": {},
+        "slays": [
+          "Undead"
+        ]
+      },
+      "0xc517": {
+        "name": "Silver Rock",
+        "difficulty": 40,
+        "quality": 1.1,
+        "elements": {},
+        "slays": []
+      },
+      "0xc51a": {
+        "name": "Dark Pagan",
+        "difficulty": 45,
+        "quality": 1.15,
+        "elements": {},
+        "slays": []
+      },
+      "0x6014": {
+        "name": "Copper",
+        "difficulty": 50,
+        "quality": 1.2,
+        "elements": {},
+        "slays": []
+      },
+      "0xc512": {
+        "name": "Mystic",
+        "difficulty": 55,
+        "quality": 1.05,
+        "elements": {},
+        "slays": []
+      },
+      "0xc518": {
+        "name": "Spectral",
+        "difficulty": 60,
+        "quality": 1.1,
+        "elements": {
+          "FIRE": 25,
+          "AIR": 25,
+          "WATER": 25,
+          "EARTH": 25
+        },
+        "slays": []
+      },
+      "0xc51b": {
+        "name": "Old Britain",
+        "difficulty": 65,
+        "quality": 1.25,
+        "elements": {},
+        "slays": [
+          "Ratkin",
+          "Slime"
+        ]
+      },
+      "0x6015": {
+        "name": "Onyx",
+        "difficulty": 70,
+        "quality": 1.25,
+        "elements": {
+          "EARTH": 30
+        },
+        "slays": []
+      },
+      "0xc51e": {
+        "name": "Red Elven",
+        "difficulty": 75,
+        "quality": 1.15,
+        "elements": {},
+        "slays": [
+          "Orc",
+          "Troll"
+        ]
+      },
+      "0xc519": {
+        "name": "Undead",
+        "difficulty": 80,
+        "quality": 1.2,
+        "elements": {
+          "NECRO": 50
+        },
+        "slays": []
+      },
+      "0x6016": {
+        "name": "Pyrite",
+        "difficulty": 85,
+        "quality": 1.3,
+        "elements": {
+          "FIRE": 20
+        },
+        "slays": [
+          "Ophidian",
+          "Terathan"
+        ]
+      },
+      "0xc51c": {
+        "name": "Virginity",
+        "difficulty": 90,
+        "quality": 1.25,
+        "elements": {
+          "HOLY": 50
+        },
+        "slays": []
+      },
+      "0x6017": {
+        "name": "Malachite",
+        "difficulty": 95,
+        "quality": 1.5,
+        "elements": {},
+        "slays": [
+          "Gargoyle",
+          "Giantkin"
+        ]
+      },
+      "0xc511": {
+        "name": "Lavarock",
+        "difficulty": 97,
+        "quality": 1.35,
+        "elements": {
+          "FIRE": 50
+        },
+        "slays": []
+      },
+      "0x6018": {
+        "name": "Azurite",
+        "difficulty": 98,
+        "quality": 1.5,
+        "elements": {},
+        "slays": [
+          "Animated",
+          "Beholder"
+        ]
+      },
+      "0xc51f": {
+        "name": "Dripstone",
+        "difficulty": 100,
+        "quality": 1.6,
+        "elements": {
+          "EARTH": 30,
+          "WATER": 30
+        },
+        "slays": []
+      },
+      "0xc520": {
+        "name": "Executor",
+        "difficulty": 104,
+        "quality": 1.6,
+        "elements": {},
+        "slays": [
+          "WhoKnows"
+        ]
+      },
+      "0xc521": {
+        "name": "Peachblue",
+        "difficulty": 108,
+        "quality": 1.7,
+        "elements": {},
+        "slays": []
+      },
+      "0xc522": {
+        "name": "Destruction",
+        "difficulty": 112,
+        "quality": 1.7,
+        "elements": {
+          "PHYSICAL": 115
+        },
+        "slays": []
+      },
+      "0xc523": {
+        "name": "Anra",
+        "difficulty": 116,
+        "quality": 1.8,
+        "elements": {
+          "EARTH": 50
+        },
+        "slays": []
+      },
+      "0xc525": {
+        "name": "Crystal",
+        "difficulty": 119,
+        "quality": 1.8,
+        "elements": {},
+        "slays": [
+          "Elemental"
+        ]
+      },
+      "0xc526": {
+        "name": "Doom",
+        "difficulty": 122,
+        "quality": 1.9,
+        "elements": {},
+        "slays": [
+          "Dragonkin"
+        ]
+      },
+      "0xc524": {
+        "name": "Goddess",
+        "difficulty": 125,
+        "quality": 1.9,
+        "elements": {},
+        "slays": [
+          "Daemon"
+        ]
+      },
+      "0xc513": {
+        "name": "New Zulu",
+        "difficulty": 150,
+        "quality": 2.4,
+        "elements": {
+          "NO_RESIST": 30
+        },
+        "slays": []
+      },
+      "0xc527": {
+        "name": "Ebon Twilight Sapphire",
+        "difficulty": 130,
+        "quality": 2.2,
+        "elements": {
+          "WATER": 100
+        },
+        "slays": []
+      },
+      "0xc528": {
+        "name": "Dark Sable Ruby",
+        "difficulty": 130,
+        "quality": 2.2,
+        "elements": {
+          "FIRE": 100
+        },
+        "slays": []
+      },
+      "0xc529": {
+        "name": "Radiant Nimbus Diamond",
+        "difficulty": 140,
+        "quality": 2.25,
+        "elements": {
+          "AIR": 100
+        },
+        "slays": []
+      }
+    },
+    "enchantable": [
+      "axe",
+      "bardiche",
+      "battleaxe",
+      "blackstaff",
+      "bokuto",
+      "bow",
+      "broadsword",
+      "butcherknife",
+      "cleaver",
+      "club",
+      "compositebow",
+      "crescentblade",
+      "crossbow",
+      "cutlass",
+      "dagger",
+      "daisho",
+      "doubleaxe",
+      "executionersaxe",
+      "firebow",
+      "gnarledstaff",
+      "halberd",
+      "hammerpick",
+      "hatchet",
+      "heavycrossbow",
+      "icebow",
+      "katana",
+      "kryss",
+      "lajatang",
+      "largebattleaxe",
+      "longsword",
+      "mace",
+      "maul",
+      "maxe",
+      "mbardiche",
+      "mbattleaxe",
+      "mblackstaff",
+      "mbokuto",
+      "mbow",
+      "mbroadsword",
+      "mbutcherknife",
+      "mcleaver",
+      "mclub",
+      "mcompositebow",
+      "mcrescentblade",
+      "mcrossbow",
+      "mcutlass",
+      "mdagger",
+      "mdaisho",
+      "mdoubleaxe",
+      "mexecutionersaxe",
+      "mfirebow",
+      "mgnarledstaff",
+      "mhalberd",
+      "mhammerpick",
+      "mhatchet",
+      "mheavycrossbow",
+      "micebow",
+      "mkatana",
+      "mkryss",
+      "mlajatang",
+      "mlargebattleaxe",
+      "mlongsword",
+      "mmace",
+      "mmaul",
+      "mno-dachi",
+      "mpaladinsword",
+      "mpitchfork",
+      "mquarterstaff",
+      "mrepeatingcrossbow",
+      "msai",
+      "mscimitar",
+      "mshepherdscrook",
+      "mshortspear",
+      "mskinningknife",
+      "mspear",
+      "mtetsubo",
+      "mthundercrossbow",
+      "mtwohandedaxe",
+      "mvikingsword",
+      "mwaraxe",
+      "mwarfork",
+      "mwarhammer",
+      "mwarmace",
+      "myumi",
+      "no-dachi",
+      "paladinsword",
+      "pitchfork",
+      "quarterstaff",
+      "repeatingcrossbow",
+      "sai",
+      "saxe",
+      "sbardiche",
+      "sbattleaxe",
+      "sblackstaff",
+      "sbokuto",
+      "sbow",
+      "sbroadsword",
+      "sbutcherknife",
+      "scimitar",
+      "scleaver",
+      "sclub",
+      "scompositebow",
+      "screscentblade",
+      "scrossbow",
+      "scutlass",
+      "sdagger",
+      "sdaisho",
+      "sdoubleaxe",
+      "sexecutionersaxe",
+      "sfirebow",
+      "sgnarledstaff",
+      "shalberd",
+      "shammerpick",
+      "shatchet",
+      "sheavycrossbow",
+      "shepherdscrook",
+      "shortspear",
+      "sicebow",
+      "skatana",
+      "skinningknife",
+      "skryss",
+      "slajatang",
+      "slargebattleaxe",
+      "slongsword",
+      "smace",
+      "smaul",
+      "sno-dachi",
+      "spaladinsword",
+      "spear",
+      "spitchfork",
+      "squarterstaff",
+      "srepeatingcrossbow",
+      "ssai",
+      "sscimitar",
+      "sshepherdscrook",
+      "sshortspear",
+      "sskinningknife",
+      "sspear",
+      "stetsubo",
+      "sthundercrossbow",
+      "stwohandedaxe",
+      "stygianaxe",
+      "stygianbardiche",
+      "stygianbattleaxe",
+      "stygianblackstaff",
+      "stygianbokuto",
+      "stygianbow",
+      "stygianbroadsword",
+      "stygianbutcherknife",
+      "stygiancleaver",
+      "stygianclub",
+      "stygiancompositebow",
+      "stygiancrescentblade",
+      "stygiancrossbow",
+      "stygiancutlass",
+      "stygiandagger",
+      "stygiandaisho",
+      "stygiandoubleaxe",
+      "stygianexecutionersaxe",
+      "stygianfirebow",
+      "stygiangnarledstaff",
+      "stygianhalberd",
+      "stygianhammerpick",
+      "stygianhatchet",
+      "stygianheavycrossbow",
+      "stygianicebow",
+      "stygiankatana",
+      "stygiankryss",
+      "stygianlajatang",
+      "stygianlargebattleaxe",
+      "stygianlongsword",
+      "stygianmace",
+      "stygianmaul",
+      "stygianno-dachi",
+      "stygianpaladinsword",
+      "stygianpitchfork",
+      "stygianquarterstaff",
+      "stygianrepeatingcrossbow",
+      "stygiansai",
+      "stygianscimitar",
+      "stygianshepherdscrook",
+      "stygianshortspear",
+      "stygianskinningknife",
+      "stygianspear",
+      "stygiantetsubo",
+      "stygianthundercrossbow",
+      "stygiantwohandedaxe",
+      "stygianvikingsword",
+      "stygianwaraxe",
+      "stygianwarfork",
+      "stygianwarhammer",
+      "stygianwarmace",
+      "stygianyumi",
+      "svikingsword",
+      "swaraxe",
+      "swarfork",
+      "swarhammer",
+      "swarmace",
+      "syumi",
+      "tetsubo",
+      "thundercrossbow",
+      "twohandedaxe",
+      "vikingsword",
+      "waraxe",
+      "warfork",
+      "warhammer",
+      "warmace",
+      "yumi"
+    ]
+  },
+  "omega3": {
+    "commit": "829fd77c6309f6fc0cfaef7694d7c3e8e5ffa0be",
+    "slayers": {
+      "slayer-19": [
+        "Slime Slayer",
+        [
+          "Slime"
+        ]
+      ],
+      "slayer-20": [
+        "Ratkin Slayer",
+        [
+          "Ratkin"
+        ]
+      ],
+      "slayer-21": [
+        "Plant Slayer",
+        [
+          "Plant"
+        ]
+      ],
+      "slayer-22": [
+        "Animal Slayer",
+        [
+          "Animal"
+        ]
+      ],
+      "slayer-23": [
+        "Beholder Slayer",
+        [
+          "Beholder"
+        ]
+      ],
+      "slayer-24": [
+        "Orc Slayer",
+        [
+          "Orc"
+        ]
+      ],
+      "slayer-25": [
+        "Terathan Slayer",
+        [
+          "Terathan"
+        ]
+      ],
+      "slayer-26": [
+        "Ophidian Slayer",
+        [
+          "Ophidian"
+        ]
+      ],
+      "slayer-27": [
+        "Bewitched Slayer",
+        [
+          "Animated"
+        ]
+      ],
+      "slayer-28": [
+        "Gargoyle Slayer",
+        [
+          "Gargoyle"
+        ]
+      ],
+      "slayer-29": [
+        "Troll Slayer",
+        [
+          "Troll"
+        ]
+      ],
+      "slayer-30": [
+        "Giant Slayer",
+        [
+          "Giantkin"
+        ]
+      ],
+      "slayer-31": [
+        "Elemental Slayer",
+        [
+          "Elemental"
+        ]
+      ],
+      "slayer-32": [
+        "Silver",
+        [
+          "Undead"
+        ]
+      ],
+      "slayer-33": [
+        "Holy",
+        [
+          "Daemon"
+        ]
+      ],
+      "slayer-34": [
+        "Dragon Slayer",
+        [
+          "Dragonkin"
+        ]
+      ],
+      "slayer-35": [
+        "Assassin's",
+        [
+          "Human"
+        ]
+      ]
+    },
+    "ores": {
+      "0x6011": {
+        "name": "Iron",
+        "difficulty": 0,
+        "quality": 1.0,
+        "elements": {},
+        "slays": []
+      },
+      "0x1be9": {
+        "name": "Gold",
+        "difficulty": 1,
+        "quality": 1.0,
+        "elements": {},
+        "slays": []
+      },
+      "0x1bf5": {
+        "name": "Silver",
+        "difficulty": 1,
+        "quality": 1.0,
+        "elements": {},
+        "slays": []
+      },
+      "0x1be3": {
+        "name": "Copper",
+        "difficulty": 1,
+        "quality": 1.0,
+        "elements": {},
+        "slays": []
+      },
+      "0xc514": {
+        "name": "Spike",
+        "difficulty": 5,
+        "quality": 1.05,
+        "elements": {},
+        "slays": [
+          "Animal",
+          "Plant"
+        ]
+      },
+      "0xc515": {
+        "name": "Fruity",
+        "difficulty": 10,
+        "quality": 1.05,
+        "elements": {},
+        "slays": []
+      },
+      "0x6012": {
+        "name": "Bronze",
+        "difficulty": 15,
+        "quality": 1.1,
+        "elements": {},
+        "slays": []
+      },
+      "0xc516": {
+        "name": "Ice Rock",
+        "difficulty": 20,
+        "quality": 1.05,
+        "elements": {},
+        "slays": []
+      },
+      "0xc51d": {
+        "name": "Black Dwarf",
+        "difficulty": 25,
+        "quality": 1.1,
+        "elements": {},
+        "slays": []
+      },
+      "0x6013": {
+        "name": "Dull Copper",
+        "difficulty": 30,
+        "quality": 1.15,
+        "elements": {},
+        "slays": []
+      },
+      "0xc510": {
+        "name": "Platinum",
+        "difficulty": 35,
+        "quality": 1.15,
+        "elements": {},
+        "slays": [
+          "Undead"
+        ]
+      },
+      "0xc517": {
+        "name": "Silver Rock",
+        "difficulty": 40,
+        "quality": 1.1,
+        "elements": {},
+        "slays": []
+      },
+      "0xc51a": {
+        "name": "Dark Pagan",
+        "difficulty": 45,
+        "quality": 1.15,
+        "elements": {},
+        "slays": []
+      },
+      "0x6014": {
+        "name": "Orichalcum",
+        "difficulty": 50,
+        "quality": 1.2,
+        "elements": {},
+        "slays": []
+      },
+      "0xc512": {
+        "name": "Mystic",
+        "difficulty": 55,
+        "quality": 1.05,
+        "elements": {},
+        "slays": []
+      },
+      "0xc518": {
+        "name": "Spectral",
+        "difficulty": 60,
+        "quality": 1.1,
+        "elements": {
+          "FIRE": 25,
+          "AIR": 25,
+          "WATER": 25,
+          "EARTH": 25
+        },
+        "slays": []
+      },
+      "0xc51b": {
+        "name": "Old Britain",
+        "difficulty": 65,
+        "quality": 1.25,
+        "elements": {},
+        "slays": [
+          "Ratkin",
+          "Slime"
+        ]
+      },
+      "0x6015": {
+        "name": "Onyx",
+        "difficulty": 70,
+        "quality": 1.25,
+        "elements": {
+          "EARTH": 30
+        },
+        "slays": []
+      },
+      "0xc51e": {
+        "name": "Red Elven",
+        "difficulty": 75,
+        "quality": 1.15,
+        "elements": {},
+        "slays": [
+          "Orc",
+          "Troll"
+        ]
+      },
+      "0xc519": {
+        "name": "Undead",
+        "difficulty": 80,
+        "quality": 1.2,
+        "elements": {
+          "NECRO": 50
+        },
+        "slays": []
+      },
+      "0x6016": {
+        "name": "Pyrite",
+        "difficulty": 85,
+        "quality": 1.3,
+        "elements": {
+          "FIRE": 20
+        },
+        "slays": [
+          "Ophidian",
+          "Terathan"
+        ]
+      },
+      "0xc51c": {
+        "name": "Virginity",
+        "difficulty": 90,
+        "quality": 1.25,
+        "elements": {
+          "HOLY": 50
+        },
+        "slays": []
+      },
+      "0x6017": {
+        "name": "Malachite",
+        "difficulty": 95,
+        "quality": 1.5,
+        "elements": {},
+        "slays": [
+          "Gargoyle",
+          "Giantkin"
+        ]
+      },
+      "0xc511": {
+        "name": "Lavarock",
+        "difficulty": 97,
+        "quality": 1.35,
+        "elements": {
+          "FIRE": 50
+        },
+        "slays": []
+      },
+      "0x6018": {
+        "name": "Azurite",
+        "difficulty": 98,
+        "quality": 1.5,
+        "elements": {},
+        "slays": [
+          "Animated",
+          "Beholder"
+        ]
+      },
+      "0xc51f": {
+        "name": "Dripstone",
+        "difficulty": 100,
+        "quality": 1.6,
+        "elements": {
+          "EARTH": 30,
+          "WATER": 30
+        },
+        "slays": []
+      },
+      "0xc520": {
+        "name": "Executor",
+        "difficulty": 104,
+        "quality": 1.6,
+        "elements": {},
+        "slays": [
+          "WhoKnows"
+        ]
+      },
+      "0xc521": {
+        "name": "Peachblue",
+        "difficulty": 108,
+        "quality": 1.7,
+        "elements": {},
+        "slays": []
+      },
+      "0xc522": {
+        "name": "Destruction",
+        "difficulty": 112,
+        "quality": 1.7,
+        "elements": {
+          "PHYSICAL": 115
+        },
+        "slays": []
+      },
+      "0xc523": {
+        "name": "Anra",
+        "difficulty": 116,
+        "quality": 1.8,
+        "elements": {
+          "EARTH": 50
+        },
+        "slays": []
+      },
+      "0xc525": {
+        "name": "Crystal",
+        "difficulty": 119,
+        "quality": 1.8,
+        "elements": {},
+        "slays": [
+          "Elemental"
+        ]
+      },
+      "0xc526": {
+        "name": "Doom",
+        "difficulty": 122,
+        "quality": 1.9,
+        "elements": {},
+        "slays": [
+          "Dragonkin"
+        ]
+      },
+      "0xc524": {
+        "name": "Goddess",
+        "difficulty": 125,
+        "quality": 1.9,
+        "elements": {},
+        "slays": [
+          "Daemon"
+        ]
+      },
+      "0xc513": {
+        "name": "New Zulu",
+        "difficulty": 150,
+        "quality": 2.4,
+        "elements": {
+          "NO_RESIST": 30
+        },
+        "slays": []
+      },
+      "0xc527": {
+        "name": "Ebon Twilight Sapphire",
+        "difficulty": 130,
+        "quality": 2.2,
+        "elements": {
+          "WATER": 100
+        },
+        "slays": []
+      },
+      "0xc528": {
+        "name": "Dark Sable Ruby",
+        "difficulty": 130,
+        "quality": 2.2,
+        "elements": {
+          "FIRE": 100
+        },
+        "slays": []
+      },
+      "0xc529": {
+        "name": "Radiant Nimbus Diamond",
+        "difficulty": 140,
+        "quality": 2.25,
+        "elements": {
+          "AIR": 100
+        },
+        "slays": []
+      }
+    },
+    "enchantable": [
+      "axe",
+      "bardiche",
+      "battleaxe",
+      "blackstaff",
+      "bokuto",
+      "bow",
+      "broadsword",
+      "butcherknife",
+      "cleaver",
+      "club",
+      "compositebow",
+      "crescentblade",
+      "crossbow",
+      "cutlass",
+      "dagger",
+      "daisho",
+      "doubleaxe",
+      "executionersaxe",
+      "firebow",
+      "gnarledstaff",
+      "halberd",
+      "hammerpick",
+      "hatchet",
+      "heavycrossbow",
+      "icebow",
+      "katana",
+      "kryss",
+      "lajatang",
+      "largebattleaxe",
+      "longsword",
+      "mace",
+      "maul",
+      "maxe",
+      "mbardiche",
+      "mbattleaxe",
+      "mblackstaff",
+      "mbokuto",
+      "mbow",
+      "mbroadsword",
+      "mbutcherknife",
+      "mcleaver",
+      "mclub",
+      "mcompositebow",
+      "mcrescentblade",
+      "mcrossbow",
+      "mcutlass",
+      "mdagger",
+      "mdaisho",
+      "mdoubleaxe",
+      "mexecutionersaxe",
+      "mfirebow",
+      "mgnarledstaff",
+      "mhalberd",
+      "mhammerpick",
+      "mhatchet",
+      "mheavycrossbow",
+      "micebow",
+      "mkatana",
+      "mkryss",
+      "mlajatang",
+      "mlargebattleaxe",
+      "mlongsword",
+      "mmace",
+      "mmaul",
+      "mno-dachi",
+      "mornateaxe",
+      "mpaladinsword",
+      "mpitchfork",
+      "mquarterstaff",
+      "mrepeatingcrossbow",
+      "msai",
+      "mscimitar",
+      "mshepherdscrook",
+      "mshortspear",
+      "mskinningknife",
+      "mskullaxe",
+      "mspear",
+      "mtetsubo",
+      "mthundercrossbow",
+      "mtwohandedaxe",
+      "mvikingsword",
+      "mwaraxe",
+      "mwarfork",
+      "mwarhammer",
+      "mwarmace",
+      "myumi",
+      "no-dachi",
+      "ornateaxe",
+      "paladinsword",
+      "pitchfork",
+      "quarterstaff",
+      "repeatingcrossbow",
+      "sai",
+      "saxe",
+      "sbardiche",
+      "sbattleaxe",
+      "sblackstaff",
+      "sbokuto",
+      "sbow",
+      "sbroadsword",
+      "sbutcherknife",
+      "scimitar",
+      "scleaver",
+      "sclub",
+      "scompositebow",
+      "screscentblade",
+      "scrossbow",
+      "scutlass",
+      "sdagger",
+      "sdaisho",
+      "sdoubleaxe",
+      "sexecutionersaxe",
+      "sfirebow",
+      "sgnarledstaff",
+      "shalberd",
+      "shammerpick",
+      "shatchet",
+      "sheavycrossbow",
+      "shepherdscrook",
+      "shortspear",
+      "sicebow",
+      "skatana",
+      "skinningknife",
+      "skryss",
+      "skullaxe",
+      "slajatang",
+      "slargebattleaxe",
+      "slongsword",
+      "smace",
+      "smaul",
+      "sno-dachi",
+      "sornateaxe",
+      "spaladinsword",
+      "spear",
+      "spitchfork",
+      "squarterstaff",
+      "srepeatingcrossbow",
+      "ssai",
+      "sscimitar",
+      "sshepherdscrook",
+      "sshortspear",
+      "sskinningknife",
+      "sskullaxe",
+      "sspear",
+      "stetsubo",
+      "sthundercrossbow",
+      "stwohandedaxe",
+      "stygianaxe",
+      "stygianbardiche",
+      "stygianbattleaxe",
+      "stygianblackstaff",
+      "stygianbokuto",
+      "stygianbow",
+      "stygianbroadsword",
+      "stygianbutcherknife",
+      "stygiancleaver",
+      "stygianclub",
+      "stygiancompositebow",
+      "stygiancrescentblade",
+      "stygiancrossbow",
+      "stygiancutlass",
+      "stygiandagger",
+      "stygiandaisho",
+      "stygiandoubleaxe",
+      "stygianexecutionersaxe",
+      "stygianfirebow",
+      "stygiangnarledstaff",
+      "stygianhalberd",
+      "stygianhammerpick",
+      "stygianhatchet",
+      "stygianheavycrossbow",
+      "stygianicebow",
+      "stygiankatana",
+      "stygiankryss",
+      "stygianlajatang",
+      "stygianlargebattleaxe",
+      "stygianlongsword",
+      "stygianmace",
+      "stygianmaul",
+      "stygianno-dachi",
+      "stygianornateaxe",
+      "stygianpaladinsword",
+      "stygianpitchfork",
+      "stygianquarterstaff",
+      "stygianrepeatingcrossbow",
+      "stygiansai",
+      "stygianscimitar",
+      "stygianshepherdscrook",
+      "stygianshortspear",
+      "stygianskinningknife",
+      "stygianskullaxe",
+      "stygianspear",
+      "stygiantetsubo",
+      "stygianthundercrossbow",
+      "stygiantwohandedaxe",
+      "stygianvikingsword",
+      "stygianwaraxe",
+      "stygianwarfork",
+      "stygianwarhammer",
+      "stygianwarmace",
+      "stygianyumi",
+      "svikingsword",
+      "swaraxe",
+      "swarfork",
+      "swarhammer",
+      "swarmace",
+      "syumi",
+      "tetsubo",
+      "thundercrossbow",
+      "twohandedaxe",
+      "vikingsword",
+      "waraxe",
+      "warfork",
+      "warhammer",
+      "warmace",
+      "yumi"
+    ]
+  }
+}

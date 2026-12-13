@@ -481,7 +481,8 @@ final class PlayerItemCatalog {
         }
         $primary = CraftingPlanner::itemActions( $row ) ?: ( $publicActions['craft'] ?? $publicActions['exchange'] ??
             $publicActions['vendor'] ?? $publicActions['gather'] ?? $publicActions['vanity'] ?? '' );
-        if ( ( $data['category'] ?? '' ) === 'weapons' && ( isset( $data['base'] ) || !empty( $data['variants'] ) ) ) {
+        if ( ( $data['category'] ?? '' ) === 'weapons' &&
+            ( isset( $data['base'] ) || !empty( $data['variants'] ) || CraftOfOmega::isSmithable( $data ) ) ) {
             $primary .= CraftOfOmega::link( $shard, CatalogShard::rawKey( $row->entity_key ) );
         }
         $overview = ItemDescriptions::render( $row, $detail );

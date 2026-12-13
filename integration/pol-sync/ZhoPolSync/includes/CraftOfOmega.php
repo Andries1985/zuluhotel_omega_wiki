@@ -7,7 +7,7 @@ use MediaWiki\Html\Html;
 final class CraftOfOmega {
     public const SECTION = 'craft-of-omega';
 
-    // Both shards use the same six Dmg_mod tiers and the same two hit scripts.
+    // Both shards use the same six Dmg_mod tiers.
     private const MODIFIERS = [
         'none' => [ 'None', 0 ], 'ruin' => [ 'of Ruin', 5 ], 'might' => [ 'of Might', 10 ],
         'force' => [ 'of Force', 15 ], 'power' => [ 'of Power', 20 ], 'vanquishing' => [ 'of Vanquishing', 25 ],
@@ -16,7 +16,12 @@ final class CraftOfOmega {
     private const EFFECTS = [
         'none' => [ 'None', '' ],
         'bloody' => [ 'Bloody', '50% chance on hit to restore health equal to half the damage dealt.' ],
-        'assassin' => [ 'Assassin’s', 'Bonus damage against Human NPCs.' ],
+    ];
+    private const THEURGY = [
+        '' => 'None', 'racial' => 'Racial Theurgy',
+        'fire' => 'Perilous Theurgy · Fire', 'earth' => 'Perilous Theurgy · Earth',
+        'air' => 'Perilous Theurgy · Air', 'water' => 'Perilous Theurgy · Water',
+        'necro' => 'Perilous Theurgy · Necro', 'holy' => 'Perilous Theurgy · Holy',
     ];
     private const STATS = [
         'damage' => 'Weapon damage', 'speed' => 'Weapon speed', 'durability' => 'Durability',
@@ -29,7 +34,16 @@ final class CraftOfOmega {
         ], $key === '' ? 'Craft of Omega' : 'Open in Craft of Omega' );
     }
 
-    private static function stats( object $row ): ?array {
+    public static function isSmithable( array $data ): bool {
+        foreach ( $data['sources']['craft'] ?? [] as $key ) {
+            if ( str_starts_with( CatalogShard::rawKey( $key ), 'blacksmithy/' ) ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static function stats( object $row, array $enchantable ): ?array {
         $fields = PlayerItemCatalog::fields( $row );
         if ( !preg_match( '/^(-?\d+)(?:–(-?\d+))?$/D', PlayerItemCatalog::weaponDamage( $row ), $match ) ) {
             return null;
@@ -42,34 +56,33 @@ final class CraftOfOmega {
             'strength' => isset( $fields['strrequired'] ) ? (int)$fields['strrequired'] : null,
             'skill' => PlayerItemCatalog::weaponSkill( $fields )[1] ?? '',
             'url' => Catalog::publicTitle( 'item', $row->entity_key )->getLocalURL(),
+            'enchantable' => isset( $enchantable[strtolower( $fields['name'] ?? '' )] ),
         ];
     }
 
-    private static function weapons( string $shard ): array {
+    private static function weapons( string $shard, array $enchantable ): array {
         $fields = [ 'entity_key', 'label', 'detail' ];
         $rows = PlayerItemCatalog::query( $shard, '', 'weapons', '', $fields )
             ->orderBy( [ 'label', 'entity_key' ] )->caller( __METHOD__ )->fetchResultSet();
         $bases = [];
         $keys = [];
         foreach ( $rows as $row ) {
-            $variants = array_column( PlayerItemCatalog::data( $row )['variants'] ?? [], 0, 1 );
-            $stats = $variants ? self::stats( $row ) : null;
-            if ( $stats !== null ) {
-                $bases[$row->entity_key] = [ 'stats' => $stats, 'keys' => $variants ];
+            $data = PlayerItemCatalog::data( $row );
+            $variants = array_column( $data['variants'] ?? [], 0, 1 );
+            $smithable = self::isSmithable( $data );
+            $stats = self::stats( $row, $enchantable );
+            if ( $stats !== null && ( $variants || $smithable || $stats['enchantable'] ) ) {
+                $bases[$row->entity_key] = [ 'stats' => $stats, 'keys' => $variants, 'smithable' => $smithable ];
                 $keys += $variants;
             }
         }
-        if ( !$keys ) {
-            return [];
-        }
-
         $variants = [];
-        $rows = Catalog::query( 'item', [ 'is_active' => 1, 'entity_key' => array_keys( $keys ) ], $fields )
+        $rows = !$keys ? [] : Catalog::query( 'item', [ 'is_active' => 1, 'entity_key' => array_keys( $keys ) ], $fields )
             ->caller( __METHOD__ )->fetchResultSet();
         foreach ( $rows as $row ) {
             $data = PlayerItemCatalog::data( $row );
             if ( CatalogShard::forKey( $row->entity_key ) === $shard && ( $data['category'] ?? '' ) === 'weapons' ) {
-                $variants[$row->entity_key] = [ 'stats' => self::stats( $row ), 'base' => $data['base'] ?? '' ];
+                $variants[$row->entity_key] = [ 'stats' => self::stats( $row, $enchantable ), 'base' => $data['base'] ?? '' ];
             }
         }
 
@@ -82,8 +95,10 @@ final class CraftOfOmega {
                     $grades[CatalogShard::rawKey( $key )] = [ 'label' => $grade, 'stats' => $variant['stats'] ];
                 }
             }
-            if ( $grades ) {
-                $weapons[CatalogShard::rawKey( $baseKey )] = [ 'base' => $base['stats'], 'variants' => $grades ];
+            if ( $grades || $base['smithable'] || $base['stats']['enchantable'] ) {
+                $weapons[CatalogShard::rawKey( $baseKey )] = [
+                    'base' => $base['stats'], 'variants' => $grades, 'smithable' => $base['smithable'],
+                ];
             }
         }
         uasort( $weapons, static fn ( array $a, array $b ) => strnatcasecmp( $a['base']['name'], $b['base']['name'] ) );
@@ -101,12 +116,26 @@ final class CraftOfOmega {
     }
 
     public static function render( string $shard, string $requested ): string {
-        $weapons = self::weapons( $shard );
+        $rules = json_decode( file_get_contents( dirname( __DIR__ ) . '/craft-of-omega-rules.json' ),
+            true, 512, JSON_THROW_ON_ERROR )[$shard];
+        $ores = $rules['ores'];
+        uasort( $ores, static fn ( array $a, array $b ) =>
+            [ $a['difficulty'], $a['name'] ] <=> [ $b['difficulty'], $b['name'] ] );
+        $effects = self::EFFECTS;
+        foreach ( $rules['slayers'] as $key => [ $name, $targets ] ) {
+            $detail = 'Deals double damage before defenses against matching ' . implode( ', ', $targets ) . ' targets.';
+            if ( $targets === [ 'Human' ] ) {
+                $detail = 'Deals double damage before defenses against Human NPCs.';
+                $detail .= ' Also applies a 1.5× multiplier against eligible player targets.';
+            }
+            $effects[$key] = [ $name, $detail ];
+        }
+        $weapons = self::weapons( $shard, array_fill_keys( $rules['enchantable'], true ) );
         $requested = mb_substr( trim( $requested ), 0, 100 );
         $nav = Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-shards' ],
             CatalogShard::nav( $shard, self::SECTION, $requested ) );
         if ( !$weapons ) {
-            return $nav . Html::element( 'p', [], 'No weapon variants are available on this shard yet.' );
+            return $nav . Html::element( 'p', [], 'No supported weapons are available on this shard yet.' );
         }
         $aliases = [];
         $signatures = [];
@@ -120,6 +149,7 @@ final class CraftOfOmega {
                 array_diff_key( $weapon['base'], [ 'url' => true ] ),
                 array_map( static fn ( string $variantKey ) =>
                     array_diff_key( $weapon['variants'][$variantKey]['stats'], [ 'url' => true ] ), $grades ),
+                $weapon['smithable'],
             ], JSON_THROW_ON_ERROR );
             if ( isset( $signatures[$signature] ) ) {
                 [ $primary, $primaryGrades ] = $signatures[$signature];
@@ -134,9 +164,18 @@ final class CraftOfOmega {
         }
         $inputs = self::picker( 'base', 'Base weapon',
             array_map( static fn ( array $weapon ) => $weapon['base']['name'], $weapons ) ) .
+            self::picker( 'ore', 'Ingot grade', [ '' => 'None' ] +
+                array_map( static fn ( array $ore ) => $ore['name'], $ores ) ) .
             self::picker( 'variant', 'Weapon variant', [ '' => 'Standard' ] ) .
             self::picker( 'modifier', 'Damage modifier', array_map( static fn ( array $mod ) => $mod[0], self::MODIFIERS ) ) .
-            self::picker( 'effect', 'On-hit effect', array_map( static fn ( array $effect ) => $effect[0], self::EFFECTS ) );
+            self::picker( 'effect', 'On-hit effect or slayer', array_map( static fn ( array $effect ) => $effect[0], $effects ) );
+        if ( $shard === CatalogShard::PRIMARY ) {
+            $inputs .= self::picker( 'blood', 'Blood Seeking applications', [ '0', '1', '2', '3', '4', '5', '6' ] ) .
+                self::picker( 'theurgy', 'Theurgy effect', self::THEURGY ) .
+                Html::element( 'button', [ 'type' => 'button', 'data-next-variant' => '' ], 'Apply Advanced Theurgy' ) .
+                Html::element( 'p', [ 'data-ritual-note' => '', 'class' => 'zho-craft-omega-note', 'hidden' => true ],
+                    'The weapon already has a slayer or another hit effect.' );
+        }
         $head = '';
         foreach ( [ 'Stat', 'Base', 'Preview' ] as $label ) {
             $head .= Html::element( 'th', [ 'scope' => 'col' ], $label );
@@ -154,13 +193,15 @@ final class CraftOfOmega {
             $table . Html::element( 'dl', [ 'data-item-effects' => '', 'hidden' => true ] ) .
             Html::element( 'a', [ 'data-item-link' => '' ], 'View item details' ) );
         $settings = [
-            'weapons' => $weapons, 'modifiers' => self::MODIFIERS, 'effects' => self::EFFECTS,
+            'weapons' => $weapons, 'modifiers' => self::MODIFIERS, 'effects' => $effects, 'ores' => $ores,
             'stats' => array_keys( self::STATS ), 'requested' => $aliases[$requested] ?? $requested,
         ];
         return $nav . Html::rawElement( 'div', [
             'class' => 'zho-craft-omega', 'data-settings' => json_encode( $settings, JSON_THROW_ON_ERROR ), 'hidden' => true,
         ], Html::rawElement( 'section', [ 'class' => 'zho-craft-omega-build' ],
-            Html::element( 'h2', [], 'Build an item' ) . $inputs ) . $result ) .
+            Html::element( 'h2', [], 'Build an item' ) . $inputs .
+            Html::element( 'p', [ 'data-build-note' => '', 'class' => 'zho-craft-omega-note', 'hidden' => true ],
+                'Ingot previews use standard crafting quality and apply the metal’s own effects.' ) ) . $result ) .
             Html::element( 'p', [ 'class' => 'zho-craft-omega-note' ],
                 'Weapon damage is shown before combat bonuses and target defenses. The preview does not show how to obtain a roll.' ) .
             Html::element( 'noscript', [], 'Enable JavaScript to preview a weapon build.' );

@@ -220,11 +220,17 @@ The shard catalog uses numbered links with 100 results per category page and 50 
 
 ### Craft of Omega
 
-Open **Craft of Omega** from Crafting, Weapons, or a supported weapon profile. The simulator compares a base weapon with its assembled preview. It reads active weapon records and linked variants from the selected shard, so newly indexed variants appear after the regular import. The first release covers weapons with indexed variants, the six weapon damage suffixes, and the Bloody and Assassin’s hit effects.
+Open **Craft of Omega** from Crafting, Weapons, or a supported weapon profile. The simulator compares a base weapon with its assembled preview. It reads active weapon records and linked variants from the selected shard, so newly indexed variants appear after the regular import. The simulator covers enchantable weapons, indexed variants, and weapons with Blacksmithy recipes. Ingot previews show standard material quality, elemental damage distribution, and built-in slayers.
 
-The shared rules in `CraftOfOmega.php` were checked against Omega 3 and the Omega 2.5 `Live-Shard` branch. Review `pkg/systems/combat/config/modenchantdesc.cfg`, `scripts/include/starteqp.inc`, and the combat hit scripts before changing the supported modifiers. Weapon damage is the configured roll plus the flat bonus, before character damage bonuses or target defenses. The simulator does not publish loot sources or roll odds.
+The [source exporter](export_craft_of_omega.py) reads each shard’s slayers, ingot grades, and enchantable weapon names. It writes the two source commit hashes to `ZhoPolSync/craft-of-omega-rules.json`. Refresh both source checkouts and regenerate the file after the relevant shard configuration changes. The wiki deployment needs the new JSON with the extension files.
 
-To verify a release, open the Stygian Axe of Power on each shard. Check for 24–48 preview damage and 50 weapon speed compared with 4–28 and 33 for the base Axe. Switch between Bloody and Assassin’s and check the effect description. Open a supported weapon profile and confirm **Open in Craft of Omega** selects that weapon.
+```bash
+python export_craft_of_omega.py /path/to/zuluhotel_omega_2.5 /path/to/zuluhotel_omega_3
+```
+
+Omega 3 also previews Blood Seeking, Advanced Theurgy, Perilous Theurgy, and Racial Theurgy. Blood Seeking advances damage in +5 steps up to a total bonus of +30. Advanced Theurgy uses the next indexed variant. Perilous and Racial Theurgy require a weapon without another special hit effect. Racial Theurgy binds a randomly selected slayer family, while Executor ingots choose a family per hit. Omega 2.5 `Live-Shard` has no active equivalent ritual package. The old Ritual of Enhancement entry also remains disabled on Omega 3. Armor rituals, exceptional or refined ingot quality, combat defenses, acquisition sources, and drop odds are outside the weapon preview.
+
+To verify a release, compare the Stygian Axe of Power on both shards. Check 24–48 damage and 50 speed. On Omega 3, apply Blood Seeking twice to reach 34–58 damage. Select Pyrite for a smithable weapon and verify the +4.5 quality bonus, 20% fire damage, and the Ophidian and Terathan slayer. Check that selecting Assassin’s prevents a simultaneous Theurgy hit effect.
 
 The Vector sidebar uses the current catalog, search or profile to select a shard. Shared pages default to Omega 3. The two shard links open their own overviews, with the same NPCs, Items, Classes, Skills, Crafting, and Housing sections as the homepage. Section-level shard switches keep the current category, search, and acquisition filter and restart on page one. Search switches retain the search term. Moderation links require the `moderation` right. Tools & Logs requires a block, delete, or protect right.
 
