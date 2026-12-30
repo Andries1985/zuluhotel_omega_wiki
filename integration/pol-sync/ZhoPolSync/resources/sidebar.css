@@ -124,6 +124,10 @@ body.skin-vector-2022 {
 }
 
 @media (min-width: 576px) {
+    .skin-vector-2022 .vector-header-container:not(.vector-sticky-header-container) > .mw-header {
+        padding-block: .15rem;
+    }
+
     .skin-vector-2022 .mw-header .mw-logo .mw-logo-icon {
         inline-size: 4.15rem;
         block-size: 4.15rem;
