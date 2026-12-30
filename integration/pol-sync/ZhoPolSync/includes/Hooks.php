@@ -235,6 +235,9 @@ final class Hooks {
         }
         if ( $kind === 'item' ) {
             $playerItem = (int)$row->is_active ? PlayerItemCatalog::data( $row ) : null;
+            if ( (int)$row->is_active && $row->item_class === 'weapon' ) {
+                $output->addModules( 'ext.zhopolsync.equipment' );
+            }
             $shard = CatalogShard::forKey( $key );
             $label = PlayerItemCatalog::label( $row );
             $output->setProperty( self::PROFILE_DISPLAY_TITLE, htmlspecialchars( $label ) );

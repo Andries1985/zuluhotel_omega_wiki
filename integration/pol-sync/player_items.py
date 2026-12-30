@@ -49,12 +49,18 @@ def shrine_rewards(text):
     for element, fields in re.findall(r'(?ms)^\s*"([a-z]+)":\s*return struct\{(.*?)\};', data):
         pieces = re.search(r"\bobjtypes\s*:=\s*array\{([^}]+)\}", fields)
         weapon = re.search(r"\bweapon\s*:=\s*(0x[0-9a-f]+|0)\b", fields, re.I)
-        if not pieces or not weapon or not objtype(weapon[1]):
+        # Current shrine sets list individual rewards in nested prize records.
+        prizes = re.search(r"\bprizes\s*:=\s*array\{((?:[^{}]|\{[^{}]*\})*)\}", fields)
+        if prizes:
+            prize_ids = re.findall(r"\bobjtype\s*:=\s*(0x[0-9a-f]+|[0-9]+)\b", prizes[1], re.I)
+            equipment = [value for token in prize_ids if (value := objtype(token))]
+        else:
+            equipment = [objtype(weapon[1])] if weapon and objtype(weapon[1]) else []
+        if not pieces or not equipment:
             continue
         piece_ids = [objtype(token.strip()) for token in pieces[1].split(",")]
         if len(set(piece_ids)) != 9 or len(piece_ids) != 9 or None in piece_ids:
             raise ValueError(f"Invalid shrine piece set: {element}")
-        equipment = [objtype(weapon[1])]
         for armor in re.findall(r"\b(?:leather|plate)\s*:=\s*array\{([^}]+)\}", fields):
             equipment.extend(objtype(token.strip()) for token in armor.split(","))
         if None in equipment:

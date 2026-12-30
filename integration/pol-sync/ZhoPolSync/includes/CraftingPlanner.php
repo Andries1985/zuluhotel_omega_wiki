@@ -100,7 +100,8 @@ final class CraftingPlanner {
     }
 
     public static function result(
-        string $name, int $quantity, string $recipeKey, array $materials, string $requirements, string $sources, string $roll
+        string $name, int $quantity, string $recipeKey, array $materials, string $requirements, string $sources, string $roll,
+        string $previewLink = ''
     ): string {
         return Html::rawElement( 'section', [ 'class' => 'zho-pol-record zho-crafting-card zho-crafting-plan' ],
             Html::element( 'h2', [], 'Materials for ' . number_format( $quantity ) . ' × ' . $name ) .
@@ -110,7 +111,8 @@ final class CraftingPlanner {
                     ' Material totals use standard costs for successful crafts before Power Hour discounts.' ) ) .
             Html::rawElement( 'footer', [ 'class' => 'zho-crafting-plan-footer' ],
                 CraftingShoppingList::actions( $name, $quantity, $materials ) .
-                Html::element( 'a', [ 'href' => Catalog::publicTitle( 'recipe', $recipeKey )->getLocalURL() ], 'View recipe' )
+                Html::element( 'a', [ 'href' => Catalog::publicTitle( 'recipe', $recipeKey )->getLocalURL() ], 'View recipe' ) .
+                $previewLink
             ) );
     }
 

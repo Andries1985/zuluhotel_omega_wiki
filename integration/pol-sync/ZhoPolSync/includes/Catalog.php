@@ -11,6 +11,10 @@ final class Catalog {
     private const NPC_RANDOM_NAME = '[[:space:]]*<random>(?:[[:space:]]+the\b)?[[:space:]]*';
     private const NPC_LEADING_PREFIX = '^[[:space:],]*(?:(?:an?|the)[[:space:]]+)?';
 
+    // A protected page stores one base64url record. Cargo stores the decoded detail as SQL TEXT.
+    private const MAX_PAYLOAD_BYTES = 100000;
+    private const MAX_DETAIL_BYTES = 65535;
+
     public const DATA_NS = 3290;
     public const TYPES = [
         'npc' => [ 3200, 'NPC', 'ZhoNPCs', [
@@ -122,7 +126,7 @@ final class Catalog {
     }
 
     public static function decode( string $payload ): ?array {
-        if ( strlen( $payload ) > 60000 || !preg_match( '/^[A-Za-z0-9_-]+$/D', $payload ) ) {
+        if ( strlen( $payload ) > self::MAX_PAYLOAD_BYTES || !preg_match( '/^[A-Za-z0-9_-]+$/D', $payload ) ) {
             return null;
         }
         $record = json_decode( base64_decode( strtr( $payload, '-_', '+/' ), true ), true );
@@ -149,7 +153,10 @@ final class Catalog {
                 return 'invalid ' . $property;
             }
         }
-        if ( strlen( self::encode( $record ) ) > 58000 ) {
+        $detail = json_encode( $record['data'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES );
+        if ( strlen( $detail ) > self::MAX_DETAIL_BYTES ||
+            strlen( self::encode( $record ) ) > self::MAX_PAYLOAD_BYTES
+        ) {
             return 'record too large';
         }
         return '';

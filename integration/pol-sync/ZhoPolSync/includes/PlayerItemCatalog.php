@@ -210,6 +210,43 @@ final class PlayerItemCatalog {
         return array_values( $results );
     }
 
+    /** Return the preferred eligible record in each group of same-name weapons. */
+    public static function eligibleWeapons( string $shard, callable $allows ): array {
+        $items = [];
+        foreach ( self::weaponGroups( $shard ) as $group ) {
+            foreach ( $group as $row ) {
+                if ( $allows( $row ) ) {
+                    $items[] = $row;
+                    break;
+                }
+            }
+        }
+        return $items;
+    }
+
+    private static function equipmentCategory( object $row, string $category ): string {
+        // Bucklers were imported under Armor.
+        return $category === 'armor' && preg_match( '/\bbuckler\b/i', self::label( $row ) ) ? 'shields' : $category;
+    }
+
+    /** Resolve bucklers under Shields even when older imports categorized them as Armor. */
+    public static function defenseEquipment( string $shard, string $category ): iterable {
+        $fields = [ 'entity_key', 'label', 'armor', 'detail', 'graphic', 'objtype' ];
+        $query = self::query( $shard, '', 'armor', '', $fields );
+        if ( $category === 'shields' ) {
+            $query->andWhere( "LOWER(label) LIKE '%buckler%'" );
+        }
+        $rows = $query->caller( __METHOD__ )->fetchResultSet();
+        foreach ( $rows as $row ) {
+            if ( self::equipmentCategory( $row, 'armor' ) === $category ) {
+                yield $row;
+            }
+        }
+        if ( $category === 'shields' ) {
+            yield from self::query( $shard, '', 'shields', '', $fields )->caller( __METHOD__ )->fetchResultSet();
+        }
+    }
+
     public static function weaponDamage( object $row ): string {
         return NpcCard::diceRange( self::fields( $row )['damage'] ?? '' );
     }
@@ -283,7 +320,9 @@ final class PlayerItemCatalog {
         return $stats === '' ? '' : self::itemSection( 'Item details', Html::rawElement( 'dl', [], $stats ) );
     }
 
-    private static function summary( object $row, string $shard, string $action ): string {
+    private static function summary(
+        object $row, string $shard, string $action, ?string $slot, string $armorType
+    ): string {
         $fields = self::fields( $row );
         $stats = $row->item_class === 'weapon' ? [ 'Damage' => self::weaponDamage( $row ) ] :
             [ 'Base armor' => $row->armor ?: '' ];
@@ -293,10 +332,25 @@ final class PlayerItemCatalog {
             $title = Catalog::publicTitle( 'skill', ( $shard === CatalogShard::OMEGA25 ? 'omega25/' : '' ) . $id );
             $stats['Weapon skill'] = Html::element( 'a', [ 'href' => $title->getLocalURL() ], $name );
         }
-        $stats['Strength required'] = htmlspecialchars( $fields['strrequired'] ?? '' );
-        if ( isset( $stats['Damage'] ) ) {
-            $stats['Damage'] = htmlspecialchars( $stats['Damage'] );
+        if ( $slot !== null ) {
+            $stats['Armor slot'] = htmlspecialchars( ArmorSlots::LABELS[$slot] ?? 'Unknown' );
+            $stats['Armor type'] = htmlspecialchars( ArmorTypes::LABELS[$armorType] ?? 'Unknown' );
         }
+        if ( isset( $stats['Damage'] ) ) {
+            $damage = $stats['Damage'];
+            $stats['Damage'] = htmlspecialchars( $damage );
+            $speed = (int)( $fields['speed'] ?? 0 );
+            $dexterity = WeaponDps::DEFAULT_DEXTERITY;
+            $estimate = WeaponDps::estimate( $damage, $speed, $dexterity );
+            $stats['Estimated DPS'] = Html::element( 'span', [
+                'data-zho-weapon-dps' => json_encode( [
+                    'shard' => $shard, 'damage' => $damage, 'speed' => $speed,
+                    'parameters' => WeaponDps::parameters(),
+                ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE ),
+                'title' => 'Assumes every swing hits. Excludes character damage bonuses, target defenses, and on-hit effects.',
+            ], $estimate === null ? '—' : WeaponDps::display( $estimate ) . " at $dexterity Dexterity" );
+        }
+        $stats['Strength required'] = htmlspecialchars( $fields['strrequired'] ?? '' );
         $list = '';
         foreach ( $stats as $name => $value ) {
             if ( $value !== '' ) {
@@ -371,6 +425,33 @@ final class PlayerItemCatalog {
             'class' => 'zho-item-section' . ( $staffOnly ? ' zho-item-restricted' : '' ),
             'id' => $anchor,
         ], Html::rawElement( 'h2', [], htmlspecialchars( $name ) . ( $staffOnly ? CatalogAccess::badge() : '' ) ) . $body );
+    }
+
+    private static function classEligibility(
+        object $row, string $shard, string $category, string $slot, string $armorType
+    ): string {
+        $finder = Html::rawElement( 'p', [],
+            EquipmentFinder::link( $shard, category: $category, slot: $slot, armorType: $armorType ) );
+        $classes = EquipmentClassRules::eligibleClasses( $shard, $row );
+        if ( $classes === null ) {
+            return self::itemSection( 'Class eligibility',
+                Html::rawElement( 'div', [ 'class' => 'zho-item-overview' ],
+                    Html::element( 'p', [], 'Class equipment rules are unavailable for this shard.' ) . $finder ),
+                'zho-item-class-eligibility' );
+        }
+        $links = [];
+        $prefix = $shard === CatalogShard::OMEGA25 ? $shard . '/' : '';
+        foreach ( $classes as $class => $label ) {
+            $key = $class === 'mystic_archer' ? 'mysticarcher' : $class;
+            $title = Catalog::publicTitle( 'class', $prefix . $key );
+            $links[] = Html::element( 'a', [ 'href' => $title->getLocalURL() ], $label );
+        }
+        $summary = $links ? implode( ', ', $links ) : 'No classes';
+        return self::itemSection( 'Class eligibility', Html::rawElement( 'div', [ 'class' => 'zho-item-overview' ],
+            Html::rawElement( 'p', [], $summary ) .
+            Html::element( 'p', [], 'Based on your primary class. Stat requirements and enchantments on individual items still apply.' ) .
+            $finder ),
+            'zho-item-class-eligibility' );
     }
 
     public static function render( object $row, bool $staff ): string {
@@ -489,8 +570,14 @@ final class PlayerItemCatalog {
         $cards = ( $data ? self::stats( $row, $detail ) : '' ) .
             ( $acquisition === '' ? '' : self::itemSection( 'How to get it',
                 Html::rawElement( 'div', [ 'class' => 'zho-item-sources' ], $acquisition ) ) );
-        $content = self::summary( $row, $shard, $primary ) .
+        $category = self::equipmentCategory( $row, $data['category'] ?? '' );
+        $slot = $category === 'armor' ? ArmorSlots::forItem( $shard, $row ) : null;
+        $armorType = $category === 'armor' ? ArmorTypes::forItem( $shard, $row ) : '';
+        $eligibility = in_array( $category, [ 'weapons', 'armor', 'shields' ], true ) ?
+            self::classEligibility( $row, $shard, $category, $slot ?? '', $armorType ) : '';
+        $content = self::summary( $row, $shard, $primary, $slot, $armorType ) .
             ( $overview === '' ? '' : Html::rawElement( 'div', [ 'class' => 'zho-item-overview' ], $overview ) ) .
+            $eligibility .
             ( $cards === '' ? '' : Html::rawElement( 'div', [ 'class' => 'zho-item-columns' ], $cards ) ) .
             self::variants( $row, $data, $shard ) .
             ( $staffSources['champion'] ?? '' ) . ( $staffSources['loot'] ?? '' );

@@ -405,7 +405,11 @@ def make_catalog(inputs, shard="omega3"):
                 elif omega25:
                     label = fields.get("description") or label
                 realm = fields.get("realm")
-                source_id = f"{source_kind}/{component(realm)}" if realm and source_kind == "placement" else source_kind
+                source_id = source_kind
+                if source_kind == "placement":
+                    # Decor IDs are local to a facet file. Several facets can run in the same realm.
+                    facet = PurePosixPath(path).parent.name
+                    source_id = f"{source_kind}/{component(facet)}"
                 key = f"{source_id}/{component(raw_key)}"
                 # POL's config lookup keeps the first entry for a duplicate spawn definition ID.
                 if source_kind == "npc-template" and f"spawn/{prefix}{key}" in rows:

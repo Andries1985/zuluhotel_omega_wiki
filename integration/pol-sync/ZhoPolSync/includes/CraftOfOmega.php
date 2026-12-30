@@ -38,6 +38,37 @@ final class CraftOfOmega {
         return (bool)self::smithingRecipes( $data );
     }
 
+    public static function previewModes( string $shard ): array {
+        $modes = [];
+        foreach ( self::weapons( $shard, array_fill_keys( self::rules( $shard )['enchantable'], true ) ) as $key => $weapon ) {
+            $modes[$key] = $weapon['base']['enchantable'] || $weapon['variants'] ? 'non-crafted' : 'crafted';
+        }
+        return $modes;
+    }
+
+    private static function rules( string $shard ): array {
+        return json_decode( file_get_contents( dirname( __DIR__ ) . '/craft-of-omega-rules.json' ),
+            true, 512, JSON_THROW_ON_ERROR )[$shard];
+    }
+
+    public static function recipeWeaponKeys( string $shard ): array {
+        $keys = [];
+        foreach ( self::weapons( $shard, [] ) as $weaponKey => $weapon ) {
+            if ( $weapon['plannerRecipe'] !== null ) {
+                $keys[$weapon['plannerRecipe']] = $weaponKey;
+            }
+        }
+        return $keys;
+    }
+
+    public static function craftedLink( string $shard, string $weaponKey, string $metal ): string {
+        return Html::element( 'a', [
+            'href' => \MediaWiki\SpecialPage\SpecialPage::getTitleFor( 'PolCatalog' )->getLocalURL( [
+                'shard' => $shard, 'type' => self::SECTION, 'q' => $weaponKey, 'mode' => 'crafted', 'ore' => $metal,
+            ] ),
+        ], 'Preview in Craft of Omega' );
+    }
+
     private static function smithingRecipes( array $data ): array {
         return array_values( array_filter( $data['sources']['craft'] ?? [], static fn ( string $key ) =>
             str_starts_with( CatalogShard::rawKey( $key ), 'blacksmithy/' ) ) );
@@ -140,8 +171,7 @@ final class CraftOfOmega {
     }
 
     public static function render( string $shard, string $requested ): string {
-        $rules = json_decode( file_get_contents( dirname( __DIR__ ) . '/craft-of-omega-rules.json' ),
-            true, 512, JSON_THROW_ON_ERROR )[$shard];
+        $rules = self::rules( $shard );
         $ores = $rules['ores'];
         uasort( $ores, static fn ( array $a, array $b ) =>
             [ $a['difficulty'], $a['name'] ] <=> [ $b['difficulty'], $b['name'] ] );
@@ -262,14 +292,15 @@ final class CraftOfOmega {
             'shard' => CatalogShard::LABELS[$shard],
             'shareUrl' => CatalogShard::catalogUrl( $shard, self::SECTION ),
             'plannerUrl' => CatalogShard::catalogUrl( $shard, 'smithing' ),
+            'dps' => WeaponDps::parameters(),
         ];
         $mode = Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-modes', 'role' => 'group', 'aria-label' => 'Build type' ],
             Html::element( 'button', [ 'type' => 'button', 'data-mode' => 'non-crafted', 'aria-pressed' => 'true' ], 'Non-crafted' ) .
             Html::element( 'button', [ 'type' => 'button', 'data-mode' => 'crafted', 'aria-pressed' => 'false' ], 'Crafted' ) );
         $dexterity = Html::rawElement( 'div', [ 'class' => 'zho-craft-omega-dexterity' ],
             Html::element( 'label', [ 'for' => 'zho-craft-omega-dexterity' ], 'Dexterity' ) .
-            Html::input( 'dexterity', '100', 'number', [
-                'id' => 'zho-craft-omega-dexterity', 'min' => 0, 'max' => 6000, 'step' => 1,
+            Html::input( 'dexterity', (string)WeaponDps::DEFAULT_DEXTERITY, 'number', [
+                'id' => 'zho-craft-omega-dexterity', 'min' => 0, 'max' => WeaponDps::MAX_DEXTERITY, 'step' => 1,
                 'inputmode' => 'numeric', 'autocomplete' => 'off', 'aria-describedby' => 'zho-craft-omega-dps-help',
             ] ) );
         $build = Html::rawElement( 'section', [ 'class' => 'zho-craft-omega-build' ],

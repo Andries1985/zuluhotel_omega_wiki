@@ -70,7 +70,7 @@
     },
     "ext.zhopolsync.searchResults": { "scripts": ["resources/searchResults.js"] },
     "ext.zhopolsync.searchResults.styles": { "styles": ["resources/searchResults.css"] },
-    "ext.zhopolsync.craftOfOmega": { "scripts": ["resources/craftOfOmega.js"] },
+    "ext.zhopolsync.craftOfOmega": { "packageFiles": ["resources/craftOfOmega.js", "resources/weaponDps.js"] },
     "ext.zhopolsync.craftOfOmega.styles": { "styles": ["resources/craftOfOmega.css"] },
     "ext.zhopolsync.search": {
       "packageFiles": ["resources/shardSearch.js"],
@@ -78,6 +78,9 @@
     },
     "ext.zhopolsync.guides": { "styles": ["resources/guides.css"] },
     "ext.zhopolsync.guideDirectory": { "styles": ["resources/guide-directory.css"] },
+    "ext.zhopolsync.equipment": { "packageFiles": ["resources/equipment.js", "resources/weaponDps.js"] },
+    "ext.zhopolsync.equipment.styles": { "styles": ["resources/equipment.css"] },
+    "ext.zhopolsync.progression.styles": { "styles": ["resources/progression.css"] },
     "ext.zhopolsync.legacyNpc": { "styles": ["resources/legacyNpc.css"] },
     "ext.zhopolsync.cargo": { "scripts": ["resources/cargo.js"] },
     "ext.zhopolsync.shopping": { "scripts": ["resources/shopping.js"] },

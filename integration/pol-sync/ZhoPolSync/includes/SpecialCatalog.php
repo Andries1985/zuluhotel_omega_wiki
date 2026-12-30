@@ -32,6 +32,13 @@ final class SpecialCatalog extends SpecialPage {
             $this->showOverview( $shard );
             return;
         }
+        if ( $kind === EquipmentFinder::SECTION ) {
+            $output->setPageTitle( 'Equipment Finder' );
+            $output->addModules( 'ext.zhopolsync.equipment' );
+            $output->addModuleStyles( [ 'ext.zhopolsync.progression.styles', 'ext.zhopolsync.equipment.styles' ] );
+            $output->addHTML( EquipmentFinder::render( $shard, $this->getRequest() ) );
+            return;
+        }
         if ( $kind === CraftOfOmega::SECTION ) {
             $output->setPageTitle( 'Craft of Omega' );
             $output->addModules( 'ext.zhopolsync.craftOfOmega' );
@@ -155,8 +162,13 @@ final class SpecialCatalog extends SpecialPage {
         $output->setPageTitle( 'Zuluhotel ' . CatalogShard::LABELS[$shard] );
         $output->addModuleStyles( 'ext.zhopolsync.home' );
         $links = '';
-        foreach ( CatalogShard::SECTIONS as $kind => $label ) {
-            $icon = $kind === 'recipe' ? 'crafting' : $kind;
+        $sections = CatalogShard::SECTIONS + [ EquipmentFinder::SECTION => 'Equipment Finder' ];
+        foreach ( $sections as $kind => $label ) {
+            $icon = match ( $kind ) {
+                'recipe' => 'crafting',
+                EquipmentFinder::SECTION => 'item',
+                default => $kind,
+            };
             $links .= Html::rawElement( 'li', [ 'class' => "zho-home-icon-$icon" ],
                 Html::element( 'a', [ 'href' => CatalogShard::catalogUrl( $shard, $kind ) ], $label ) );
         }
@@ -190,8 +202,10 @@ final class SpecialCatalog extends SpecialPage {
             Html::rawElement( 'select', [ 'name' => 'source', 'id' => 'zho-item-source' ], $options ) .
             Html::element( 'button', [ 'type' => 'submit' ], 'Search' ) );
         $output = $this->getOutput();
-        if ( $category === 'weapons' ) {
-            $form .= Html::rawElement( 'p', [], CraftOfOmega::link( $shard ) );
+        if ( in_array( $category, [ 'weapons', 'armor', 'shields' ], true ) ) {
+            $form .= Html::rawElement( 'p', [ 'class' => 'zho-pol-nav' ],
+                EquipmentFinder::link( $shard, category: $category ) .
+                ( $category === 'weapons' ? CraftOfOmega::link( $shard ) : '' ) );
         }
         if ( $category === '' && $search === '' && $source === '' ) {
             $tiles = '';

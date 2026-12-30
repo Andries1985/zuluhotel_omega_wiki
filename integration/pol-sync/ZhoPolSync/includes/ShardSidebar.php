@@ -21,6 +21,9 @@ final class ShardSidebar {
         }
         if ( $catalog ) {
             $kind = $request->getVal( 'type', 'npc' );
+            if ( $kind === EquipmentFinder::SECTION ) {
+                $kind = 'item';
+            }
             if ( !isset( CatalogShard::SECTIONS[$kind] ) && !in_array( $kind, [ 'overview', 'spawn', 'vanity' ], true ) ) {
                 $kind = 'npc';
             }

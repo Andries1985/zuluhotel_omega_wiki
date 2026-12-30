@@ -1,12 +1,14 @@
 'use strict';
 
+const estimateDps = require( './weaponDps.js' );
+
 $( () => {
 	const root = document.querySelector( '.zho-craft-omega' );
 	if ( !root ) {
 		return;
 	}
 
-	const { weapons, modifiers, effects, ores, stats, requested, shard, shareUrl, plannerUrl } = JSON.parse( root.dataset.settings );
+	const { weapons, modifiers, effects, ores, stats, requested, shard, shareUrl, plannerUrl, dps } = JSON.parse( root.dataset.settings );
 	const controls = Object.fromEntries( Array.from( root.querySelectorAll( 'select, [data-quality-input]' ),
 		( field ) => [ field.name, field ] ) );
 	const name = root.querySelector( '[data-item-name]' );
@@ -43,7 +45,7 @@ $( () => {
 		crafted: Object.entries( weapons ).filter( ( [ , item ] ) => item.smithable )
 	};
 	const params = Object.fromEntries( new URLSearchParams( location.search ) );
-	let dexterity = normalizeDexterity( params.dexterity, 100 );
+	let dexterity = normalizeDexterity( params.dexterity, dps.defaultDexterity );
 	dexInput.value = dexterity;
 	const storageKey = 'zho-craft-of-omega-comparison:' + shard;
 	let sharedPin = readComparison( params.compare );
@@ -132,23 +134,12 @@ $( () => {
 
 	function normalizeDexterity( input, fallback ) {
 		const value = String( input ?? '' ).trim();
-		return value && Number.isFinite( Number( value ) ) ? Math.min( 6000, Math.max( 0, Math.round( Number( value ) ) ) ) : fallback;
+		return value && Number.isFinite( Number( value ) ) ? Math.min( dps.maxDexterity, Math.max( 0, Math.round( Number( value ) ) ) ) : fallback;
 	}
 
 	function statRange( value ) {
 		const match = /^(-?\d+(?:\.\d+)?)(?:–(-?\d+(?:\.\d+)?))?$/.exec( value );
 		return match ? [ Number( match[ 1 ] ), Number( match[ 2 ] ?? match[ 1 ] ) ] : null;
-	}
-
-	function estimateDps( weapon ) {
-		const damage = statRange( weapon.damage );
-		const speed = Number( weapon.speed );
-		if ( !damage || !Number.isFinite( speed ) || speed <= 0 ) {
-			return '—';
-		}
-		// POL's speed-based swing interval, with the displayed weapon speed.
-		const secondsPerSwing = 15000 / ( ( dexterity + 100 ) * speed );
-		return ( ( damage[ 0 ] + damage[ 1 ] ) / 2 / secondsPerSwing ).toFixed( 1 );
 	}
 
 	function statChange( before, after ) {
@@ -349,7 +340,8 @@ $( () => {
 			currentBuild.stats[ stat ] = format( preview[ stat ] );
 			renderStat( stat, reference[ stat ], currentBuild.stats[ stat ] );
 		}
-		renderStat( 'dps', estimateDps( reference ), estimateDps( currentBuild.stats ) );
+		renderStat( 'dps', estimateDps( reference.damage, reference.speed, dexterity, dps ),
+			estimateDps( currentBuild.stats.damage, currentBuild.stats.speed, dexterity, dps ) );
 		if ( variant ) {
 			const delta = selected.speed === null || base.speed === null ? 0 : selected.speed - base.speed;
 			addEffect( variant.label, delta ? ( delta > 0 ? '+' : '' ) + delta + ' weapon speed' : 'Weapon variant' );

@@ -1,0 +1,93 @@
+.zho-progression-form,
+.zho-progression-panel {
+    padding: 1rem;
+    border: 1px solid var(--zho-border);
+    border-radius: .5rem;
+    background: var(--zho-panel);
+}
+
+.zho-progression-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem;
+    align-items: flex-end;
+    margin-block: 1rem;
+}
+
+.zho-progression-form label {
+    display: grid;
+    gap: .3rem;
+    min-width: 0;
+}
+
+.zho-progression-form :is(input, select, button) {
+    box-sizing: border-box;
+    min-height: 2.45rem;
+    padding: .3rem .6rem;
+    border: 1px solid var(--zho-border);
+    border-radius: .35rem;
+    background: var(--zho-inset);
+    color: var(--zho-ink);
+    font: inherit;
+}
+
+.zho-progression-form button {
+    background: var(--zho-raised);
+    color: var(--zho-heading);
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.zho-progression-form :is(input, select, button):focus-visible,
+.zho-progression-panel summary:focus-visible {
+    outline: 2px solid var(--zho-focus);
+    outline-offset: 2px;
+}
+
+.zho-progression-results,
+.zho-changes-results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: .85rem;
+    align-items: start;
+}
+
+.zho-progression-panel {
+    min-width: 0;
+}
+
+.zho-progression-panel h2 {
+    margin: 0 0 .6rem;
+    padding-block-end: .4rem;
+    border-block-end: 1px solid var(--zho-border);
+    color: var(--zho-heading);
+    font-size: 1.2rem;
+}
+
+.zho-progression-panel details + details {
+    margin-block-start: .45rem;
+}
+
+.zho-progression-panel summary {
+    padding: .5rem .65rem;
+    border-radius: .3rem;
+    background: var(--zho-raised);
+    color: var(--zho-heading);
+    cursor: pointer;
+}
+
+.zho-progression-panel li {
+    margin-block: .3rem;
+}
+
+.zho-progression-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2rem .75rem;
+    font-size: .9em;
+}
+
+.zho-progression-panel small {
+    color: var(--zho-muted);
+    white-space: nowrap;
+}

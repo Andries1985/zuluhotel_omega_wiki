@@ -69,7 +69,7 @@ final class BlacksmithyPlanner {
         return $metals;
     }
 
-    private static function recipes( string $shard, int $metalDifficulty ): array {
+    public static function recipes( string $shard, int $metalDifficulty ): array {
         $rows = Catalog::search( 'recipe', '', $shard, [ 'entity_key', 'label', 'skill_min', 'detail' ] )
             ->andWhere( [ 'profession' => 'blacksmithy' ] )->caller( __METHOD__ )->fetchResultSet();
         $recipes = [];
@@ -143,10 +143,13 @@ final class BlacksmithyPlanner {
         }
         $gradeNote = $smithing < $metalDifficulty ?
             "$metal ingots require Blacksmithy $metalDifficulty before you can attempt any recipe with them." : '';
+        $shard = CatalogShard::forKey( $recipeKey );
+        $weapon = CraftOfOmega::recipeWeaponKeys( $shard )[$recipeKey] ?? null;
         return CraftingPlanner::result(
             $recipe['label'], $quantity, $recipeKey, $ingredients,
             CraftingPlanner::status( $skillLevels, $gradeNote ), $oreNote,
-            'The Blacksmithy roll uses difficulty ' . $recipe['roll'] . ' once you meet the skill requirements.'
+            'The Blacksmithy roll uses difficulty ' . $recipe['roll'] . ' once you meet the skill requirements.',
+            $weapon === null ? '' : CraftOfOmega::craftedLink( $shard, $weapon, $metalKey )
         );
     }
 

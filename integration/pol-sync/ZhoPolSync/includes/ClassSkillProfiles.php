@@ -33,9 +33,7 @@ final class ClassSkillProfiles {
         'Remove Trap' => 48, 'Throwing' => 57,
     ];
     private const BARD_FIELDS = [ 9 => 'peacemake', 15 => 'entice', 22 => 'provoke' ];
-    private const WEAPON_ATTRIBUTES = [
-        31 => 'archery', 40 => 'swords', 41 => 'mace', 42 => 'fencing', 43 => 'wrestling', 57 => 'throwing',
-    ];
+    private const WEAPON_SKILLS = [ 31, 40, 41, 42, 43, 57 ];
 
     public static function label( string $kind, object $row ): string {
         return Catalog::displayName( ( $kind === 'skill' ? self::SKILL_NAMES[(int)$row->skill_id] ?? null : null ) ??
@@ -419,49 +417,41 @@ final class ClassSkillProfiles {
             self::table( 'Creature difficulties', [ 'Creature', 'Base difficulty' ], $rows, 'creature-difficulties' );
     }
 
-    private static function equipmentTable( string $shard, int $id ): string {
-        $shields = $id === 5;
+    private static function shieldTable( string $shard ): string {
         $items = Catalog::search( 'item', '', $shard, [ 'entity_key', 'label', 'armor', 'detail' ] )
-            ->andWhere( [ 'item_class' => $shields ? 'armor' : 'weapon' ] )
-            ->caller( __METHOD__ )->fetchResultSet();
+            ->andWhere( [ 'item_class' => 'armor' ] )->caller( __METHOD__ )->fetchResultSet();
         $rows = [];
         foreach ( $items as $item ) {
-            $detail = json_decode( $item->detail ?? '', true ) ?? [];
-            $props = array_change_key_case( array_column( $detail['properties'] ?? [], 1, 0 ) );
-            if ( $shields ? !str_contains( strtolower( $props['name'] ?? '' ), 'shield' ) :
-                self::key( $props['attribute'] ?? $props['attackattribute'] ?? $props['skill'] ?? '' ) !==
-                    self::WEAPON_ATTRIBUTES[$id]
-            ) {
+            $fields = PlayerItemCatalog::fields( $item );
+            if ( str_contains( strtolower( $fields['name'] ?? '' ), 'shield' ) ) {
+                $rows[] = [ self::link( 'item', $item->entity_key, $item->label ),
+                    htmlspecialchars( (string)( $item->armor ?? '—' ) ) ];
+            }
+        }
+        return $rows ? self::table( 'Shields', [ 'Shield', 'Base armor' ], $rows ) : '';
+    }
+
+    private static function weaponTable( string $shard, int $id ): string {
+        $rows = [];
+        foreach ( PlayerItemCatalog::weaponResults( $shard, '', '' ) as $item ) {
+            $fields = PlayerItemCatalog::fields( $item );
+            if ( ( PlayerItemCatalog::weaponSkill( $fields )[0] ?? null ) !== $id ) {
                 continue;
             }
-            if ( !$shields ) {
-                $cprops = array_change_key_case( array_column( $detail['cprops'] ?? [], 1, 0 ) );
-                // This equip script rejects players if the weapon has the noloot property.
-                $restricted = strtolower( $props['equipscript'] ?? '' ) === '::skilladvancerequip' &&
-                    in_array( $cprops['noloot'] ?? '', [ 'i1', '1' ], true );
-                $unarmed = CatalogShard::rawKey( $item->entity_key ) === '0x1f020' &&
-                    ( $props['saveonexit'] ?? null ) === '0' && ( $props['graphic'] ?? null ) === '1';
-                if ( $restricted || $unarmed ) {
-                    continue;
-                }
-            }
-            $row = [ self::link( 'item', $item->entity_key, $item->label ) ];
-            if ( $shields ) {
-                $row[] = htmlspecialchars( (string)( $item->armor ?? '—' ) );
-            } else {
-                $row[] = htmlspecialchars( $props['damage'] ?? '—' );
-                $row[] = htmlspecialchars( $props['speed'] ?? '—' );
-                $row[] = htmlspecialchars( $props['maxrange'] ?? '—' );
-                $row[] = htmlspecialchars( !isset( $props['blockscastingifinhand'] ) ? '—' :
-                    ( (int)$props['blockscastingifinhand'] !== 0 ? 'Yes' : 'No' ) );
-            }
-            $rows[] = $row;
+            $rows[] = [
+                self::link( 'item', $item->entity_key, PlayerItemCatalog::label( $item ) ),
+                htmlspecialchars( PlayerItemCatalog::weaponDamage( $item ) ?: '—' ),
+                htmlspecialchars( $fields['speed'] ?? '—' ),
+                htmlspecialchars( $fields['maxrange'] ?? '—' ),
+                !isset( $fields['blockscastingifinhand'] ) ? '—' :
+                    ( (int)$fields['blockscastingifinhand'] !== 0 ? 'Yes' : 'No' ),
+            ];
         }
-        return $rows ? self::table(
-            $shields ? 'Shields' : 'Weapons',
-            $shields ? [ 'Shield', 'Base armor' ] :
-                [ 'Weapon', 'Base damage', 'Speed', 'Max range', 'Blocks casting' ], $rows
-        ) : '';
+        if ( !$rows ) {
+            return '';
+        }
+        return Html::rawElement( 'p', [], EquipmentFinder::link( $shard, $id ) ) .
+            self::table( 'Base weapons', [ 'Weapon', 'Base damage', 'Speed', 'Max range', 'Blocks casting' ], $rows );
     }
 
     private static function harvestTable( string $shard, int $id, array $materials ): string {
@@ -635,7 +625,14 @@ final class ClassSkillProfiles {
         if ( !(int)$row->is_active ) {
             $body = Html::element( 'p', [ 'class' => 'zho-pol-retired' ], 'Retired from the current source.' );
         } elseif ( $kind === 'class' ) {
-            $body = self::classGuide( $row ) . Html::element( 'h2', [], 'Class skills' ) . self::classSkillList( $row );
+            $class = CatalogShard::rawKey( $row->entity_key );
+            // Catalog records use mysticarcher while the equipment rules use the shard constant MYSTIC_ARCHER.
+            $class = $class === 'mysticarcher' ? 'mystic_archer' : $class;
+            $shard = CatalogShard::forKey( $row->entity_key );
+            $finder = isset( EquipmentClassRules::CHOICES[$class] ) ?
+                Html::rawElement( 'p', [], EquipmentFinder::link( $shard, class: $class ) ) : '';
+            $body = $finder . self::classGuide( $row ) .
+                Html::element( 'h2', [], 'Class skills' ) . self::classSkillList( $row );
         } else {
             $id = (int)$row->skill_id;
             $skillData = json_decode( $row->detail ?? '', true ) ?? [];
@@ -650,7 +647,8 @@ final class ClassSkillProfiles {
                     self::recipeTable( $shard, self::RECIPE_SKILLS[$id] ),
                 in_array( $id, [ 20, 28, 33 ], true ) || isset( self::BARD_FIELDS[$id] ) =>
                     self::creatureDifficultyTable( $shard, $id ),
-                $id === 5 || isset( self::WEAPON_ATTRIBUTES[$id] ) => self::equipmentTable( $shard, $id ),
+                $id === 5 => self::shieldTable( $shard ),
+                in_array( $id, self::WEAPON_SKILLS, true ) => self::weaponTable( $shard, $id ),
                 $id === 44 || $id === 45 => self::harvestTable( $shard, $id, $skillData['craft_materials'] ?? [] ),
                 $id === 18 || $id === 25 => self::sourceTable( $row, $id ),
                 isset( self::RECIPE_SKILLS[$id] ) => self::recipeTable( $shard, self::RECIPE_SKILLS[$id] ),

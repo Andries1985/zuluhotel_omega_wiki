@@ -114,6 +114,8 @@ The 2.5 parser reads core and package NPC and item definitions, numeric spawn de
 
 The [Omega 2.5 timer](systemd/zho-pol-sync-omega25.timer) runs hourly at 30 minutes past the hour. Check its state with `systemctl status zho-pol-sync-omega25.timer` and its source commit and import counts with `journalctl -u zho-pol-sync-omega25.service -n 40`. Run an immediate refresh with `sudo systemctl start zho-pol-sync-omega25.service`.
 
+Omega 3 decoration placement keys include their source facet so repeated IDs in separate facet files can be indexed independently. The record validator permits up to 65,535 bytes of decoded detail and 100,000 bytes for the encoded record so large source records fit within Cargo's storage limits. Refresh the installed importer and extension together when these formats change.
+
 Use the systemd units under [systemd/](systemd/) and the Python 3.12 venv. The dedicated service account has no shell or Docker group membership. Put the GitHub read-only deploy key, verified GitHub host keys and bot secret outside the repository. systemd delivers them to the process via `LoadCredential` from root-owned files in `/etc/zho-pol-sync/`.
 
 The [host installer](install-host.sh) expects the contents of this directory under `$stage/code/`, the source repo deploy key at `$stage/github_ed25519`, verified host keys at `$stage/github_known_hosts`, and the bot password at `$stage/production/bot-password`. After the wiki and tables have passed verification and the bot is provisioned, the operator records readiness with `$stage/production/WEB_DEPLOYED`. Then run:
@@ -210,7 +212,7 @@ Item profiles show player details and acquisition methods above the variant link
 The item summary highlights damage or armor, the weapon skill, the strength requirement and the primary acquisition action where applicable. Variant comparisons use each version’s own stats. The summary looks for a verified native item sprite uploaded as `Item-graphic-<four-digit lowercase hex>.png`, keyed by the configured graphic. A missing sprite leaves the summary usable without artwork.
 The Weapons catalog groups records with the same displayed name before paging and prefers the craftable record. Alternate weapon stats remain accessible through Variants. Public item cards omit staff-only acquisition sources.
 
-Omega 3 fixed Pentagram equipment rewards and their pieces come from `pkg/opt/shrinelords/include/shrinepieces.inc`. The catalog links each reward to its nine configured pieces. Omega 2.5 retains its reviewed Live-Shard reward mapping.
+Omega 3 fixed Pentagram equipment rewards and their pieces come from `pkg/opt/shrinelords/include/shrinepieces.inc`. The importer accepts both the older weapon and armor lists and the current nested shrine prize records. The catalog links each reward to its nine configured pieces. Omega 2.5 retains its reviewed Live-Shard reward mapping.
 
 NPC profiles show possible drops for the selected variant in a scrollable list. Item pages show the complete list of creatures with that drop, grouping variant families and opening the matching version. The importer reads the champion bag eligibility threshold and named bag rewards separately from corpse loot. Omega 2.5 equipment documented in the Info Vault Pentagram Items guide is matched by object ID and element to the Live-Shard item definitions, with links to the nine tracked pieces and the existing wiki guide. Other scripted award systems require their own source mappings.
 
@@ -218,13 +220,52 @@ Recipe profiles link to their products and ingredients when the source provides 
 
 The shard catalog uses numbered links with 100 results per category page and 50 results per search or other catalog page. The links preserve the shard, search, category, and acquisition filter. Spawn profiles also paginate member lists at 100 entries. Existing offset links open the page containing that offset.
 
+### Equipment Finder
+
+Open **Equipment Finder** from either shard overview, a Weapons, Armor, or Shields catalog, or a supported item or class page. The class page sets the primary class. An equipment page opens its own shard and category, and an armor page also selects its slot and type when known. Weapon skill pages link to the matching combat skill in the Finder. Their base weapon lists use the same name groups as the Weapons catalog.
+
+| Tab | Filters and results |
+| --- | --- |
+| Weapons | Combat skill, range, minimum base damage at the low end of the range, minimum speed, and minimum estimated DPS. Enter Dexterity and choose **Highest estimated DPS first** to sort by the unrounded estimate. The minimum uses the displayed one-decimal DPS, so an item at exactly the cutoff is included. |
+| Armor | Equip slot, armor type, and minimum base armor rating. Slot comes from the item's equip layer. Type uses the shard's armor families and tailoring definitions. Items outside those families appear as **Other**. |
+| Shields | Minimum base armor rating. This includes the Buckler, which older source imports categorized as Armor. |
+
+All three tabs accept a primary class and base Strength. **Only show gear I can equip** requires both and removes entries that fail either check. Equip checks use the highest-level class, the shard's item and graphic restrictions, and fixed enchantments in the item definition. Requirements and enchantments on individual in-game items can affect eligibility. Browse results in pages of 30 with the active filters retained.
+
+Class eligibility on item pages links to the matching class profiles. Armor summaries show slot and type. Weapon summaries show estimated DPS at the browser's saved Dexterity for that shard. The Finder and Craft of Omega use the same swing formula and display rounding. Dexterity defaults to **100**, and the DPS estimate assumes every swing hits. Character damage bonuses, defenses, and on-hit effects are excluded.
+
+Applying the Finder filters saves primary class, base Strength, the equip-only checkbox, Dexterity, and minimum DPS separately per shard in browser storage. Armor and Shields submissions preserve the saved weapon preferences. URL presets take precedence for the fields supplied in the link. **Reset saved settings** clears the selected shard's saved values and keeps the current category and sort.
+
+#### Refresh equipment rules
+
+The hourly import supplies item stats and acquisition sources. Equipment rule snapshots travel with the extension. Regenerate them when a shard changes its equip rules, armor families, or tiledata. Run these commands from this directory using the source revisions and tiledata files that match each shard's active data. Use a pinned revision in place of a branch name when the deployment is pinned.
+
+```bash
+python export_equipment_classes.py \
+  --omega25 /path/to/omega25 origin/Live-Shard \
+  --omega3 /path/to/omega3 origin/develop \
+  --output ZhoPolSync/includes/equipment-class-rules.json
+python export_armor_types.py \
+  --omega25 /path/to/omega25 origin/Live-Shard \
+  --omega3 /path/to/omega3 origin/develop \
+  --output ZhoPolSync/includes/armor-types.json
+python export_armor_slots.py \
+  --omega25 /path/to/omega25/tiledata.mul \
+  --omega3 /path/to/omega3/tiledata.mul \
+  --output ZhoPolSync/includes/armor-layers.json
+```
+
+The first two exports record the exact Git revisions used. Keep the original tiledata files with the client assets and deploy the three exported JSON files with the extension. Slot and type are resolved using the configured item graphic when present.
+
+For a release check on each shard, open a chainmail coif and follow its Finder link to **Head** and **Chainmail**. Check **Thief** on Shields and confirm the Buckler appears. Enter 150 Dexterity on Weapons and compare the base Axe's **8.8 DPS** in the Finder, item page, and Craft of Omega. With enough Strength for the Axe, check that a minimum of 8.8 includes it and 8.9 excludes it. Save different filters on the two shards and reset one to verify each profile stays independent.
+
 ### Craft of Omega
 
 Open **Craft of Omega** from Crafting, Weapons, or a supported weapon profile. The simulator compares a base weapon with its assembled preview. It reads active weapon records and linked variants from the selected shard, so newly indexed variants appear after the regular import. The simulator covers enchantable weapons, indexed variants, and weapons with Blacksmithy recipes. Ingot previews show standard material quality, elemental damage distribution, and built-in slayers.
 
 **Crafted** and **Non-crafted** have independent builds. The URL carries the active build so it can be refreshed or shared. Switching modes retains both builds in the current history entry. **Reset build** keeps the selected base weapon, clears the active build's modifiers and rituals, and returns a crafted weapon to Iron. The info icons beside Ingot grade and Blood Seeking applications open their help. Press Escape or click outside to dismiss it.
 
-**Save for comparison** pins one preview per shard in the current browser. The comparison labels both builds above their stats and shows changes from the saved build. The effects panels sit side by side where space allows and stack on narrow screens. **Copy build link** shares the active build URL. When a comparison is open, **Copy comparison link** includes the saved build’s name, stats and effects along with the active build settings. Opening the link leaves the recipient’s browser-saved build intact. On a crafted weapon with one supported Blacksmithy recipe, **Open in Blacksmithy planner** passes the recipe and selected ingot grade to the planner.
+**Save for comparison** pins one preview per shard in the current browser. The comparison labels both builds above their stats and shows changes from the saved build. The effects panels sit side by side where space allows and stack on narrow screens. **Copy build link** shares the active build URL. When a comparison is open, **Copy comparison link** includes the saved build’s name, stats and effects along with the active build settings. Opening the link leaves the recipient’s browser-saved build intact. On a crafted weapon with one supported Blacksmithy recipe, **Open in Blacksmithy planner** passes the recipe and selected ingot grade to the planner. The planner's **Preview in Craft of Omega** link carries that weapon and ingot grade back to the simulator.
 
 Choose **Exceptional** under Crafting quality to enter effective Arms Lore and Crafter level. On both shards, the preview adds `5 + trunc(Arms Lore / 10)` percent to ingot quality, scaled by the Crafter multiplier `1 + 0.25 × level`. It truncates the scaled percentage to a whole number and the resulting quality to two decimal places. Weapon damage gains `15 × (quality − 1)`. Weapons with a configured hit script also gain `8 × (1 + 0.25 × level)` speed. The preview uses the ingot grade’s configured starting quality and assumes the craft rolls exceptional.
 

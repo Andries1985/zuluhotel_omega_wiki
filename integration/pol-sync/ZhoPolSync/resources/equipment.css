@@ -1,0 +1,62 @@
+
+.zho-equipment-table {
+    max-inline-size: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--zho-border);
+    border-radius: .5rem;
+    background: var(--zho-panel);
+}
+.zho-equipment-table:focus-visible {
+    outline: 2px solid var(--zho-focus);
+    outline-offset: 2px;
+}
+.zho-equipment-table .wikitable {
+    inline-size: 100%;
+    min-inline-size: 36rem;
+    margin: 0;
+    border: 0;
+    color: var(--zho-ink);
+}
+.zho-equipment-defense .wikitable {
+    min-inline-size: 30rem;
+}
+.zho-equipment-table .wikitable :is(th, td) {
+    padding: .55rem .7rem;
+    border-color: var(--zho-border);
+    text-align: start;
+}
+.zho-equipment-table tbody th {
+    background: var(--zho-panel);
+}
+.zho-equipment-table small,
+.zho-equipment-actions > a {
+    display: block;
+    margin-block-start: .15rem;
+    font-weight: normal;
+}
+.zho-equipment-table small { color: var(--zho-muted); }
+.zho-equipment-table .zho-equip-needed { color: var(--zho-bronze); }
+.zho-equipment-table .zho-equip-ready { color: var(--zho-heading); }
+
+.zho-progression-form .zho-equip-only {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    min-block-size: 2.45rem;
+    cursor: pointer;
+}
+.zho-progression-form .zho-equip-only input {
+    inline-size: 1.1rem;
+    block-size: 1.1rem;
+    min-height: 0;
+    flex: none;
+    margin: 0;
+    padding: 0;
+    accent-color: var(--zho-bronze);
+    cursor: pointer;
+}
+
+.zho-progression-form #zho-equipment-reset {
+    background: var(--zho-panel);
+    font-weight: normal;
+}
